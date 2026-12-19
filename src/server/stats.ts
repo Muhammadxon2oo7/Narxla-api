@@ -41,8 +41,9 @@ export interface Month {
   items: ItemStat[];
   /** Bir nechta marketda sotilsa, har birida qancha qolishi. */
   markets: { market: Market; revenue: Som; left: Som; sold: number }[];
-  /** Foydaning 80 foizini beradigan tovarlar soni. */
+  /** Foydaning kamida 80 foizini beradigan eng kam tovar soni va ularning haqiqiy ulushi, foizda. */
   main: number;
+  mainShare: number;
 }
 export interface Stats {
   month: Month | null;
@@ -102,7 +103,7 @@ export function month(products: Product[], user: User): Month | null {
     sum += i.kept;
     main++;
   }
-  return { revenue, left, sold, missed, items: list, main, markets: [...markets.values()].sort((a, b) => b.left - a.left), parts: [...parts].filter(([, v]) => v !== 0).map(([key, v]) => ({ key, sum: v })).sort((a, b) => b.sum - a.sum) };
+  return { revenue, left, sold, missed, items: list, main, mainShare: gain === 0 ? 0 : Math.floor((sum * 100) / gain), markets: [...markets.values()].sort((a, b) => b.left - a.left), parts: [...parts].filter(([, v]) => v !== 0).map(([key, v]) => ({ key, sum: v })).sort((a, b) => b.sum - a.sum) };
 }
 
 export function statistics(src: Source, now = new Date()): Stats {
