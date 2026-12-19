@@ -1,7 +1,7 @@
 Odam: /start
 
 Narxla:
-  Salom. Men Uzumdagi tovarni qanchaga sotsangiz foyda qolishini hisoblayman.
+  Salom. Men tovaringizni raqobatchilar bilan solishtiraman va qanchaga sotsangiz foyda qolishini hisoblayman.
 
   Telegramdagi ismingiz va oxirgi hisobingiz saqlanadi. Hammasini /ochir buyrugʻi oʻchiradi.
 

@@ -2,9 +2,12 @@ import { GrammyError } from "grammy";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { digestDue, isQuiet, outgoing } from "@/bot/alerts";
 import { sendAlerts } from "@/bot";
+import { behind } from "@/bot/shop";
 import { markNudged, nudges } from "@/bot/watch";
 import { encodeShare } from "@/core/share";
-import { ownerRepo, userByTelegram } from "@/db/repo";
+import { ownerRepo, userByTelegram, type Product } from "@/db/repo";
+import { translator } from "@/i18n";
+import { kinFrom } from "@/server/kin";
 import { telegram } from "./telegram";
 
 let tg: ReturnType<typeof telegram>;
@@ -345,5 +348,20 @@ describe("raqobatchi va tavsiya", () => {
     repo.updateSettings({ notify: 1 });
     repo.muteProduct(id, true);
     expect(nudges(tg.db, at(13, 10))).toEqual([]);
+  });
+});
+
+describe("do'kon holatida raqobat", () => {
+  const good = (id: number, title: string, sold30: number) => ({ id, title, sold30, active: 1, marketplace: "uzum", external_product: id }) as Product;
+  const seen = (own: number) => kinFrom({ price: own, orders: 1, week: null, reviews: null, rating: null, photos: null, kinds: 1, out: 0, image: null, url: "", seen_at: "2026-12-19T04:00:00Z", category: null },
+    [300, 200, 100, 2, 1].map((orders, i) => ({ id: i + 1, shop: "Do'kon", source: "uzum", key: "d", title: "O'xshash", url: `https://uzum.uz/${i}`, inStock: true, seen_at: "2026-12-19T04:00:00Z", score: 90, same: false, odd: false, watched: false, image: null, price: orders > 50 ? 40_000 : 60_000, orders, week: null, reviews: null, rating: null, photos: null, kinds: 1, out: 0 })));
+  it("orqada qolgan tovarlar ko'p sotilganidan boshlab aytiladi, solishtiradigani bo'lmasa jim turadi", () => {
+    const t = translator("uz");
+    const text = behind(t, [good(1, "Kam sotilgani", 2), good(2, "Ko'p sotilgani <b>", 90), good(3, "Arzoni", 50)], (p) => seen(p.id === 3 ? 30_000 : 80_000))!;
+    expect(text).toContain("2 ta tovar");
+    expect(text.indexOf("sotilgani &lt;b&gt;")).toBeLessThan(text.indexOf("Kam sotilgani"));
+    expect(text).not.toContain("Arzoni");
+    expect(text).toMatch(/80\u00A0000.*40\u00A0000/);
+    expect(behind(t, [good(1, "Yolg'iz", 5)], () => null)).toBeNull();
   });
 });

@@ -4,7 +4,7 @@ Narxla:
   Raqobatchi narxini solishtirish uchun doʻkoningiz kerak.
 
   Doʻkon hali ulanmagan
-  Ulasangiz, qaysi tovar zarar berayotganini shu yerda aytaman.
+  Ulasangiz, qaysi tovaringiz raqobatchidan orqada ekanini shu yerda aytaman.
 
   Doʻkoningizni faqat koʻramiz, narxini oʻzgartirmaymiz.
   [Doʻkonni ulash]

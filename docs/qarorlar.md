@@ -176,6 +176,15 @@ Uzum kabinetidagi xarid narxi ko'pincha tasodifiy son: sotuv narxidan baland yok
 **40. Tannarx yozilmasa ham savdo ko'rinadi.**
 Sotuvning yarmidan ko'pida tannarx bo'lmasa, "Savdo" bo'limi foydani emas, tushumni ko'rsatadi: qaysi tovardan kelyapti, jami qancha sotilgan, nechtasi qaytgan. Ishonchsiz tannarx bilan avval chiqqan "zarar" xabari bazada qoladi, lekin ko'rsatilmaydi va yuborilmaydi.
 
+**41. Tovar va raqobatchi rasmi bilan yonma-yon turadi.**
+Sotuvchi jadvaldagi songa emas, xaridor ko'radigan narsaga qarab o'ylaydi. Tovar sahifasida ikkala tovarning rasmi chetda, narxi, buyurtmasi, sharhi va rasm soni o'rtada turadi. Ro'yxatdan boshqa raqobatchi tanlanadi. Rasm Uzumning o'z manzilidan ko'rsatiladi, bizda nusxasi saqlanmaydi.
+
+**42. Raqobatga tegishli hamma narsa bitta joyda.**
+Avval u "Tahlil", "Raqobatchilar" va tovar sahifasiga bo'lingan edi. Endi "Raqobatchilar" uch qismdan iborat: o'xshash tovarlar, kuzatuvdagilar va do'konlar. "Tahlil"da savollar va savdo qoldi. Javobi yo'q va kam so'raladigan savollar yopiq turadi.
+
+**43. Hali ishlamaydigan narsa bosh sahifada ko'rsatilmaydi.**
+Marketlarga joylash rejasi jadvali olib tashlandi, o'rnida ishlaydigan solishtirish turibdi. Reja haqida savollar qismida bitta javob bor.
+
 ## Tezlik
 
 2026-12-19, ishlab chiqish kompyuterida, yig'ilgan (production) holatda o'lchangan.
