@@ -112,3 +112,13 @@ node scripts/tarif-yukla.mjs jadval.csv 2026-10-19 2026-12-19
 ```
 
 Yangi fayl `data/tariffs` ga tushadi. Uni `src/tariffs/index.ts` dagi ro'yxatga qo'shing va `npm test` ni ishga tushiring.
+
+## 8. Bozor narxlari
+
+Server [siat.stat.uz](https://siat.stat.uz) dan kuniga bir marta o'zi yangilaydi. `.env` da `MARKET=0` bo'lsa, so'ramaydi va dastur bilan kelgan nusxa ishlaydi. O'sha nusxani yangilash:
+
+```bash
+npm run bozor
+```
+
+Yangi fayl `data/market` ga tushadi. Uning nomini `src/market/index.ts` da almashtiring va `npm test` ni ishga tushiring.

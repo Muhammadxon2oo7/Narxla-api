@@ -73,6 +73,8 @@ Do'kon ulanganda Uzumdagi haqiqiy sotuvlar taxmin o'rnini egallaydi: olingan kom
 | Yetkazish, pul yechish | [Uzum sotuvchi qo'llanmasi](https://seller.uzum.uz/manual/) | 2026-06-01 | 2026-12-19 |
 | Aylanma soliq | [Soliq kodeksi, 467-modda](https://lex.uz/docs/4674902) | 2026-01-01 | 2026-12-19 |
 
+Bozor narxlari hisobga kirmaydi, faqat solishtirish uchun ko'rsatiladi: [manbalar.md](manbalar.md).
+
 Tariflar `data/tariffs` da, har versiya o'z sanasi bilan alohida faylda. Yangi tarif chiqsa, yangi fayl qo'shiladi, eskisi o'zgarmaydi.
 
 ## Nima kirmagan

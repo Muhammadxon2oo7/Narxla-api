@@ -57,12 +57,14 @@ Webhook uchun tashqi manzil kerak, long polling esa istalgan kompyuterda darrov 
 Tugmada toifa va tannarx yozilgan. Bir kun oldingi xabardagi tugma bosilsa ham to'g'ri javob chiqadi va saqlanadigan holat deyarli qolmaydi.
 
 **8. Raqobatchi narxini sotuvchining o'zi olib keladi.**
-Uzumning rasmiy API'si boshqa sotuvchi narxini bermaydi, saytning o'zi serverdan avtomatik o'qishni bloklaydi. Biz bu himoyani aylanib o'tmaymiz. Narx uch yo'ldan keladi:
+Uzumning rasmiy API'si boshqa sotuvchi narxini bermaydi, saytning o'zi serverdan avtomatik o'qishni bloklaydi. Biz bu himoyani aylanib o'tmaymiz. Narx to'rt yo'ldan keladi:
 
 - sotuvchi raqobatchi sahifasini o'zi ochadi, brauzer kengaytmasi shu sahifadagi narxni yozib qo'yadi;
 - sotuvchi havola va narxni saytda yoki botda yozadi;
+- ko'p bo'lsa, hammasini bitta jadvalda yuklaydi;
 - pullik ma'lumot xizmati. Odatda o'chiq, egasi kalit va yozma ruxsat olgandan keyin yoqadi.
 
+Boshqa do'konlarda kengaytma sahifani faqat belgisi bosilganda o'qiydi: hamma saytga doimiy ruxsat so'rash ishonchga zarar.
 Kengaytma faqat kuzatuvdagi tovar narxini yuboradi, boshqa ochilgan sahifalar haqida hech narsa yubormaydi. 3 kundan eski narxga qarab tavsiya berilmaydi.
 
 **9. Sun'iy intellekt ishlatilmaydi.**
@@ -90,6 +92,13 @@ O'n xil o'lchamli ko'ylak o'nta qator bo'lsa, muhim tovar ko'rinmay qoladi. Turl
 **16. Sayt va server ajralishi mumkin, kod bitta.**
 Bazaga tegadigan hamma ish `src/server/back.ts` da. Sahifalar uni `src/server/api.ts` orqali chaqiradi: `BACKEND_URL` bo'lmasa to'g'ridan-to'g'ri, bo'lsa himoyalangan `/api/ichki` orqali. Kirmagan odamning sahifalari serverga umuman bormaydi, shuning uchun server to'xtasa ham hisob va namuna do'kon ishlaydi.
 Muqobil: ikkita alohida loyiha. Unda turlar va matnlar ikki joyda takrorlanadi. Narxi: kirgan odamning har sahifasi bitta qo'shimcha so'rov. Brauzer sinovlari ikkala holatda ham o'tkaziladi (`AJRAT=1 npm run e2e`), saytga esa ataylab yaroqsiz baza yo'li beriladi.
+
+**17. Bozor narxi ochiq davlat bazasidan, faqat fon sifatida.**
+Statistika qo'mitasining oylik indeksi va o'rtacha narxlari olinadi ([manbalar.md](manbalar.md)). Nusxa dastur bilan birga keladi, shuning uchun manba yoki tarmoq yo'q bo'lsa ham bo'lim ishlaydi. Tavsiyaga qo'shilmaydi: o'rtacha raqam aniq bir tovarning narxini aytib bera olmaydi.
+Muqobil: savdo saytlarini yoppasiga o'qish. Ruxsatsiz va beqaror, shuning uchun olinmadi.
+
+**18. Javob qayerdan chiqqani ochiq turadi.**
+Teskari hisobda faqat "17 700 so'mga oling" deyilsa, odam uni tovarning bozordagi narxi deb o'ylaydi. Shuning uchun sotuv narxidan nima ayrilgani javobning ostida yig'ilmasdan ko'rinadi. Qadoq o'lchami yozilmagan tovarda ham narxni ko'tarish tavsiya qilinmaydi: avval o'lcham yozilsin, shunda ortiqcha yetkazish haqi yo'qoladi.
 
 ## Tezlik
 

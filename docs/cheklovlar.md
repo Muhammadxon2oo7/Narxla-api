@@ -17,7 +17,8 @@ Quyidagilar yurist tasdiqlashi kerak bo'lgan ochiq savollar, xulosa emas.
 - **Bot haqiqiy Telegram bilan hali sinalmagan.** Soxta server bilan sinalgan, token kerak.
 - **Brauzer kengaytmasi haqiqiy Uzum sahifasida hali sinalmagan.** Haqiqiy Chromium ichida, sahifaning sinov nusxasi bilan ishladi. Uzum sahifa tuzilishini o'zgartirsa, kengaytma taxmin qilmaydi, narxni yozmay qo'yadi.
 - **Ma'lumot xizmati ulagichi haqiqiy kalit bilan sinalmagan.** Xizmat javob maydonlarining nomini ochiq yozmagan, shuning uchun maydon sozlamada ko'rsatiladi.
-- **Docker fayli sinalmagan.** Uning qadamlari toza nusxada qo'lda takrorlangan, konteynerning o'zi yig'ilmagan.
+- **Kengaytma hamma do'konda narxni topa olmaydi.** Do'kon sahifaga narxni ochiq yozuvda qo'ymagan bo'lsa, odam o'zi yozadi.
+- **Bozor narxi bir oy kechikadi** va mamlakat bo'yicha o'rtacha. Toifalarning 13 foizida aniq tovar turi bor, qolganida umumiy o'zgarish ko'rsatiladi. Nooziq-ovqatda so'mdagi o'rtacha narx ochiq bazada yo'q, faqat foiz bor. Manba sayti hali sinov rejimida.
 - Uzum API'si komissiya birligini yozmagan. Qiymat 0,5 dan 50 gacha bo'lsagina foiz deb olinadi, aks holda jadval ishlatiladi.
 - Uzum API'si chizilgan eski narxni, o'tgan narxlarni va raqobatchi narxini bermaydi.
 - Qadoq o'lchami kabinetda yozilmagan bo'lsa, Uzum eng yuqori yetkazish haqini oladi. Biz shu haqni hisoblaymiz va o'lcham yozilsa qancha bo'lishini 4 litrlik qadoq misolida aytamiz.
