@@ -1,0 +1,79 @@
+Odam: salom
+
+Narxla:
+  Salom. Tovar nomini va qanchaga olganingizni yozing, masalan: termos 58 000.
+
+Odam: zzqqxx
+
+Narxla:
+  Bunday tovar topilmadi. Boshqacha yozib koʻring, masalan: termos.
+  [Ayollar koʻylagi] [Erkaklar futbolkasi]
+  [Bolalar shapkasi] [Krossovka]
+  [Telefon chexoli] [Simsiz quloqchin]
+  [Namuna bilan koʻrish]
+
+Odam: 250
+
+Narxla:
+  Qanday tovar sotasiz? Nomini yozing yoki tanlang.
+  [Ayollar koʻylagi] [Erkaklar futbolkasi]
+  [Bolalar shapkasi] [Krossovka]
+  [Telefon chexoli] [Simsiz quloqchin]
+  [Namuna bilan koʻrish]
+
+Odam: termos
+
+Narxla:
+  Qaysi biri?
+  [Термосы (Oshxona uchun)]
+  [Термосумки (Piknik va gril)]
+  [Термокружки (Oshxona uchun)]
+  [Термостатические головки и клапаны (Isitish)]
+  [Терморегулятор и термостат (Isitish)]
+  [Boshqa tovar]
+
+Odam: rahmat
+
+Narxla:
+  Salom. Tovar nomini va qanchaga olganingizni yozing, masalan: termos 58 000.
+
+Odam: /nimadir
+
+Narxla:
+  Tovar nomini va qanchaga olganingizni yozsangiz, foyda qoladigan narxni aytaman. Bitta xabarda ham boʻladi: termos 58 000.
+
+  /dokon doʻkoningiz holati
+  /xabar xabarlar qachon kelishi
+  /til tilni almashtirish
+  /ochir maʼlumotingizni oʻchirish
+
+  Faqat oʻqiymiz. Narxingizni oʻzgartirmaymiz.
+  [Boshqa tovar]
+
+Odam: termos 58 000
+
+Narxla:
+  Qaysi biri?
+  [Термосы (Oshxona uchun)]
+  [Термосумки (Piknik va gril)]
+  [Термокружки (Oshxona uchun)]
+  [Термостатические головки и клапаны (Isitish)]
+  [Терморегулятор и термостат (Isitish)]
+  [Boshqa tovar]
+
+Odam: ellik ming
+
+Narxla:
+  Summani raqam bilan yozing, masalan: 50 000
+
+Odam: [ovozli xabar]
+
+Narxla:
+  Hozircha faqat yozuvni tushunaman. Tovar nomi va qanchaga olganingizni yozing, masalan: termos 58 000.
+
+Odam: mana kalitim q1w2e3r4t5y6u7i8o9p0a1s2d3f4g5h6
+
+(odamning xabari o'chirildi)
+
+Narxla:
+  Bu kalitga oʻxshaydi, shuning uchun xabaringizni oʻchirdim. Kalitni chatga yozmang. Uni Uzum kabinetida bekor qilib, yangisini faqat «Doʻkonim» sahifasiga kiriting.

@@ -1,0 +1,116 @@
+Odam: /dokon
+
+Narxla:
+  Doʻkon hali ulanmagan
+  Ulasangiz, qaysi tovar zarar berayotganini shu yerda aytaman.
+
+  Faqat oʻqiymiz. Narxingizni oʻzgartirmaymiz.
+  [Doʻkonni ulash]
+  [Namuna doʻkonni koʻrish]
+  [Kompyuter uchun havola]
+
+Odam: /dokon
+
+Narxla:
+  Aziz savdo
+  3 ta tovar: 1 tasi zararda, 0 tasida foyda kam.
+  1 tasining tannarxi yozilmagan.
+  19-dekabr, 09:00 yangilandi
+  Uzum javob bermayapti. Oxirgi maʼlumotni koʻrsatyapmiz.
+  [Doʻkonim]
+  [Kompyuter uchun havola]
+
+(narx eng past chegaradan tushdi)
+
+Narxla:
+  Termos 1 litr: 79 000 soʻmda zarar
+  Har sotuvda 11 000 soʻm zarar. Eng past narx 93 300 soʻm.
+  [Batafsil] [Eng past narxni nusxalash]
+  [Bu tovarni kuzatma]
+
+Odam bosdi: Bu tovarni kuzatma
+
+(bildirish: Bu tovar haqida endi yozmayman)
+
+Narxla (tugma yangilandi):
+  Termos 1 litr: 79 000 soʻmda zarar
+  Har sotuvda 11 000 soʻm zarar. Eng past narx 93 300 soʻm.
+  [Batafsil] [Eng past narxni nusxalash]
+  [Yana kuzatib tur]
+
+Odam: /xabar
+
+Narxla:
+  Xabarlarni qachon yuboray?
+  Hozir: narx xavfli boʻlsa, darrov yozaman.
+  Soat 23:00 dan 8:00 gacha faqat zarar haqida, ovozsiz yozaman.
+  [Darrov *]
+  [Kuniga bir marta]
+  [Kerak emas]
+  [Tinch soat 23:00 dan 8:00 gacha *] [Tinch soat 22:00 dan 9:00 gacha] [Tinch soatsiz]
+
+Odam bosdi: Kuniga bir marta
+
+(bildirish: Saqlandi)
+
+Narxla (shu xabar yangilandi):
+  Xabarlarni qachon yuboray?
+  Hozir: kuniga bir marta, ertalab soat 9 da roʻyxat yuboraman.
+  Soat 23:00 dan 8:00 gacha faqat zarar haqida, ovozsiz yozaman.
+  [Darrov]
+  [Kuniga bir marta *]
+  [Kerak emas]
+  [Tinch soat 23:00 dan 8:00 gacha *] [Tinch soat 22:00 dan 9:00 gacha] [Tinch soatsiz]
+
+Odam bosdi: Tinch soatsiz
+
+(bildirish: Saqlandi)
+
+Narxla (shu xabar yangilandi):
+  Xabarlarni qachon yuboray?
+  Hozir: kuniga bir marta, ertalab soat 9 da roʻyxat yuboraman.
+  [Darrov]
+  [Kuniga bir marta *]
+  [Kerak emas]
+  [Tinch soat 23:00 dan 8:00 gacha] [Tinch soat 22:00 dan 9:00 gacha] [Tinch soatsiz *]
+
+Odam bosdi: Kerak emas
+
+(bildirish: Saqlandi)
+
+Narxla (shu xabar yangilandi):
+  Xabarlarni qachon yuboray?
+  Hozir: xabar yubormayman. Xavfli narxlar saytdagi Xabarlar sahifasida turadi.
+  [Darrov]
+  [Kuniga bir marta]
+  [Kerak emas *]
+
+Odam: /til
+
+Narxla:
+  Tilni tanlang
+  [Oʻzbekcha *] [Ўзбекча] [Русский]
+
+Odam: /ochir
+
+Narxla:
+  Hamma maʼlumotingiz oʻchirilsinmi?
+  Doʻkon kaliti, tovarlar, tannarxlar, narx tarixi, sozlamalar va suhbat holati oʻchadi. Qaytarib boʻlmaydi. Uzumdagi doʻkoningiz oʻzgarmaydi.
+  [Yoʻq, qolsin] [Ha, oʻchirilsin]
+
+Odam bosdi: Yoʻq, qolsin
+
+Narxla (shu xabar yangilandi):
+  Hech narsa oʻchirilmadi.
+
+Odam: /ochir
+
+Narxla:
+  Hamma maʼlumotingiz oʻchirilsinmi?
+  Doʻkon kaliti, tovarlar, tannarxlar, narx tarixi, sozlamalar va suhbat holati oʻchadi. Qaytarib boʻlmaydi. Uzumdagi doʻkoningiz oʻzgarmaydi.
+  [Yoʻq, qolsin] [Ha, oʻchirilsin]
+
+Odam bosdi: Ha, oʻchirilsin
+
+Narxla (shu xabar yangilandi):
+  Hammasi oʻchirildi. Yana yozsangiz, noldan boshlaymiz.

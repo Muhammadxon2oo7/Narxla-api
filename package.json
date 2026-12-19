@@ -12,6 +12,7 @@
     "e2e": "playwright test",
     "check": "npm run typecheck && npm test && npm run build",
     "kirish": "tsx scripts/kirish.ts",
+    "bot-sozla": "tsx --env-file=.env scripts/bot-sozla.ts",
     "yangi-sir": "node -e \"console.log('a'+Date.now().toString(36)+':'+require('crypto').randomBytes(32).toString('base64'))\""
   },
   "engines": {

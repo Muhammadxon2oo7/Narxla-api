@@ -93,3 +93,6 @@ export function verifyInitData(initData: string, botToken: string, now = Date.no
     return null;
   }
 }
+
+/** Vaqtdan hech narsa bilib bo'lmaydigan solishtirish. */
+export const sameText = (a: string, b: string) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());

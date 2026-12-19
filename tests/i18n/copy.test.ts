@@ -35,7 +35,7 @@ describe.each(LANGS.map((l) => l.code))("matn qoidalari: %s", (lang) => {
 it("o'zbek lotinida oddiy tutuq qolmagan, kirillda lotin harfi faqat nomlarda", () => {
   for (const k of keys) {
     expect(messages("uz")[k], k).not.toMatch(/['"`]/);
-    const left = messages("uzc")[k].replace(/\{\w+\}/g, "").match(/[A-Za-z]+/g) ?? [];
+    const left = messages("uzc")[k].replace(/\{\w+\}|\/[a-z]+/g, "").match(/[A-Za-z]+/g) ?? [];
     expect(left.filter((w) => !["Uzum", "Market", "Telegram", "Narxla", "API", "CSV"].includes(w)), k).toEqual([]);
   }
 });

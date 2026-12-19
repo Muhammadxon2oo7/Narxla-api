@@ -5,8 +5,8 @@ import { DEMO_USER } from "@/demo";
 import { uz } from "@/i18n/uz";
 
 const u = { ...DEMO_USER };
-const plain = (t: Turn) => t.replies.map((r) => r.text.replace(/<[^>]+>/g, "")).join("\n").replace(/\u00A0/g, " ");
-const datas = (t: Turn) => t.replies.flatMap((r) => (r.buttons ?? []).flat()).flatMap((x) => ("data" in x ? [x.data] : []));
+const plain = (t: Turn) => (t.reply?.text ?? "").replace(/<[^>]+>/g, "").replace(/\u00A0/g, " ");
+const datas = (t: Turn) => (t.reply?.buttons ?? []).flat().flatMap((x) => ("data" in x ? [x.data] : []));
 
 describe("suhbat", () => {
   it("ikki qadamda natija: tugma, keyin summa", () => {
@@ -54,9 +54,9 @@ describe("suhbat", () => {
   });
   it.each(["uz", "uzc", "ru"] as const)("Telegram chegaralari: tugma 64 baytdan, matn 4096 belgidan oshmaydi: %s", (lang) => {
     const me = { ...u, lang };
-    for (const t of [start(me), onText(START, "termos 999999000", me), onButton(START, "r:14546:50000", me), onButton(START, "m:14546:500000000", me)]) {
+    for (const t of [start(me), onText(START, "termos 999999000", me), onButton(START, "r:14546:50000", me), onButton(START, "m:14546:500000000", me), onButton(START, "e", me), onButton(START, "d:14546:500000000:1000", me)]) {
       for (const d of datas(t)) expect(Buffer.byteLength(d)).toBeLessThanOrEqual(64);
-      for (const r of t.replies) expect(r.text.length).toBeLessThan(4_096);
+      expect(t.reply!.text.length).toBeLessThan(4_096);
     }
   });
 });

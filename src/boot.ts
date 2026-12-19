@@ -1,7 +1,8 @@
-import { createBot, describe, sendAlerts } from "@/bot";
+import { createBot, sendAlerts, UPDATES } from "@/bot";
 import { db } from "@/db";
 import { ownerRepo } from "@/db/repo";
 import { checkSecrets } from "@/server/crypto";
+import { botState } from "@/server/bot-state";
 import { errorKind, log } from "@/server/log";
 import { appUrl } from "@/server/url";
 import { dueShops, syncShop } from "@/sync/shop";
@@ -9,6 +10,7 @@ import { installUzumGuard } from "@/uzum/guard";
 
 const MINUTE = 60_000;
 const holder = globalThis as typeof globalThis & { __narxlaBoot?: true };
+const OWNERS = (process.env.OWNER_IDS ?? "").split(",").map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
 
 /** Bitta jarayon: sayt, bot va davriy ishlar. Ikkinchi nusxa ishga tushirilmaydi (SQLite va long polling shuni talab qiladi). */
 export function boot() {
@@ -23,7 +25,13 @@ export function boot() {
   }
 
   const token = process.env.BOT === "0" ? "" : (process.env.BOT_TOKEN ?? "");
-  const bot = token ? createBot(token, db(), appUrl()) : null;
+  const secret = process.env.WEBHOOK_SECRET ?? "";
+  const webhook = secret !== "" && appUrl().startsWith("https:");
+  if (secret && !/^[\w-]{24,256}$/.test(secret)) {
+    console.error("WEBHOOK_SECRET kamida 24 belgi bo'lsin: faqat harf, raqam, _ va -");
+    process.exit(1);
+  }
+  const bot = token ? createBot(token, db(), appUrl(), {}, { owners: OWNERS, paused: process.env.MAINTENANCE === "1", mode: webhook ? "webhook" : "polling" }) : null;
   let busy = false;
   const tick = async () => {
     if (busy) return;
@@ -48,12 +56,27 @@ export function boot() {
   void tick();
 
   if (!bot) return;
-  void describe(bot, appUrl()).catch((e: unknown) => log("job_failed", { job: "describe", kind: errorKind(e) }));
-  const listen = () =>
-    bot.start({ allowed_updates: ["message", "callback_query"], onStart: () => log("bot_started") }).catch((e: unknown) => {
+  botState.now = "starting";
+  // Telegram javob bergan oxirgi payt: sog'liq tekshiruvi shundan bilinadi.
+  bot.api.config.use(async (prev, method, payload, signal) => {
+    const r = await prev(method, payload, signal);
+    if (r.ok) botState.seen = Date.now();
+    return r;
+  });
+  const listen = async () => {
+    try {
+      if (webhook) {
+        await bot.init();
+        await bot.api.setWebhook(`${appUrl()}/api/bot`, { secret_token: secret, allowed_updates: UPDATES, max_connections: 20 });
+        Object.assign(botState, { bot, secret, now: "webhook" });
+        log("bot_started");
+      } else await bot.start({ allowed_updates: UPDATES, onStart: () => { botState.now = "polling"; log("bot_started"); } });
+    } catch (e) {
+      botState.now = "down";
       log("job_failed", { job: "bot", kind: errorKind(e) });
       setTimeout(listen, 30_000).unref();
-    });
+    }
+  };
   void listen();
-  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => void bot.stop());
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => void (webhook ? undefined : bot.stop()));
 }

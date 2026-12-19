@@ -1,0 +1,149 @@
+Odam: /start
+
+Narxla:
+  Salom. Men Uzumdagi tovarni qanchaga sotsangiz foyda qolishini hisoblayman.
+
+  Telegramdagi ismingiz va oxirgi hisobingiz saqlanadi. Hammasini /ochir buyrugʻi oʻchiradi.
+
+  Qanday tovar sotasiz? Nomini yozing yoki tanlang.
+  [Ayollar koʻylagi] [Erkaklar futbolkasi]
+  [Bolalar shapkasi] [Krossovka]
+  [Telefon chexoli] [Simsiz quloqchin]
+  [Namuna bilan koʻrish]
+
+Narxla (shu xabar yangilandi):
+  Namuna. Termos, 58 000 soʻmga olingan
+  Kamida 93 300 soʻmga soting
+  Bundan arzon sotsangiz, zarar koʻrasiz.
+
+  Tavsiya narx 131 300 soʻm. Shunda har biridan 26 281 soʻm qoladi.
+
+  Taxmin qilingan: soliq 1%, reklama 5%, 100 tadan 5 tasi qaytadi, hajmi 4 litr. Boshqacha boʻlsa, eng past narx 85 500 soʻmdan 110 600 soʻmgacha oʻzgaradi.
+  [Batafsil] [Chegirma qilsam-chi?]
+  [Oʻz tovarimni hisoblash]
+
+Odam: /start
+
+Narxla:
+  Qanday tovar sotasiz? Nomini yozing yoki tanlang.
+  [Ayollar koʻylagi] [Erkaklar futbolkasi]
+  [Bolalar shapkasi] [Krossovka]
+  [Telefon chexoli] [Simsiz quloqchin]
+  [Namuna bilan koʻrish]
+
+Narxla (shu xabar yangilandi):
+  Termos. Uzum komissiyasi 25%.
+
+  Bittasini qanchaga oldingiz? Yetkazib kelish puli bilan yozing, masalan: 50 000
+  [Boshqa tovar]
+
+Odam: qimmat
+
+Narxla:
+  Summani raqam bilan yozing, masalan: 50 000
+
+Odam: 58
+
+Narxla:
+  Qaysi biri toʻgʻri?
+  [58 000 soʻm] [58 soʻm]
+
+Narxla (shu xabar yangilandi):
+  Termos, 58 000 soʻmga olingan
+  Kamida 93 300 soʻmga soting
+  Bundan arzon sotsangiz, zarar koʻrasiz.
+
+  Tavsiya narx 131 300 soʻm. Shunda har biridan 26 281 soʻm qoladi.
+
+  Taxmin qilingan: soliq 1%, reklama 5%, 100 tadan 5 tasi qaytadi, hajmi 4 litr. Boshqacha boʻlsa, eng past narx 85 500 soʻmdan 110 600 soʻmgacha oʻzgaradi.
+
+  Boshqa narxni tekshirish uchun uni shu yerga yozing.
+  [Batafsil] [Chegirma qilsam-chi?]
+  [Yuborish] [Boshqa tovar]
+
+Odam bosdi: Batafsil
+
+Narxla (shu xabar yangilandi):
+  131 300 soʻm qayerga ketadi
+  Tovarning oʻzi: 58 000
+  Uzum komissiyasi: 32 825
+  Yetkazish: 6 000
+  Reklamaga ketgan pul: 6 565
+  Soliq: 1 313
+  Qaytib kelgan tovarlar: 316
+  Sizga qoladi: 26 281 soʻm
+  [Orqaga]
+
+Odam bosdi: Orqaga
+
+Narxla (shu xabar yangilandi):
+  Termos, 58 000 soʻmga olingan
+  Kamida 93 300 soʻmga soting
+  Bundan arzon sotsangiz, zarar koʻrasiz.
+
+  Tavsiya narx 131 300 soʻm. Shunda har biridan 26 281 soʻm qoladi.
+
+  Taxmin qilingan: soliq 1%, reklama 5%, 100 tadan 5 tasi qaytadi, hajmi 4 litr. Boshqacha boʻlsa, eng past narx 85 500 soʻmdan 110 600 soʻmgacha oʻzgaradi.
+
+  Boshqa narxni tekshirish uchun uni shu yerga yozing.
+  [Batafsil] [Chegirma qilsam-chi?]
+  [Yuborish] [Boshqa tovar]
+
+Odam bosdi: Chegirma qilsam-chi?
+
+Narxla (shu xabar yangilandi):
+  Hozirgi narx: 131 300 soʻm
+  Qancha chegirma?
+  [5%] [10%] [15%] [20%] [30%]
+  [Orqaga]
+
+Odam bosdi: 10%
+
+Narxla (shu xabar yangilandi):
+  10%. Narx 118 100 soʻm boʻladi
+  Har biridan 17 173 soʻm qoladi, avval 26 281 soʻm edi.
+  Avvalgi foydani olish uchun 1,6 barobar koʻp sotish kerak.
+  Zararsiz chegirma koʻpi bilan 28%.
+  [5%] [10% *] [15%] [20%] [30%]
+  [Orqaga]
+
+Odam bosdi: Orqaga
+
+Narxla (shu xabar yangilandi):
+  Termos, 58 000 soʻmga olingan
+  Kamida 93 300 soʻmga soting
+  Bundan arzon sotsangiz, zarar koʻrasiz.
+
+  Tavsiya narx 131 300 soʻm. Shunda har biridan 26 281 soʻm qoladi.
+
+  Taxmin qilingan: soliq 1%, reklama 5%, 100 tadan 5 tasi qaytadi, hajmi 4 litr. Boshqacha boʻlsa, eng past narx 85 500 soʻmdan 110 600 soʻmgacha oʻzgaradi.
+
+  Boshqa narxni tekshirish uchun uni shu yerga yozing.
+  [Batafsil] [Chegirma qilsam-chi?]
+  [Yuborish] [Boshqa tovar]
+
+Odam: 79 000
+
+Narxla:
+  79 000 soʻmga sotsangiz: zarar koʻrasiz
+  Har sotuvda 9 806 soʻm zarar koʻrasiz.
+  Zarar koʻrmaslik uchun 93 300 soʻmdan arzon sotmang.
+  [Batafsil] [Boshqa tovar]
+
+Odam: 130 ming
+
+Narxla:
+  130 000 soʻmga sotsangiz: foyda qoladi
+  Har biridan 25 384 soʻm qoladi, bu narxning 19 foizi.
+  [Batafsil] [Boshqa tovar]
+
+Odam: Termos
+
+Narxla:
+  Qaysi biri?
+  [Термосы (Oshxona uchun)]
+  [Термосумки (Piknik va gril)]
+  [Термокружки (Oshxona uchun)]
+  [Термостатические головки и клапаны (Isitish)]
+  [Терморегулятор и термостат (Isitish)]
+  [Boshqa tovar]

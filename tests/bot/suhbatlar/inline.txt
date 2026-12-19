@@ -1,0 +1,27 @@
+Odam boshqa suhbatda: @sinov_bot 
+
+Ro'yxat:
+  [Tovar va narxini yozing, masalan: termos 58 000]
+
+Odam boshqa suhbatda: @sinov_bot termos
+
+Ro'yxat:
+  Термосы | Uzum komissiyasi 25%
+  Термосумки | Uzum komissiyasi 25%
+  Термокружки | Uzum komissiyasi 25,5%
+  Термостатические головки и клапаны | Uzum komissiyasi 25%
+  Терморегулятор и термостат | Uzum komissiyasi 22%
+
+Odam boshqa suhbatda: @sinov_bot termos 58 000
+
+Ro'yxat:
+  Термосы. Kamida 93 300 soʻmga soting | Xabarda qanchaga olganingiz ham koʻrinadi
+  Термосумки. Kamida 93 300 soʻmga soting | Xabarda qanchaga olganingiz ham koʻrinadi
+  Термокружки. Kamida 93 900 soʻmga soting | Xabarda qanchaga olganingiz ham koʻrinadi
+  Термостатические головки и клапаны. Kamida 93 300 soʻmga soting | Xabarda qanchaga olganingiz ham koʻrinadi
+  Терморегулятор и термостат. Kamida 89 400 soʻmga soting | Xabarda qanchaga olganingiz ham koʻrinadi
+
+Odam boshqa suhbatda: @sinov_bot zzqqxx
+
+Ro'yxat:
+  [Tovar va narxini yozing, masalan: termos 58 000]
