@@ -1,9 +1,9 @@
-import { floorRange, maxDiscount, suggest } from "@/core/scenarios";
+import { suggest } from "@/core/scenarios";
 import { checkOldPrice, guessDiscountStart, type OldPriceCheck } from "@/core/oldPrice";
 import { summarize, type ItemState } from "@/core/portfolio";
 import type { CostInputs, Breakdown } from "@/core/calc";
 import type { PriceDay, Product, User } from "@/db/repo";
-import { ASSUMPTION_RANGES, resolveInputs, type Resolved } from "./inputs";
+import { resolveInputs, type Resolved } from "./inputs";
 
 export interface ItemView {
   id: number;
@@ -70,14 +70,13 @@ export function board(user: User, products: Product[], historyOf: (id: number) =
 }
 
 export interface ProductView extends ItemView {
-  inputs: CostInputs | null;
-  range: { low: number; high: number } | null;
-  maxDiscount: number | null;
-  old: OldPriceCheck;
+  /** Tannarxdan boshqa hamma raqam tayyor; null: komissiya ham noma'lum. */
+  base: CostInputs | null;
+  cost: number | null;
+  uzumCost: number | null;
+  history: PriceDay[];
   shownOldPrice: number | null;
   discountStart: string | null;
-  history: PriceDay[];
-  costAt: string | null;
   litres: number | null;
   categoryId: number | null;
   categoryName: string | null;
@@ -85,18 +84,14 @@ export interface ProductView extends ItemView {
 
 export function productView(user: User, p: Product, history: PriceDay[]): ProductView {
   const item = board(user, [p], () => history).items[0]!;
-  const { inputs, origins } = resolveInputs(p, user);
-  const ranges = [ASSUMPTION_RANGES.ads, ...(origins.returns === "assumed" ? [ASSUMPTION_RANGES.returns] : [])];
   return {
     ...item,
-    inputs,
-    range: inputs ? floorRange(inputs, ranges) : null,
-    maxDiscount: inputs ? maxDiscount(inputs, p.price) : null,
-    old: oldPriceOf(p, history),
+    base: resolveInputs({ ...p, cost: p.cost ?? p.uzum_cost ?? 0 }, user).inputs,
+    cost: p.cost,
+    uzumCost: p.uzum_cost || null,
+    history,
     shownOldPrice: p.old_price,
     discountStart: p.discount_start,
-    history,
-    costAt: p.cost_at,
     litres: p.litres,
     categoryId: p.category_id,
     categoryName: p.category_name,

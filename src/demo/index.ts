@@ -1,4 +1,6 @@
 import type { Alert, PriceDay, Product, User } from "@/db/repo";
+import { inScript } from "@/i18n";
+import { board, oldPriceOf } from "@/server/board";
 import { tashkentDay } from "@/tariffs";
 
 /**
@@ -43,7 +45,7 @@ export function demoShop(now = new Date(), lang: User["lang"] = "uz") {
   const at = new Date(now.getTime() - 48 * 60_000).toISOString();
   const products: Product[] = SEEDS.map((s, i) => ({
     id: i + 1, shop_id: 0, external_product: 900_001 + i, external_sku: 910_001 + i,
-    title: lang === "ru" ? s.ru : s.title, variant: lang === "ru" ? s.variantRu : s.variant,
+    title: lang === "ru" ? s.ru : inScript(lang, s.title), variant: lang === "ru" ? s.variantRu : inScript(lang, s.variant),
     category_name: null, category_id: s.category, litres: s.litres, price: s.price, stock: s.stock,
     uzum_cost: null, uzum_commission: null, fact_commission: null, fact_logistics: null, fact_returns: null,
     sold30: s.sold, old_price: s.old ?? null, discount_start: null, state: null, active: 1, seen_at: at,
@@ -62,7 +64,17 @@ export function demoShop(now = new Date(), lang: User["lang"] = "uz") {
   return { user: { ...DEMO_USER, lang }, products, history: (id: number) => histories.get(id) ?? [], syncedAt: at };
 }
 
-/** Namuna ogohlantirishlar namuna do'konning o'z hisobidan olinadi. */
-export function demoAlert(p: Product, kind: Alert["kind"], at: string, values: Partial<Alert>): Alert {
-  return { id: p.id, user_id: 0, product_id: p.id, shop_id: 0, kind, price: p.price, floor: null, profit: null, lowest: null, created_at: at, sent_at: at, seen_at: null, title: p.title, variant: p.variant, ...values };
+/** Namuna ogohlantirishlar namuna do'konning o'z hisobidan olinadi, alohida o'ylab topilmaydi. */
+export function demoAlerts(now = new Date(), lang: User["lang"] = "uz"): Alert[] {
+  const shop = demoShop(now, lang);
+  const byId = new Map(shop.products.map((p) => [p.id, p]));
+  const out: Alert[] = [];
+  for (const i of board(shop.user, shop.products, shop.history).items) {
+    const p = byId.get(i.id)!;
+    const add = (kind: Alert["kind"], v: Partial<Alert>) =>
+      out.push({ id: out.length + 1, user_id: 0, product_id: p.id, shop_id: 0, kind, price: p.price, floor: null, profit: null, lowest: null, created_at: shop.syncedAt, sent_at: null, seen_at: null, title: p.title, variant: p.variant, ...v });
+    if (i.state === "loss" || i.state === "attention") add(i.state, { floor: i.floor, profit: i.result!.profit });
+    if (i.oldPrice === "too_high") add("old_price", { price: p.old_price, lowest: oldPriceOf(p, shop.history(p.id)).lowest });
+  }
+  return out;
 }

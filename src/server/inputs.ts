@@ -1,5 +1,5 @@
 import type { CostInputs } from "@/core/calc";
-import type { Assumption } from "@/core/scenarios";
+import { ASSUMED_LITRES } from "@/core/form";
 import type { Product, User } from "@/db/repo";
 import { category, logisticsFee, payoutFees, taxRate } from "@/tariffs";
 
@@ -21,15 +21,6 @@ export interface Resolved {
   /** Tannarx, komissiya yoki yetkazish taxmin bo'lsa true. */
   approximate: boolean;
 }
-
-/** Hajm noma'lum bo'lganda olinadigan taxmin: 4 litr. */
-export const ASSUMED_LITRES = 4;
-
-/** Taxminlarning ehtimoliy oralig'i: "taxminlar o'zgarsa" qatori shundan chiqadi. */
-export const ASSUMPTION_RANGES = {
-  ads: { key: "ads", low: { ads: 0 }, high: { ads: 1_000 } },
-  returns: { key: "returns", low: { returns: 0 }, high: { returns: 1_500 } },
-} satisfies Record<string, Assumption>;
 
 type Source = Pick<
   Product,

@@ -2,6 +2,7 @@ import commission20261019 from "../../data/tariffs/uzum-commission-2026-10-19.js
 import fees20260601 from "../../data/tariffs/uzum-fees-2026-06-01.json";
 import tax20260101 from "../../data/tariffs/tax-2026-01-01.json";
 import type { Bp, Som } from "@/core/money";
+import { logisticsFrom, type FeePack } from "./fees";
 
 export type Scheme = "fbo" | "fbs" | "dbs";
 export type TaxRegime = "yatt" | "self" | "company" | "unknown";
@@ -61,15 +62,8 @@ export function category(id: number, day = tashkentDay()): Category | null {
 }
 export const commissionSource = (day = tashkentDay()) => note(versionFor(COMMISSIONS, day));
 
-/** Uzum yetkazish puli. Hajm millimetrdagi o'lchamlardan, litrga yuqoriga yaxlitlanadi. */
-export function logisticsFee(litres: number | null, day = tashkentDay()): Som {
-  const f = versionFor(FEES, day).logistics;
-  if (litres === null) return f.noDimensions;
-  if (!Number.isFinite(litres) || litres <= 0) throw new RangeError("litres");
-  return Math.min(f.max, f.firstLitre + (Math.max(1, Math.ceil(litres)) - 1) * f.nextLitre);
-}
-/** O'lcham (sm, butun) -> litr, yuqoriga. */
-export const litresOf = (l: number, w: number, h: number): number => Math.max(1, Math.ceil((l * w * h) / 1000));
+/** Uzum yetkazish puli. Hajm litrga yuqoriga yaxlitlanadi; o'lcham yo'q bo'lsa (null) eng yuqori haq. */
+export const logisticsFee = (litres: number | null, day = tashkentDay()): Som => logisticsFrom(versionFor(FEES, day).logistics, litres);
 
 export const feesSource = (day = tashkentDay()) => note(versionFor(FEES, day));
 export const payoutFees = (day = tashkentDay()) => versionFor(FEES, day).payout as { key: PayoutKey; fee: Bp }[];
@@ -78,3 +72,14 @@ export function taxRate(regime: TaxRegime, day = tashkentDay()): Bp {
   return versionFor(TAXES, day).regimes.find((r) => r.key === regime)!.rate;
 }
 export const taxSource = (day = tashkentDay()) => note(versionFor(TAXES, day));
+
+export function feePack(day = tashkentDay()): FeePack {
+  const regimes: TaxRegime[] = ["yatt", "self", "company", "unknown"];
+  return {
+    logistics: versionFor(FEES, day).logistics,
+    payout: payoutFees(day),
+    tax: Object.fromEntries(regimes.map((r) => [r, taxRate(r, day)])) as FeePack["tax"],
+    sources: { commission: commissionSource(day), fees: feesSource(day), tax: taxSource(day) },
+  };
+}
+export { litresOf } from "./fees";
