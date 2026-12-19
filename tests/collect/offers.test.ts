@@ -6,7 +6,7 @@ import { openMarket, saveOffer } from "@/collect/store";
 import { likeness, SAME } from "@/core/same";
 import { openDb } from "@/db";
 import { ownerRepo, userByTelegram } from "@/db/repo";
-import { monthStarts, RATES, rateOn, readRates, refreshRates, storedRates } from "@/market/cbu";
+import { daysApart, monthsAgo, monthStarts, RATES, SPANS, rateOn, readRates, refreshRates, storedRates } from "@/market/cbu";
 import { offersOf, searchTitle, trade } from "@/server/offers";
 import { enabled, SOURCES } from "@/sources/registry";
 import { importTable } from "@/sync/table";
@@ -127,6 +127,8 @@ describe("Markaziy bank kursi", () => {
     expect(await refreshRates(db, new Date("2026-12-22T06:00:00Z"), reply(body({ Date: "22.12.2026" })))).toBe(true);
     expect(storedRates(db).at(-1)!.day).toBe("2026-12-22");
     expect(rateOn(RATES, "2020-01-01")).toBeNull();
+    // Solishtiriladigan kunlar yaqin atrofda bor: "bir oyda" degani haqiqatan bir oy.
+    for (const n of Object.values(SPANS)) { const want = monthsAgo(RATES.at(-1)!.day, n); expect(daysApart(rateOn(RATES, want)!.day, want)).toBeLessThanOrEqual(4); }
     expect(monthStarts("2026-12-19")).toEqual(expect.arrayContaining(["2025-12-01", "2026-12-01"]));
     expect(RATES.length).toBeGreaterThanOrEqual(13);
   });

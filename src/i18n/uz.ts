@@ -654,8 +654,8 @@ export const uz = {
   "stats.best.change": "{price}da kuniga {sum} qolgan. Hozirgi {now}da {left}.",
   "stats.best.unknown": "{price}da kuniga {sum} qolgan. Hozirgi narx hali yetarli sinalmagan.",
   "stats.best.days": "{n} kun",
-  "stats.best.none": "Solishtirish uchun tovar kamida ikki xil narxda 7 kundan turishi va jami 20 ta sotilishi kerak.",
-  "stats.best.note": "Faqat o'zingiz qo'ygan narxlar solishtiriladi. Sinalmagan narx haqida taxmin qilmaymiz.",
+  "stats.best.none": "Solishtirish uchun tovar kamida ikki xil narxda 7 kundan turishi va jami 20 ta sotilishi kerak. Eng yaxshi narxda kamida 10 ta.",
+  "stats.best.note": "Bu ro'yxat faqat o'z narxlaringizni solishtiradi, raqobatchiga qaramaydi. Bozorga qarab tavsiya tovar sahifasida.",
 
   "extp.title": "Brauzer kengaytmasi",
   "extp.lead": "Raqobatchining tovar sahifasini ochasiz, narxi Narxlaga yoziladi. Kompyuterdagi Chrome uchun.",
@@ -1098,8 +1098,8 @@ export const uz = {
   "foe.k.up": "Raqobatchilar ko'tardi",
   "foe.times": "{n} marta",
   "foe.k.days": "Oxirgi {n} kunda, narxini",
-  "foe.k.watch": "Kuzatuvdagi do'konlar",
-  "foe.k.watch.text": "Ularning {n} ta narxi yozib boriladi",
+  "foe.k.watch": "Raqobatchi do'konlar",
+  "foe.k.watch.text": "Ularning {n} ta narxi solishtirilgan",
   "home.start": "Tovarimni tekshirish",
   "home.panel": "Butun do'kon bitta ekranda",
   "home.panel.text": "Qaysi tovar bozordan qimmat, qaysi do'kon arzon sotyapti, nimani o'zgartirish kerak.",
@@ -1589,6 +1589,8 @@ export const uz = {
   "an.nooffer": "Taklif yo'q",
   "advice.move.doubt": "Shu narxdan boshlab zarar to'xtaydi. Raqobatchining {rival} narxi shubhali, avval sahifasini tekshiring.",
   "todo.thin.step": "Siz xohlagan foyda bundan ham yuqori narxda chiqadi. Bir kunda narx 15 foizdan ko'p o'zgarmasin deb, {to} dan boshlang.",
+  "todo.promo.weak": "{n} tasida avvalgi foyda uchun 3 barobardan ko'p sotish kerak.",
+  "an.variants": "Javobda tovarlar sanalgan. Jadvalda esa har turi alohida qatorda.",
 } as const;
 
 export type MessageKey = keyof typeof uz;

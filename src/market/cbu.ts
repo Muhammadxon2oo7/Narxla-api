@@ -33,6 +33,11 @@ export async function readRates(day: string, transport: Transport = network): Pr
   return { day: rows.find((v) => v.Ccy === "USD")!.Date.split(".").reverse().join("-"), rates };
 }
 
+/** Shu kundan necha oy oldingi kun. */
+export const monthsAgo = (day: string, n: number) => { const d = new Date(`${day}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - n); return d.toISOString().slice(0, 10); };
+/** Tahlil shu oylarga solishtiradi. */
+export const SPANS = { m1: 1, m3: 3, y1: 12 } as const;
+export const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 86_400_000;
 const MONTHS = 12;
 /** Kerakli kunlar: oxirgi 12 oyning birinchi kuni. Bank dam olish kunida eskiroq sanani beradi, oy shu sababli alohida saqlanadi. */
 export const monthStarts = (today: string): string[] => {
@@ -45,7 +50,7 @@ export function storedRates(db: Db): Rates {
   for (const r of rows) all.set(r.day, { day: r.day, rates: JSON.parse(r.body) as Record<Ccy, number> });
   return [...all.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
-/** Kuniga bir marta bitta so'rov. Javob kelmasa, oldingi kurs o'z sanasi bilan qoladi. */
+/** Kuniga bir marta: bugungi kurs va solishtiriladigan kunlardan yetishmagani. Javob kelmasa, oldingi kurs o'z sanasi bilan qoladi. */
 export async function refreshRates(db: Db, now = new Date(), transport?: Transport): Promise<boolean> {
   const day = tashkentDay(now);
   if (db.prepare("SELECT 1 FROM rates_asked WHERE day = ?").get(day)) return false;
@@ -54,6 +59,14 @@ export async function refreshRates(db: Db, now = new Date(), transport?: Transpo
     const r = await readRates(day, transport);
     db.prepare("INSERT OR REPLACE INTO rates (day, body) VALUES (?, ?)").run(r.day, JSON.stringify(r.rates));
     log("rates", { status: r.day });
+    for (const n of Object.values(SPANS)) {
+      const want = monthsAgo(r.day, n);
+      const near = rateOn(storedRates(db), want);
+      // Dam olish kunlari bank oldingi kursni beradi, shuning uchun bir necha kunlik farq yetarli.
+      if (near && daysApart(near.day, want) <= 4) continue;
+      const past = await readRates(want, transport).catch(() => null);
+      if (past) db.prepare("INSERT OR REPLACE INTO rates (day, body) VALUES (?, ?)").run(past.day, JSON.stringify(past.rates));
+    }
     return true;
   } catch (e) {
     log("job_failed", { job: "rates", kind: errorKind(e) });

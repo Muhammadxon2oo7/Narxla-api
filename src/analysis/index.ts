@@ -14,6 +14,7 @@ import { qoldiq } from "./modules/qoldiq";
 import { xarid } from "./modules/xarid";
 import { yangi } from "./modules/yangi";
 import type { OfferView } from "@/server/offers";
+import { goods } from "./shared";
 import type { Context, Module, ModuleId, Result } from "./types";
 
 export * from "./types";
@@ -28,7 +29,12 @@ export function context(src: Omit<Context, "view" | "offers"> & { offers: (p: Pr
     view: board(src.user, src.products, src.history, adviceMap(src.user, src.products, src.rivals, src.changes, src.now), src.now),
   };
 }
-export const run = (id: ModuleId, c: Context): Result => MODULES.find((m) => m.id === id)!.run(c);
+export function run(id: ModuleId, c: Context): Result {
+  const r = MODULES.find((m) => m.id === id)!.run(c);
+  // Javobda tovarlar sanaladi, jadvalda esa har turi alohida qator: ikki son farq qilsa, sababi yoziladi.
+  const ids = r.rows.flatMap((x) => x.product ?? []);
+  return goods(c, ids) < new Set(ids).size ? { ...r, assumptions: [...r.assumptions, c.t("an.variants")] } : r;
+}
 
 /** Ro'yxat uchun qisqasi: jadvalning o'zi yuborilmaydi. */
 export type Brief = Pick<Result, "id" | "headline" | "impact" | "confidence" | "asOf"> & { count: number };

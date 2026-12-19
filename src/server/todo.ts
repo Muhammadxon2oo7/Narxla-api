@@ -1,4 +1,5 @@
 import type { Advice } from "@/core/advice";
+import { effort, FAR } from "@/core/effort";
 import { ASSUMED_LITRES } from "@/core/form";
 import type { Som } from "@/core/money";
 import { logisticsFee } from "@/tariffs";
@@ -11,7 +12,7 @@ import type { BoardView, ItemView } from "./board";
  */
 export type Task =
   | { kind: "size" | "loss" | "rival" | "far" | "hold" | "check" | "thin"; id: number; title: string; variant: string | null; count: number; sold: number | null; price: Som; profit: Som; floor: Som | null; to: Som | null; gain: Som | null; rival: Som | null; weight: number; /** Xohlagan foydaga bir kunda yetib bo'lmaydi: bu oradagi narx. */ step?: true }
-  | { kind: "promo"; good: number; bad: number; unknown: number }
+  | { kind: "promo"; good: number; /** Zarar yo'q, lekin avvalgi foyda uchun sotuv uch barobardan ko'p oshishi kerak. */ weak: number; bad: number; unknown: number }
   | { kind: "cost"; /** Birorta ham turi yozilmagan tovarlar. */ count: number; /** Qolgan tovarlardagi yozilmagan turlar. */ part: number };
 type ItemTask = Extract<Task, { id: number }>;
 
@@ -56,12 +57,13 @@ export function todo(view: BoardView, advices: Map<number, { advice: Advice }>):
   const promo = count(offered);
   const bad = count((i) => offered(i) && i.promo!.state === "loss");
   const unknown = count((i) => offered(i) && i.promo!.state === null);
+  const weak = count((i) => offered(i) && i.promo!.state !== "loss" && i.promo!.result !== null && i.result !== null && (effort({ profit: i.result.profit, gain: i.promo!.result.profit }) ?? 0) >= FAR);
   const bare = (i: ItemView) => i.missing.includes("cost");
   const cost = count(bare);
   const whole = [...groups.values()].filter((g) => g.every(bare)).length;
   const part = [...groups.values()].filter((g) => !g.every(bare)).flat().filter(bare).length;
   const out: Task[] = [...tasks];
-  if (promo > 0) out.push({ kind: "promo", good: promo - bad - unknown, bad, unknown });
+  if (promo > 0) out.push({ kind: "promo", good: promo - bad - unknown - weak, weak, bad, unknown });
   // Tannarxlar asosan yozilmagan do'konda qolgan maslahatlar ham ishlamaydi, shuning uchun u birinchi turadi.
   if (cost > 0) out.splice(cost * 2 > groups.size ? 0 : out.length, 0, { kind: "cost", count: whole, part });
   return out;

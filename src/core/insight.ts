@@ -26,6 +26,8 @@ export interface Level {
 }
 export const LEVEL_DAYS = 7;
 export const LEVEL_SOLD = 20;
+/** Shundan kam sotuvdan xulosa chiqmaydi: farq tasodif bo'lishi mumkin. */
+const ENOUGH_SOLD = 10;
 /** Kunlik foyda farqi shundan kichik bo'lsa, bir narxni "yaxshiroq" deyishga asos yo'q. */
 const SAME = 0.05;
 export type BestPrice =
@@ -47,6 +49,8 @@ export function bestPrice(inputs: CostInputs, days: Day[], price: Som): BestPric
     .sort((a, b) => b.perDay - a.perDay || b.price - a.price);
   if (levels.length < 2 || sum(levels.map((l) => l.sold)) < LEVEL_SOLD) return { kind: "few", levels };
   const best = levels[0]!;
+  // Eng yaxshi narxning o'zida kam sotilgan bo'lsa, u tasodif bo'lishi mumkin.
+  if (best.sold < ENOUGH_SOLD) return { kind: "few", levels };
   const current = levels.find((l) => l.price === price) ?? null;
   const other = levels.find((l) => l !== current)!;
   return { kind: "best", levels, best, current, same: current !== null && Math.abs(other.perDay - current.perDay) < Math.abs(best.perDay) * SAME };
@@ -63,8 +67,6 @@ export interface Effect {
 }
 const WINDOW = 7;
 const ENOUGH = 3;
-/** Ikki tomonda jami shundan kam sotilgan bo'lsa, farq tasodif bo'lishi mumkin. */
-const ENOUGH_SOLD = 10;
 /**
  * Narx o'zgargandan keyin nima bo'ldi: o'zgarish kunining o'zi hisobga kirmaydi,
  * ikki tomonda kamida 3 ta o'qilgan kun va jami 10 ta sotuv kerak. Bu kuzatuv, sabab isboti emas.
