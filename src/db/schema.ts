@@ -383,4 +383,8 @@ export const MIGRATIONS: string[] = [
     UNIQUE (user_id, path)
   ) STRICT;
   `,
+  /* sql */ `
+  -- Raqobatchi narxi kamida shuncha foiz tushsa xabar beriladi (bp).
+  ALTER TABLE users ADD COLUMN step INTEGER NOT NULL DEFAULT 100 CHECK (step BETWEEN 100 AND 5000);
+  `,
 ];

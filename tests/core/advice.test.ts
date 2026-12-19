@@ -16,6 +16,11 @@ describe("narx tavsiyasi", () => {
     expect(advise(at({ rivals: [rival(95_050), rival(99_000)] }))).toMatchObject({ kind: "move", price: 94_000, rival: 95_050, limited: false });
     expect(advise(at({ rule: "same", rivals: [rival(95_050)] }))).toMatchObject({ kind: "move", price: 95_000 });
   });
+  it("raqobatchidan allaqachon arzon bo'lsa, yana tushirishni aytmaydi", () => {
+    expect(advise(at({ price: 99_500, rivals: [rival(100_000)] }))).toEqual({ kind: "stay", rival: 100_000 });
+    expect(advise(at({ price: 100_000, rivals: [rival(100_000)] }))).toMatchObject({ kind: "move", price: 99_000 });
+    expect(advise(at({ price: 100_000, rule: "same", rivals: [rival(100_050)] }))).toMatchObject({ kind: "stay" });
+  });
   it("raqobatchi ancha qimmat bo'lsa, narxni ko'tarishni ham aytadi", () => {
     expect(advise(at({ rivals: [rival(110_000)] }))).toMatchObject({ kind: "move", price: 108_900 });
   });

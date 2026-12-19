@@ -35,8 +35,8 @@ function taskOf(i: ItemView, advice: Advice | undefined): ItemTask | null {
     const own = i.rival === null ? (i.suggested?.price ?? i.floor) : i.floor;
     return { ...base, kind: "loss", to: market ? i.to : own, gain: market ? i.gain : null, weight: worth(market ? i.gain! - profit : profit) };
   }
-  // Ko'tarsa qo'shimcha foyda, tushirsa xaridor arzonroqqa ketganda yo'qoladigan foyda turibdi.
-  if (market) return { ...base, kind: "rival", weight: worth(i.to! > i.price ? i.gain! - profit : profit) };
+  // Ko'tarsa qo'shimcha foyda, tushirsa saqlab qolinadigan foyda turibdi.
+  if (market) return { ...base, kind: "rival", weight: worth(i.to! > i.price ? i.gain! - profit : i.gain!) };
   if (advice?.kind === "below_floor") return { ...base, kind: "hold", to: null, gain: null, weight: worth(profit) };
   if (i.rival === null && i.state === "attention" && i.suggested && i.suggested.price > i.price) return { ...base, kind: "thin", to: i.suggested.price, gain: null, weight: worth(profit) };
   return null;

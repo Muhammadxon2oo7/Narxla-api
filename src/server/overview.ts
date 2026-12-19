@@ -1,3 +1,5 @@
+import { atMost, raise } from "@/analysis/shared";
+import type { Impact } from "@/analysis/types";
 import { inFilter } from "@/core/portfolio";
 import type { Som } from "@/core/money";
 import type { Product, Rival, RivalSource } from "@/db/repo";
@@ -36,8 +38,12 @@ export interface Overview {
   loss: number;
   bare: number;
   groups: number;
-  /** Kuzatuvdagi raqobatchilar va ulardan hozir sotayotganlari. */
-  rivals: { all: number; live: number };
+  /** Shu tovarlarga bog'liq 30 kunlik pul. Savdo soni noma'lum bo'lsa null. */
+  worth: { dear: Impact | null; raise: Impact | null; loss: Impact | null };
+  /** Eng ko'p pul turgan masala: sahifa shu gap bilan boshlanadi. */
+  lead: "dear" | "raise" | "loss" | null;
+  /** Kuzatuvdagi raqobatchilar va ulardan hozir sotayotganlari. `seen`: eng yangi narx o'qilgan vaqt. */
+  rivals: { all: number; live: number; seen: string | null };
   left30: Som | null;
   places: Place[];
   moves: Move[];
@@ -58,9 +64,17 @@ export function overview(view: BoardView, groups: GroupView[], products: Product
   });
   // Bitta do'kon tovarning hamma turini birga o'zgartirsa, bu bitta yangilik.
   const news = [...new Map(moves.map((m) => [`${m.seller}|${byId.get(m.product)!.external_product}|${m.was}|${m.now}`, m])).values()];
+  const sold = view.items.filter((i) => i.result && i.sold30);
+  const worth = {
+    dear: atMost("risk", sold.reduce((s, i) => s + (i.rival !== null && i.price > i.rival ? Math.max(0, i.result!.profit) * i.sold30! : 0), 0)),
+    raise: raise(sold.flatMap((i) => (i.rival !== null && i.to !== null && i.to > i.price && i.gain !== null && i.result!.profit >= 0 ? [{ now: i.result!.profit, then: i.gain, sold: i.sold30 }] : []))),
+    loss: atMost("cost", -sold.reduce((s, i) => s + Math.min(0, i.result!.profit) * i.sold30!, 0)),
+  };
+  const lead = (["loss", "dear", "raise"] as const).filter((k) => worth[k]).sort((a, b) => worth[b]!.high - worth[a]!.high)[0] ?? null;
   return {
+    worth, lead,
     dear: count("dear"), raise: count("raise"), loss: count("loss"), bare: count("bare"), groups: groups.length,
-    rivals: { all: rivals.length, live: view.items.reduce((s, i) => s + i.live, 0) },
+    rivals: { all: rivals.length, live: view.items.reduce((s, i) => s + i.live, 0), seen: rivals.map((r) => r.seen_at).sort().at(-1) ?? null },
     left30: view.left30,
     // Tepada bozordan eng qimmat turgani: xaridorni birinchi o'sha yo'qotadi.
     places: places.sort((a, b) => b.price / b.low - a.price / a.low || a.id - b.id),

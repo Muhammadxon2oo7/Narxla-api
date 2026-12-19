@@ -26,6 +26,8 @@ export interface User {
   /** 1: ogohlantirishlar kuniga bitta xabarda. */
   digest: number;
   /** Tinch soatlar, Toshkent vaqti. Ikkisi teng bo'lsa, tinch soat yo'q. */
+  /** Raqobatchi narxi kamida shuncha tushsa xabar beriladi (bp). */
+  step: number;
   quiet_from: number;
   quiet_to: number;
   /** 1: Telegram orqali kirmagan. */
@@ -180,8 +182,8 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
 
   return {
     user: () => db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as User | undefined,
-    updateSettings(v: Partial<Pick<User, "lang" | "tax_regime" | "ads" | "returns" | "payout" | "margin" | "notify" | "digest" | "quiet_from" | "quiet_to">>) {
-      const allowed = ["lang", "tax_regime", "ads", "returns", "payout", "margin", "notify", "digest", "quiet_from", "quiet_to"] as const;
+    updateSettings(v: Partial<Pick<User, "lang" | "tax_regime" | "ads" | "returns" | "payout" | "margin" | "notify" | "digest" | "step" | "quiet_from" | "quiet_to">>) {
+      const allowed = ["lang", "tax_regime", "ads", "returns", "payout", "margin", "notify", "digest", "step", "quiet_from", "quiet_to"] as const;
       const keys = allowed.filter((k) => v[k] !== undefined);
       if (keys.length === 0) return;
       db.prepare(`UPDATE users SET ${keys.map((k) => `${k} = @${k}`).join(", ")} WHERE id = @id`).run({ ...v, id: userId });

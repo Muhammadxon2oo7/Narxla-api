@@ -86,7 +86,9 @@ export function advise(s: Situation): Advice {
   const high = floorToStep(Frac.of(s.dayStart).mul(Frac.of(BP + DAY_LIMIT, BP)));
   // Zararli narxdan chiqish kunlik chegaradan muhimroq, shuning uchun eng past narx oxirida qo'llanadi.
   const price = Math.max(floor.price, Math.min(Math.max(target, low), high));
-  if (price === s.price) return { kind: "stay", rival: rival?.price ?? null };
+  // Raqobatchidan allaqachon arzon bo'lsa, yana bir oz tushirish faqat foydani kamaytiradi.
+  const ahead = rival !== null && price < s.price && (s.rule === "same" ? s.price <= rival.price : s.price < rival.price);
+  if (price === s.price || ahead) return { kind: "stay", rival: rival?.price ?? null };
   if (s.movesToday >= DAY_MOVES && s.price >= floor.price) return { kind: "wait", price };
   return { kind: "move", price, profit: breakdown(s.inputs, price).profit, rival: rival?.price ?? null, limited: price !== target };
 }

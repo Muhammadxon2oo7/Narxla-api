@@ -8,7 +8,7 @@ import { shopName } from "@/sources/registry";
 import { tashkentDay } from "@/tariffs";
 
 export const DEMO_USER: User = {
-  id: 0, telegram_id: null, lang: "uz", tax_regime: "yatt", ads: 500, returns: 500, payout: "biweekly", margin: 2_000, notify: 1, name: null, digest: 0, quiet_from: 23, quiet_to: 8,
+  id: 0, telegram_id: null, lang: "uz", tax_regime: "yatt", ads: 500, returns: 500, payout: "biweekly", margin: 2_000, notify: 1, name: null, digest: 0, step: 100, quiet_from: 23, quiet_to: 8,
 };
 
 export interface Seed {

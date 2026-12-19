@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { effort } from "@/core/effort";
 import { gapOf, inFilter } from "@/core/portfolio";
 import type { PriceDay } from "@/db/repo";
 import { testPage, testShop } from "../fixtures/shop";
@@ -14,6 +15,18 @@ describe("umumiy ko'rinish", () => {
   it("paneldagi har son o'sha nomli saralashdagi tovarlar soniga teng", () => {
     for (const f of ["dear", "raise", "loss", "bare"] as const) expect(page.overview[f]).toBe(page.groups.filter((g) => inFilter(g, f)).length);
     for (const f of ["loss", "attention", "unknown", "ok"] as const) expect(page.counts[f], f).toBe(page.groups.filter((g) => inFilter(g, f)).length);
+  });
+  it("birinchi gap eng ko'p pul turgan masala haqida, zarar summasi qo'lda sanalganga teng", () => {
+    const { worth, lead } = page.overview;
+    const lost = page.groups.flatMap((g) => g.items).reduce((s, i) => s - Math.min(0, i.profit ?? 0) * (i.sold30 ?? 0), 0);
+    expect(worth.loss!.high).toBe(Math.round(lost / 1_000) * 1_000);
+    expect(worth[lead!]!.high).toBe(Math.max(...Object.values(worth).map((w) => w?.high ?? 0)));
+    expect(page.overview.rivals.seen).toBe(shop.rivals.map((r) => r.seen_at).sort().at(-1));
+  });
+  it("narx tushirilsa necha barobar ko'p sotish kerakligi yuqoriga yaxlitlanadi", () => {
+    expect(effort({ profit: 77_242, gain: 40_140 })).toBe(2);
+    expect(effort({ profit: 110, gain: 100 })).toBe(1.1);
+    expect([effort({ profit: 50, gain: null }), effort({ profit: -50, gain: 10 }), effort({ profit: 50, gain: 0 })]).toEqual([null, null, 99]);
   });
   it("eng qimmat turgan tovar birinchi, tavsiya zarar chegarasidan past tushmaydi", () => {
     const gaps = page.overview.places.map((p) => p.price / p.low);

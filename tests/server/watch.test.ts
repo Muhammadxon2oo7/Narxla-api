@@ -46,6 +46,15 @@ describe("raqobatchi narxi", () => {
     expect(repo().rival(id)).toMatchObject({ price: 96_000, prev: 98_000, changed_at: day("18").toISOString(), seen_at: day("19").toISOString() });
     expect(repo().rivalHistory(id).map((d) => d.last)).toEqual([98_000, 96_000, 96_000]);
   });
+  it("xabar faqat egasi tanlagan foizdan ko'p tushganda chiqadi, narxning o'zi har doim yoziladi", () => {
+    const id = repo(day("17")).addRival(product().id, { ...other, price: 98_000 })!;
+    const before = repo().alerts().length;
+    repo().updateSettings({ step: 500 });
+    recordRival(db, alice, id, { price: 95_000, in_stock: true, source: "page" }, day("19"));
+    expect([repo().alerts().length, repo().rival(id)!.price]).toEqual([before, 95_000]);
+    recordRival(db, alice, id, { price: 90_000, in_stock: true, source: "page" }, day("19", 12));
+    expect(repo().alerts().length).toBe(before + 1);
+  });
   it("bir tovarga chegaradan ko'p qo'shilmaydi", () => {
     const ids = Array.from({ length: RIVALS_MAX + 2 }, (_, i) => repo().addRival(product().id, { ...other, external_product: 800 + i, price: 90_000 }));
     expect(ids.filter((x) => x === null)).toHaveLength(2);

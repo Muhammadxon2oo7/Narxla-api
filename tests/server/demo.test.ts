@@ -37,7 +37,7 @@ describe("namuna do'kon", () => {
   });
   it("har holat bor: zarar, ergashmaslik, tannarxi yo'q, o'lchami yo'q, aksiya, chizilgan narx", () => {
     expect([overview.loss > 0, overview.dear > 0, overview.raise > 0]).toEqual([true, true, true]);
-    expect(new Set([...shop.advices.values()].map((a) => a.advice.kind))).toEqual(new Set(["move", "below_floor", "no_data"]));
+    expect(new Set([...shop.advices.values()].map((a) => a.advice.kind))).toEqual(new Set(["move", "below_floor", "no_data", "stay"]));
     expect(new Set(demoAlerts().map((a) => a.kind))).toEqual(new Set(["loss", "attention", "old_price"]));
     const s = statistics(shop, DEMO_AT);
     expect(s.changes.some((c) => c.effect)).toBe(true);

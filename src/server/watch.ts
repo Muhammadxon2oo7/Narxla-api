@@ -1,5 +1,5 @@
 import { advise, advisedPrice, cheapest, isFresh, type Advice, type RivalPrice } from "@/core/advice";
-import type { Som } from "@/core/money";
+import { BP, type Som } from "@/core/money";
 import type { Db } from "@/db";
 import { ownerRepo, type OwnerRepo, type PriceChange, type PriceDay, type Product, type Rival, type RivalSource, type User } from "@/db/repo";
 import { tashkentDay } from "@/tariffs";
@@ -91,9 +91,10 @@ export function recordRival(db: Db, userId: number, rivalId: number, seen: Seen,
   if (!changed || !product || product.muted || !seen.in_stock || seen.source === "hand") return true;
   const rivals = repo.rivals(product.id);
   const lowest = cheapest(rivals.map(asPrice), now.getTime());
-  const fell = seen.price < changed.was && (changed.was - seen.price) * 100 >= changed.was;
+  const user = repo.user()!;
+  const fell = seen.price < changed.was && (changed.was - seen.price) * BP >= changed.was * user.step;
   if (!fell || lowest?.id !== rivalId || seen.price >= product.price) return true;
-  const advice = adviceFor(repo.user()!, product, rivals, repo.changes(20, product.id), now);
+  const advice = adviceFor(user, product, rivals, repo.changes(20, product.id), now);
   const kind = advice.kind === "ask" ? "rival_sharp" : advice.kind === "below_floor" ? "rival_floor" : "rival";
   db.prepare(
     "INSERT INTO alerts (user_id, shop_id, product_id, kind, price, floor, profit, was, rival, advice, created_at) VALUES (@user, @shop, @product, @kind, @price, @floor, @profit, @was, @rival, @advice, @at)",

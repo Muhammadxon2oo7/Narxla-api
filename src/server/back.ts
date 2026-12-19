@@ -18,6 +18,7 @@ import { VIEW_PATH } from "@/analysis/arrange";
 import { board } from "./board";
 import { missingCosts } from "./costs";
 import { seal, verifyInitData } from "./crypto";
+import { foundOf, type Found } from "./lookup";
 import { exportCsv, exportRivals, readCosts, readRivals } from "./csv";
 import { createDevice, devices, removeDevice } from "./devices";
 import { FOE_DAYS, foesOf } from "./foes";
@@ -105,6 +106,7 @@ const Settings = z.object({
   margin: z.int().min(100).max(6_000),
   notify: z.union([z.literal(0), z.literal(1)]),
   digest: z.union([z.literal(0), z.literal(1)]),
+  step: z.int().min(100).max(5_000),
   quiet_from: z.int().min(0).max(23),
   quiet_to: z.int().min(0).max(23),
 }).partial().strict();
@@ -231,6 +233,8 @@ export const back = {
     const history = historyOnce(o.repo);
     return {
       shops: o.repo.shops().map(info), resting: o.repo.resting(),
+      // Faqat raqobatchisi yo'q do'konda kerak: u yerda bozor narxi allaqachon topilgan bo'lishi mumkin.
+      found: o.repo.rivals().length > 0 ? 0 : products.slice(0, 500).filter((p) => offersOf(p, []).list.some((x) => x.same && !x.odd && x.inStock)).length,
       ...shopView({ user: o.user, products, history, changes: [], sales: o.repo.sales(from), read: o.repo.salesRead(from), advices: advices(o.repo, o.user, products, now), rivals: o.repo.rivals() }, now),
     };
   }),
@@ -253,6 +257,8 @@ export const back = {
     const history = historyOnce(o.repo);
     return { market: marketTypes(storedMarket(db()), products, c.lang ?? o.user.lang), foes: foesOf(products, o.repo.rivals(), history, (id) => o.repo.rivalHistory(id, FOE_DAYS + 1), now), stats: statistics({ user: o.user, products, history, changes: o.repo.changes(100, undefined, true), sales: o.repo.sales(from), read: o.repo.salesRead(from) }, now) };
   }),
+  /** Tezkor qidiruv ro'yxati: faqat nom va raqam. Do'koni yo'q odamga null. */
+  lookup: mine((o): { goods: Found[]; views: SavedView[] } | null => (o.repo.shops().length === 0 ? null : { goods: foundOf(o.repo.products()), views: o.repo.views() })),
   /** Tahlil savollari ro'yxati. Do'koni yo'q odamga null: unda namuna ko'rsatiladi. */
   questions: mine((o, c): { briefs: Brief[]; views: SavedView[] } | null => (o.repo.shops().length === 0 ? null : { briefs: briefs(analysisOf(o, c, {})), views: o.repo.views() })),
   analysis: mine((o, c, id: string, params: Record<string, string>): Result | null => {

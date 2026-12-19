@@ -130,6 +130,12 @@ Kerak bo'lgani matn va raqam, formula va rang emas. Bir necha o'n qator kod kifo
 Avval hamma narsa o'ylab topilgan edi va mahsulot o'yinchoqdek ko'rinardi. Endi olti ochiq do'kondan 2026-yil 19-dekabrda o'qilgan narxlar turadi, har birining havolasi va vaqti bor (`data/demo/`). Sotuvchining narxi, tannarxi va savdosi namuna ekani har sahifada yozilgan. Narxlar bir marta o'qilgani uchun raqobatchi tarixi ko'rsatilmaydi: o'zgarish bo'lmasa, yo'q deymiz. Yig'uvchi shu sahifalarni kuzatib boradi, tarix keyin shundan olinadi.
 Sinovlar uchun hamma holati bor o'ylab topilgan do'kon `tests/fixtures/` da qoldi, u saytga chiqmaydi.
 
+**26. Bosh sahifa pul bilan boshlanadi, ishlar uchtadan oshmaydi.**
+Birinchi gap zarar, qimmat turgan va ko'tarsa bo'ladigan tovarlardan qaysi birida ko'p pul turganini aytadi. Summa 30 kunlik savdodan chiqadi, savdo noma'lum bo'lsa summa yozilmaydi. Narxni tushirish tavsiyasi yonida avvalgi foyda uchun necha barobar ko'p sotish kerakligi turadi. U ikki va undan ko'p bo'lsa, narx nusxalashga berilmaydi, tushirmagan ma'qul deyiladi. Sotuvchi raqobatchidan allaqachon arzon bo'lsa, yana tushirish tavsiya qilinmaydi.
+
+**27. Tezkor qidiruv brauzerning o'z oynasida.**
+Ctrl+K yoki tepadagi tugma ochadi, bo'lim, tovar, saqlangan jadval va savollarni nomi bilan topadi. `dialog` fokusni o'zi ushlaydi, shuning uchun kutubxona qo'shilmadi. Kodi birinchi ochilganda yuklanadi. Kuniga ko'p ochiladigan narsa bo'lgani uchun harakati yo'q. Bitta harfli tugmalar ishlatilmaydi: ular ovoz bilan boshqaradigan odamga xalaqit beradi.
+
 ## Tezlik
 
 2026-12-19, ishlab chiqish kompyuterida, yig'ilgan (production) holatda o'lchangan.
