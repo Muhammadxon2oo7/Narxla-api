@@ -13,9 +13,10 @@ Quyidagilar yurist tasdiqlashi kerak bo'lgan ochiq savollar, xulosa emas.
 
 ## Bilmagan narsalarimiz
 
-- **Do'konlarda topilgan narx asosan texnika uchun.** Ulangan olti do'kon telefon, maishiy texnika va aksessuar sotadi. Kiyim, kosmetika, oziq-ovqat deyarli topilmaydi.
+- **Do'konlarda topilgan narx asosan texnika uchun.** Brendi va modeli yozilgan tovar yaxshi topiladi. Kiyim, kosmetika va oziq-ovqat Uzumda bor, lekin "aynan shu tovar" ekanini nomidan bilib bo'lmaydi, shuning uchun ular ko'pincha faqat "o'xshash" bo'lib chiqadi.
 - **Uchta do'kon bizning serverga javob bermayapti.** Asaxiy, Olcha va MediaPark uydagi internetdan ochiladi, lekin serverdan `robots.txt` so'ralganda rad etadi. Bu to'siqni aylanib o'tmaymiz: ular "Manbalar" sahifasida to'xtagan deb turadi. Yo'li bitta, do'kondan yozma ruxsat so'rash. Serverda hozir Alifshop, Brandstore va OpenShop ishlaydi.
-- **Uzumdagi raqobatchi narxi avtomatik topilmaydi.** Uni kengaytma, havola yoki jadval bilan o'zingiz qo'shasiz.
+- **Uzum narxi uchun kompyuter yoqilgan bo'lishi kerak.** Uzum, Asaxiy, Olcha va MediaPark xorijdagi serverga javob bermaydi. Ularni egasining kompyuteri kuniga bir marta o'qib, serverga uzatadi. Kompyuter o'chiq tursa, narx 72 soatdan keyin eskirgan deb belgilanadi. Doimiy yechim O'zbekistondagi server yoki Uzumning yozma ruxsati.
+- **Uzumda tovar manzildagi nom bo'yicha qidiriladi.** Nomida brend va model bo'lmasa, topilmaydi.
 - **"Aynan shu tovar" qoidasi xato qilishi mumkin.** Ko'r sinovda 100 tadan taxminan 90 tasi to'g'ri chiqqan ([manbalar.md](manbalar.md)). Shuning uchun topilgan narx o'zi raqobatchiga aylanmaydi: tugmani siz bosasiz.
 - **Haqiqiy Uzum do'konida uzoq ishlatilmagan.** Mijoz bitta haqiqiy do'konning javoblariga solishtirilgan: tuzilishi, komissiya va yetkazish haqi mos keldi. Dasturning o'zi haqiqiy kalit bilan kunlab ishlagan emas. Javob boshqacha chiqsa, dastur taxmin qilmaydi: "Uzum javobi o'zgargan" deb to'xtaydi va oxirgi ma'lumotni ko'rsatadi.
 - **Boshqa marketlarning haqiqiy hisobot fayllari sinalmagan.** Ustun nomlari o'zbekcha, ruscha va inglizcha jadval namunalarida tekshirilgan. Ustun topilmasa yoki noto'g'ri topilsa, egasi ekranda o'zi ko'rsatadi.

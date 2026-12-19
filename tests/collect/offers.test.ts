@@ -12,21 +12,27 @@ import { enabled, SOURCES } from "@/sources/registry";
 import { importTable } from "@/sync/table";
 
 describe("huquqiy reestr", () => {
-  it("yig'uvchi biladigan har do'kon reestrda bor, faqat yashili sukut bo'yicha yoqilgan", () => {
+  it("yig'uvchi biladigan har do'kon reestrda bor, yashili va egasi ruxsat bergani yoqilgan", () => {
     for (const s of SHOPS) expect(SOURCES.find((x) => x.id === s.id)?.group, s.id).toBe("shops");
-    expect(SHOPS.filter((s) => enabled(s.id, {})).map((s) => s.id).sort()).toEqual(["alifshop", "asaxiy", "brandstore", "mediapark", "olcha", "openshop"]);
+    expect(SHOPS.filter((s) => enabled(s.id, {})).map((s) => s.id).sort()).toEqual(["alifshop", "asaxiy", "brandstore", "creditasia", "gopharm", "maxcom", "mediapark", "olcha", "openshop", "radius", "uzum"]);
+    // Egasi qarori faqat sariq manbada bo'ladi: yashilga keraksiz, qizilni yoqib bo'lmaydi.
+    expect(SOURCES.filter((s) => s.approved).map((s) => [s.id, s.light])).toEqual(["uzum", "radius", "gopharm", "creditasia", "maxcom"].map((id) => [id, "yellow"]));
   });
   it("sariq manba faqat egasi yozsa yoqiladi, qizili hech qachon, har biri o'chiriladi", () => {
     const all = SOURCES.map((s) => s.id).join(",");
-    expect(enabled("maxcom", {})).toBe(false);
-    expect(enabled("maxcom", { SOURCES_ON: "maxcom" })).toBe(true);
+    for (const s of SOURCES.filter((x) => x.light === "yellow" && !x.approved)) expect(enabled(s.id, {}), s.id).toBe(false);
+    expect(enabled("uzum", { SOURCES_OFF: "uzum" })).toBe(false);
     for (const s of SOURCES.filter((x) => x.light === "red")) expect(enabled(s.id, { SOURCES_ON: all }), s.id).toBe(false);
     expect(enabled("asaxiy", { SOURCES_OFF: " asaxiy , olcha" })).toBe(false);
     expect(enabled("yoq", { SOURCES_ON: "yoq" })).toBe(false);
   });
-  it("taqiqlangan va sariq Uzum sahifalari uchun yig'uvchida kod yo'q", () => {
+  it("taqiqlangan saytlar uchun yig'uvchida kod yo'q, Uzumda faqat ro'yxat va tovar sahifasi ochiladi", () => {
     const hosts = SHOPS.flatMap((s) => s.hosts).join(" ");
-    expect(hosts).not.toMatch(/uzum|olx|wildberries|glotr|texnopark|yandex/);
+    expect(hosts).not.toMatch(/olx|wildberries|glotr|texnopark|yandex|graphql|api-seller/);
+    const u = SHOPS.find((s) => s.id === "uzum")!;
+    const open = (x: string) => u.goods.test(x) || u.maps.test(x);
+    expect(["https://uzum.uz/ru/product/termos-12", "https://uzum.uz/ru/product/termos-12?skuId=3", "https://uzum.uz/ru/sitemaps/products_7.xml"].every(open)).toBe(true);
+    expect(["https://uzum.uz/ru/search?query=a", "https://uzum.uz/api/product/12", "https://uzum.uz/ru/cart", "https://graphql.uzum.uz/"].some(open)).toBe(false);
   });
 });
 

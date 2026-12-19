@@ -166,10 +166,13 @@ describe("manba kodi", () => {
     expect(open.match(/method: "\w+"/g)).toEqual(['method: "GET"']);
     expect(open.match(/transport\(`[^`]+`/g)).toEqual(["transport(`${SOURCE}/api/sdmx/${path}`"]);
     expect(all.find((f) => f.p === "src/market/pack.ts")!.text).toContain('export const SOURCE = "https://siat.stat.uz";');
-    // Markaziy bank kursi: manzili o'zgarmas. Do'kon sahifalari: ro'yxatdagi manzillardan, Uzum ularning ichida yo'q.
+    // Markaziy bank kursi: manzili o'zgarmas. Do'kon sahifalari: ro'yxatdagi manzillardan. Uzumning ochiq tovar sahifasi ham shu yerda, sotuvchi kabineti esa yo'q.
     for (const p of ["src/market/cbu.ts", "src/collect/http.ts"]) expect(calls.find((f) => f.p === p)!.text.match(/method: "\w+"/g), p).toEqual(['method: "GET"']);
     expect(calls.find((f) => f.p === "src/market/cbu.ts")!.text.match(/transport\(`[^`]+`/g)).toEqual(["transport(`${SOURCE}/all/${day}/`"]);
-    expect(all.filter((f) => f.p.startsWith("src/collect") && /uzum\.uz|\bbody:|["'`](?:cookie|authorization)["'`]|\b(?:cookie|authorization):/i.test(f.text)).map((f) => f.p)).toEqual([]);
+    expect(all.filter((f) => f.p.startsWith("src/collect") && /(?:seller|graphql)[\w.-]*uzum|\bbody:|["'`]authorization["'`]|\bauthorization:/i.test(f.text)).map((f) => f.p)).toEqual([]);
+    // Mehmon cookie'si bitta joyda, faqat xotirada: bazaga ham, jurnalga ham yozilmaydi.
+    expect(all.filter((f) => f.p.startsWith("src/collect") && /cookie:/i.test(f.text)).map((f) => f.p)).toEqual(["src/collect/http.ts"]);
+    expect(all.filter((f) => f.p.startsWith("src/collect") && /\bjar\b/.test(f.text)).map((f) => f.p)).toEqual(["src/collect/http.ts"]);
     // Ma'lumot xizmatidan ham faqat o'qiladi.
     expect(calls.find((f) => f.p === "src/watch/service.ts")!.text.match(/method: "\w+"/g)).toEqual(['method: "GET"']);
     for (const f of calls.filter((c) => !["src/uzum/client.ts", "src/watch/service.ts"].includes(c.p))) expect(f.text, f.p).not.toMatch(/fetch\(\s*["'`]https?:/);

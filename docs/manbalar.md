@@ -14,16 +14,54 @@ Rang dastur mualliflarining bahosi, yuridik xulosa emas. Yurist tasdiqlashi kera
 
 ## Do'konlarda topilgan narx
 
-Yig'uvchi alohida jarayon: `npm run yigish`. U olti do'konni o'qiydi: Asaxiy, Olcha, MediaPark, Alif Shop, OpenShop, Brandstore.
+Yig'uvchi alohida jarayon: `npm run yigish`. U o'n bitta manbani o'qiydi: Uzum Market, Asaxiy, Olcha, MediaPark, Alif Shop, OpenShop, Brandstore, Radius, CreditAsia, Maxcom va GoPharm (dorixona).
 
 1. Haftada bir marta do'kon qidiruv tizimlari uchun chiqargan sayt xaritasi o'qiladi. Undan faqat manzillar olinadi.
 2. Tovar nomi shu manzillar ichidan qidiriladi. Bitta tovar uchun bitta do'konda ko'pi bilan uchta sahifa ochiladi.
 3. Sahifadagi schema.org yozuvidan nom, narx va bor-yo'qligi olinadi. Narx sahifaning ko'rinadigan matnida ham topilsa, "tasdiqlangan" deb belgilanadi.
 4. Topilgan narx kuniga bir marta qayta o'qiladi. O'zgarmagan sahifani sayt qayta yubormaydi (`If-None-Match`, `If-Modified-Since`).
 
+### Uzum Market
+
+Manba sariq: foydalanish shartlarida avtomatik o'qish haqida aniq gap yo'q. Yoqish qarorini egasi 2026-12-19 da bergan, sahifada ham shunday yozilgan. O'qiladigani faqat Uzumning o'zi ochiq e'lon qilgani:
+
+1. Sayt xaritasidagi tovar manzillari, haftada bir marta. Bitta tovarning turlari bitta sahifa hisoblanadi.
+2. Nomi mos kelgan tovar sahifasi, kuniga bir martadan ko'p emas. Sahifada hamma turi, narxi, sotuvchisi, sotuvda borligi va sharhlar soni bor, har turi alohida saqlanadi.
+
+Sayt sahifani ko'rsatishdan oldin har mehmonga cookie beradi. U faqat shu yurishda xotirada turadi, bazaga yozilmaydi. Akkaunt, token va kirish talab qilinmaydi, yig'uvchi o'zini o'z nomi bilan tanishtiradi.
+
+Olinadigan narx sotuvchi qo'ygan oddiy narx. Uzum o'z kartasi yoki aksiyasi uchun beradigan qo'shimcha chegirma ekranda pastroq narx ko'rsatishi mumkin.
+
+O'z do'koningizdagi tovar raqobatchi bo'lib chiqmaydi. Ikki sotuvchi ikki raqobatchi sanaladi. Qo'lda qo'shilgan Uzum raqobatchisining narxi ham shu yo'l bilan yangilanadi.
+
+### Sayt serverga javob bermasa
+
+Uzum, Asaxiy, Olcha va MediaPark xorijdagi serverga javob bermaydi, oddiy internetda esa ochiladi. Bunday manbani egasining kompyuteri o'qiydi: o'sha dastur, o'sha qoidalar. Serverga faqat topilgan narxlar o'tadi.
+
+```
+yigish -- navbat            serverda: qidiriladigan nomlar va havolalar
+yigish -- navbat-ol         kompyuterda: shu ro'yxatni oladi
+yigish -- bir uzum,asaxiy   kompyuterda: bir marta yuradi
+yigish -- topilgan uzum     kompyuterda: topilgan narxlar
+yigish -- topilgan-ol       serverda: ularni yozadi
+```
+
+Serverda `COLLECT_ELSEWHERE=uzum,asaxiy,olcha,mediapark,maxcom` yoziladi: yig'uvchi bu saytlarga o'zi so'rov yubormaydi.
+
+### Ko'rib chiqilgan, lekin ulanmagani
+
+| Sayt | Sababi |
+| --- | --- |
+| OLX, Birbir, Wildberries | So'rovni rad etadi (403, 498) |
+| Texnopark | Sayt qoidasi hamma dasturga yopiq |
+| Texnomart | Manzilida tovar nomi yo'q |
+| Terra Pro | Kiyim nomi umumiy ("Брюки"), aynan shu tovarni topib bo'lmaydi |
+| Apteka.uz | Mashina yozuvida narx yo'q |
+| Korzinka, Makro, Ishonch | Saytida tovar sahifasi yo'q |
+
 Qoidalar, hammasi testda:
 
-- Faqat GET. Cookie, kalit va kirish belgisi yuborilmaydi. Ro'yxatda yo'q manzilga so'rov chiqmaydi, yo'naltirilsa ham.
+- Faqat GET. Kalit va kirish belgisi yuborilmaydi. Cookie faqat Uzumda, sayt har mehmonga beradigani. Ro'yxatda yo'q manzilga so'rov chiqmaydi, yo'naltirilsa ham.
 - `robots.txt` har ishga tushishda o'qiladi. U ochilmasa, hamma narsa yopiq deb olinadi.
 - Bitta do'konga so'rovlar orasi kamida 3 soniya, kunlik chegara bor.
 - Sayt 401, 403, 429 yoki odamligini tekshirish sahifasini qaytarsa, manba to'xtaydi. Boshqa yo'l qidirilmaydi, uni faqat odam qayta yoqadi.
@@ -109,7 +147,8 @@ Ochiq tariflar, sanasi va havolasi bilan: [hisob.md](hisob.md#manbalar).
 | --- | --- |
 | data.egov.uz dagi narx to'plamlari | Anchadan beri yangilanmagan |
 | Kassa cheklari bo'yicha ochiq xizmat | 2022-yil oktabrda to'xtagan |
-| Uzum, OLX, Wildberries, Glotr sahifalarini avtomatik o'qish | Shartlari taqiqlaydi yoki sayt to'sadi. Himoyani chetlab o'tmaymiz. Har birining sababi reestrda |
+| OLX, Wildberries, Glotr sahifalarini avtomatik o'qish | Shartlari taqiqlaydi yoki sayt to'sadi. Himoyani chetlab o'tmaymiz. Har birining sababi reestrda |
+| Uzumning qidiruvi va ichki manzillari | `robots.txt` da yopiq, begona dasturga rad javobi qaytaradi. O'zimizni Uzumning o'z sayti deb ko'rsatmaymiz |
 | narxtahlil.uz | Shartlari avtomatik o'qishni taqiqlaydi |
 | narx.stat.uz ichki manzili | `robots.txt` yopgan. Qo'mitadan yozma ruxsat so'rash kerak |
 | Begona do'konning sotuv soni | Rasmiy manbasi yo'q. Taxminni fakt qilib ko'rsatmaymiz |

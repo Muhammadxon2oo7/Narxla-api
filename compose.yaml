@@ -29,7 +29,7 @@ services:
     <<: *narxla
     env_file: []
     ports: []
-    environment: { MARKET_DB_PATH: /bozor/bozor.db, COLLECT_AGENT: "${COLLECT_AGENT:-price-collector/1.0}", SOURCES_ON: "${SOURCES_ON:-}", SOURCES_OFF: "${SOURCES_OFF:-}" }
+    environment: { MARKET_DB_PATH: /bozor/bozor.db, COLLECT_AGENT: "${COLLECT_AGENT:-price-collector/1.0}", SOURCES_ON: "${SOURCES_ON:-}", SOURCES_OFF: "${SOURCES_OFF:-}", COLLECT_ELSEWHERE: "${COLLECT_ELSEWHERE:-}" }
     volumes: ["bozor:/bozor"]
     command: ["node", "--import", "tsx", "scripts/yigish.ts"]
     healthcheck: { disable: true }

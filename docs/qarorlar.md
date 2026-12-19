@@ -136,6 +136,9 @@ Birinchi gap zarar, qimmat turgan va ko'tarsa bo'ladigan tovarlardan qaysi birid
 **27. Tezkor qidiruv brauzerning o'z oynasida.**
 Ctrl+K yoki tepadagi tugma ochadi, bo'lim, tovar, saqlangan jadval va savollarni nomi bilan topadi. `dialog` fokusni o'zi ushlaydi, shuning uchun kutubxona qo'shilmadi. Kodi birinchi ochilganda yuklanadi. Kuniga ko'p ochiladigan narsa bo'lgani uchun harakati yo'q. Bitta harfli tugmalar ishlatilmaydi: ular ovoz bilan boshqaradigan odamga xalaqit beradi.
 
+**28. Uzum narxi ochiq sahifadan, qidiruvidan emas.**
+Uzumning ichki qidiruvi begona dasturga rad javobi beradi. Undan o'zini Uzumning o'z sayti deb tanishtirib o'tish mumkin, lekin bu aldash va istalgan kuni to'xtaydi. O'rniga Uzum qidiruv tizimlari uchun o'zi e'lon qilgan tovar ro'yxati va sahifalari o'qiladi. Bu sekinroq, evaziga yashiradigan narsa yo'q va sahifadagi mashina uchun yozuv barqaror. Serverdan o'qib bo'lmasligi haqidagi avvalgi xulosa o'z kuchida: xorijdagi serverga javob kelmaydi, shuning uchun yig'ish oddiy internetdagi kompyuterda yuradi.
+
 ## Tezlik
 
 2026-12-19, ishlab chiqish kompyuterida, yig'ilgan (production) holatda o'lchangan.

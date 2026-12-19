@@ -13,6 +13,10 @@ export interface Offer {
   inStock: boolean;
   /** jsonld+text: tuzilgan yozuvdagi narx sahifada ko'rinadigan narx bilan ham bir xil. */
   method: "jsonld+text" | "jsonld" | "text";
+  /** Bitta saytda ko'p sotuvchi bo'lsa, kimniki ekani. */
+  seller?: string | null;
+  /** Sharhlar soni: sahifada hammaga ko'rinadi. */
+  reviews?: number | null;
 }
 
 const ENTITY: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", laquo: "«", raquo: "»", rsquo: "'", lsquo: "'" };
@@ -89,4 +93,35 @@ export function nameInUrl(url: string): string {
   let s = last;
   try { s = decodeURIComponent(last); } catch { /* buzilgan belgi bo'lsa, borligicha */ }
   return s.replace(/[-_+]+/g, " ").toLowerCase().trim().slice(0, 240);
+}
+
+/**
+ * Bitta sahifada tovarning hamma turi: har biri o'z narxi va manzili bilan. Narx sotuvchi qo'ygan oddiy narx:
+ * market o'z kartasi yoki aksiyasi uchun beradigan qo'shimcha chegirma bunga kirmaydi.
+ */
+export function readVariants(html: string): { url: string; offer: Offer }[] {
+  const all = blocks(html);
+  const group = all.find((b) => typed(b, "ProductGroup"));
+  const kinds = group ? list(group.hasVariant).filter(isObject) : all.filter((b) => typed(b, "Product"));
+  if (kinds.length === 0) throw new Halt("shape", "tovar yo'q");
+  const seen = seenNumbers(html);
+  const crumbs = all.find((b) => typed(b, "BreadcrumbList"));
+  const path = list(crumbs?.itemListElement).filter(isObject).map(named).filter((x) => x !== null);
+  const rating = (group ?? kinds[0]!).aggregateRating;
+  const reviews = isObject(rating) ? Number(rating.reviewCount) : NaN;
+  const out = kinds.slice(0, 60).flatMap((k) => {
+    const offer = list(k.offers).filter(isObject)[0];
+    const [title, url, price] = [text(k.name) ?? text(group?.name), text(offer?.url) ?? text(k.url), asPrice(offer?.price)];
+    if (!offer || !title || !url || price === null || (text(offer.priceCurrency) ?? "UZS") !== "UZS") return [];
+    return [{
+      url,
+      offer: {
+        title, brand: named(k.brand ?? group?.brand), code: text(k.sku), category: path.length >= 3 ? path.slice(2, -1).join(" > ") || null : null, price, old: null,
+        inStock: !/OutOfStock|SoldOut|Discontinued/i.test(text(offer.availability) ?? ""), method: seen.has(price) ? "jsonld+text" as const : "jsonld" as const,
+        seller: named(offer.seller), reviews: Number.isSafeInteger(reviews) && reviews >= 0 ? reviews : null,
+      },
+    }];
+  });
+  if (out.length === 0) throw new Halt("gone", "narx yo'q");
+  return out;
 }

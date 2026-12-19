@@ -1,5 +1,5 @@
 import { Halt, type Site } from "./http";
-import { asPrice, plain, readProduct, seenNumbers, type Offer } from "./page";
+import { asPrice, plain, readProduct, readVariants, seenNumbers, type Offer } from "./page";
 
 /** Bitta do'kon uchun yig'ish qoidasi. Yangi do'kon qo'shish: shu ro'yxatga bitta yozuv va `tests/collect` ga saqlangan sahifa. */
 export interface Shop extends Site {
@@ -10,10 +10,19 @@ export interface Shop extends Site {
   /** Tovar sahifasi. Bir tovarning boshqa tildagi nusxasi olinmaydi. */
   goods: RegExp;
   read: (html: string) => Offer;
+  /** Bitta sahifada bir nechta tur bo'lsa: har birining manzili va narxi. `goods` manzilining "?" gacha qismi sahifa hisoblanadi. */
+  all?: (html: string) => { url: string; offer: Offer }[];
+  /** Bitta tovar nomi uchun nechta sahifa ochiladi. Ko'p sotuvchili saytda ko'proq kerak. */
+  tries?: number;
+  /** Ro'yxatdan eng ko'pi bilan nechta manzil olinadi. */
+  most?: number;
 }
 
 const old = (o: Offer, v: number | null): Offer => (v !== null && v > o.price ? { ...o, old: v } : o);
 const pick = (html: string, re: RegExp) => asPrice(re.exec(html)?.[1]?.replace(/\D/g, ""));
+
+/** Turlari bitta sahifada turadigan saytda sahifaning o'zi. */
+export const pageOf = (s: Pick<Shop, "all">, url: string) => (s.all ? url.split("?")[0]! : url);
 
 /** Nuxt sahifasidagi haqiqiy narx tiyinda turadi, schema.org yozuvidagisi so'mda: faqat ikkinchisi olinadi. */
 export const SHOPS: Shop[] = [
@@ -39,6 +48,23 @@ export const SHOPS: Shop[] = [
   },
   {
     id: "openshop", hosts: ["openshop.uz"], gap: 3_000, budget: 250, sitemap: "https://openshop.uz/sitemap.xml", maps: /\/sitemap\/product\d+\.xml$/, goods: /^https:\/\/openshop\.uz\/shop\/product\/[^/?]+\?lang=ru$/,
+    read: readProduct,
+  },
+  {
+    // Qidiruv, savat va ichki manzillar saytning o'z qoidasida yopiq, ular so'ralmaydi. Ochig'i: sayt xaritasi va undagi tovar sahifalari.
+    id: "uzum", hosts: ["uzum.uz", "id.uzum.uz"], gap: 3_000, budget: 500, guest: true, tries: 8, most: 3_000_000, sitemap: "https://uzum.uz/ru/sitemaps/sitemap.xml", maps: /\/ru\/sitemaps\/products_\d+\.xml$/, goods: /^https:\/\/uzum\.uz\/ru\/product\/[^/?]+-\d+(?:\?skuId=\d+)?$/,
+    read: (h) => readVariants(h)[0]!.offer, all: readVariants,
+  },
+  {
+    id: "radius", hosts: ["radius.uz"], gap: 3_000, budget: 250, sitemap: "https://radius.uz/sitemap.xml", maps: /\/sitemap-products-\d+\.xml$/, goods: /^https:\/\/radius\.uz\/ru\/product\/\d+-[^/?]+$/,
+    read: readProduct,
+  },
+  {
+    id: "gopharm", hosts: ["gopharm.uz"], gap: 3_000, budget: 250, sitemap: "https://gopharm.uz/sitemap.xml", maps: /\/sitemap-product-ru-\d+\.xml$/, goods: /^https:\/\/gopharm\.uz\/product\/[^/?]+$/,
+    read: readProduct,
+  },
+  {
+    id: "creditasia", hosts: ["castore.uz"], gap: 3_000, budget: 250, sitemap: "https://castore.uz/sitemap.xml", maps: /goods-catalog-s1\.\d+\.xml$/, goods: /^https:\/\/castore\.uz\/product\/[^/?]+\/$/,
     read: readProduct,
   },
   {

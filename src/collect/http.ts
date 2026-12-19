@@ -2,7 +2,7 @@ import { readRobots, type Robots } from "./robots";
 
 /**
  * Yig'uvchining tarmoqqa chiqadigan yagona eshigi. Faqat GET, faqat https, faqat reestrdagi manzillar.
- * Cookie, kalit va kirish belgisi yubormaydi. Sayt to'sib qo'ysa, boshqa yo'l qidirmaydi: to'xtaydi.
+ * Kalit va kirish belgisi yubormaydi, o'zini boshqa dastur deb ko'rsatmaydi. Cookie faqat `guest` saytda, sayt har mehmonga beradigani. Sayt to'sib qo'ysa, boshqa yo'l qidirmaydi: to'xtaydi.
  */
 export type Stop =
   /** Sayt rad etdi: 401, 403, 429, 498 yoki odamligini tekshirish sahifasi. */
@@ -41,6 +41,8 @@ export interface Site {
   gap: number;
   /** Bir ishga tushishda eng ko'pi bilan nechta so'rov. */
   budget: number;
+  /** Sayt sahifani ko'rsatishdan oldin har mehmonga cookie beradi. U faqat shu ishga tushishda, xotirada turadi. */
+  guest?: true;
 }
 
 /** Odamligini tekshirish sahifasi 200 bilan ham kelishi mumkin. */
@@ -51,6 +53,7 @@ const nap = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export class Reader {
   private robots: Robots | null = null;
   private last = 0;
+  private readonly jar = new Map<string, string>();
   used = 0;
   constructor(
     private readonly site: Site,
@@ -67,11 +70,18 @@ export class Reader {
     if (left > 0) await this.wait(left);
     this.used++;
     this.last = Date.now();
+    const cookie = [...this.jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    let r: Response;
     try {
-      return await this.transport(url.href, { method: "GET", headers: { "User-Agent": this.agent, "Accept-Language": "uz,ru;q=0.8", ...headers }, redirect: "manual", credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(45_000) });
+      r = await this.transport(url.href, { method: "GET", headers: { "User-Agent": this.agent, "Accept-Language": "uz,ru;q=0.8", ...(cookie && { Cookie: cookie }), ...headers }, redirect: "manual", credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(45_000) });
     } catch {
       throw new Halt("down");
     }
+    if (this.site.guest) for (const line of r.headers.getSetCookie()) {
+      const [, name, value] = /^\s*([^=;\s]+)=([^;]*)/.exec(line) ?? [];
+      if (name && this.jar.size < 20 && value!.length < 8_000) this.jar.set(name, value!);
+    }
+    return r;
   }
 
   /** robots.txt o'qilmasa, hamma narsa yopiq deb olinadi: 404 bundan mustasno, u "qoida yo'q" degani. */
@@ -93,7 +103,7 @@ export class Reader {
     let url = new URL(address);
     const robots = await this.rules(this.site.hosts[0]!);
     const started = Date.now();
-    for (let hop = 0; hop < 3; hop++) {
+    for (let hop = 0; hop < (this.site.guest ? 5 : 3); hop++) {
       if (!robots.allowed(url.pathname + url.search)) throw new Halt("robots", url.pathname);
       const r = await this.send(url, { Accept: "text/html,application/xml;q=0.9,application/json;q=0.9,*/*;q=0.5", ...(known.tag && { "If-None-Match": known.tag }), ...(known.changed && { "If-Modified-Since": known.changed }) });
       if (r.status === 304) return { text: null, tag: known.tag ?? null, changed: known.changed ?? null, ms: Date.now() - started, bytes: 0 };

@@ -20,6 +20,8 @@ export interface Source {
   light: Light;
   /** Kodda ulangan. Yashil, lekin ulanmagan manba ham bo'lishi mumkin. */
   wired: boolean;
+  /** Sariq, lekin egasi o'qib chiqib yoqishga qaror qilgan. Ekranda ham shunday yoziladi. */
+  approved?: true;
   via: Via | null;
   every: Every | null;
   /** Nima beradi va nega shu rangda. */
@@ -42,8 +44,10 @@ export const SOURCES: readonly Source[] = [
   shop("openshop", "OpenShop", "so.why.clear", "https://openshop.uz/page/public-offer?lang=ru"),
   shop("brandstore", "Brandstore", "so.why.content", "https://brandstore.uz/rules"),
   shop("idea", "Idea", "so.why.nomap", "https://idea.uz/page/6-oferta", { wired: false, via: null, every: null }),
-  no("uzum", "Uzum Market", "yellow", "so.why.uzum", "https://legal.uzum.uz/user-agreement.html"),
-  { ...no("maxcom", "Maxcom", "yellow", "so.why.maxcom", "https://maxcom.uz/robots.txt"), wired: true, via: "map", every: "day" },
+  // 2026-12-19: egasi yoqishga qaror qildi. Sayt xaritasi va undagi tovar sahifalari ochiq, qidiruv va ichki manzillar yopiq: ular so'ralmaydi.
+  { ...no("uzum", "Uzum Market", "yellow", "so.why.uzum", "https://legal.uzum.uz/user-agreement.html"), wired: true, approved: true, via: "map", every: "day" },
+  ...([["radius", "Radius", "https://radius.uz/robots.txt"], ["gopharm", "GoPharm", "https://gopharm.uz/robots.txt"], ["creditasia", "CreditAsia", "https://castore.uz/robots.txt"]] as const).map(([id, name, terms]): Source => ({ ...no(id, name, "yellow", "so.why.owner", terms), wired: true, approved: true, via: "map", every: "day" })),
+  { ...no("maxcom", "Maxcom", "yellow", "so.why.maxcom", "https://maxcom.uz/robots.txt"), wired: true, approved: true, via: "map", every: "day" },
   no("texnomart", "Texnomart", "yellow", "so.why.texnomart", "https://texnomart.uz/ru/page/publicnaia-oferta/"),
   no("glotr", "Glotr", "red", "so.why.glotr", "https://glotr.uz/page/polzovatelskoe-soglashenie-2/"),
   no("olx", "OLX", "red", "so.why.olx", "https://www.olx.uz/"),
@@ -69,12 +73,12 @@ export const SOURCES: readonly Source[] = [
 const list = (v: string | undefined) => new Set((v ?? "").split(",").map((x) => x.trim()).filter(Boolean));
 /**
  * Yig'uvchi shu do'konga so'rov yuborishi mumkinmi.
- * Sariq manba faqat egasi SOURCES_ON ga yozsa yoqiladi, qizili hech qachon. SOURCES_OFF istalganini o'chiradi.
+ * Sariq manba faqat egasi qaror qilsa yoqiladi (reestrda yoki SOURCES_ON da), qizili hech qachon. SOURCES_OFF istalganini o'chiradi.
  */
 export function enabled(id: string, env: Record<string, string | undefined> = process.env): boolean {
   const s = SOURCES.find((x) => x.id === id);
   if (!s?.wired || s.light === "red" || list(env.SOURCES_OFF).has(id)) return false;
-  return s.light === "green" || list(env.SOURCES_ON).has(id);
+  return s.light === "green" || s.approved === true || list(env.SOURCES_ON).has(id);
 }
 export const shopName = (id: string): string => SOURCES.find((s) => s.id === id)?.name ?? id;
 /** Manbaning ekrandagi nomi: ayrimlari atoqli ot, ayrimlari tarjima qilinadi. */

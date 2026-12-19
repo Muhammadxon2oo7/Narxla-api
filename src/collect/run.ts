@@ -3,8 +3,8 @@ import { ALIKE, codes, likeness } from "@/core/same";
 import { searchLatin } from "@/i18n/script";
 import { Halt, Reader, type Stop, type Transport } from "./http";
 import { locations, nameInUrl } from "./page";
-import type { Shop } from "./shops";
-import { offerAt, saveOffer, touchOffer, type MarketDb } from "./store";
+import { pageOf, type Shop } from "./shops";
+import { markPage, offersOn, saveOffer, touchOffer, type MarketDb } from "./store";
 
 const HOUR = 3_600_000;
 const LIST_DAYS = 7;
@@ -75,15 +75,17 @@ export class Collector {
     const at = this.now().toISOString();
     const put = db.prepare("INSERT INTO pages (source, url, words, changed, listed_at) VALUES (@s, @url, @words, @changed, @at) ON CONFLICT (url) DO UPDATE SET changed = excluded.changed, listed_at = excluded.listed_at");
     let total = 0;
+    const most = shop.most ?? MOST_PAGES;
     const take = (xml: string) => {
-      const goods = locations(xml).filter((x) => shop.goods.test(x.url));
-      db.transaction(() => { for (const g of goods.slice(0, MOST_PAGES - total)) put.run({ s: shop.id, url: g.url, words: nameInUrl(g.url), changed: g.changed, at }); })();
-      total += Math.min(goods.length, MOST_PAGES - total);
+      // Bir tovarning turlari alohida manzil bo'lib kelishi mumkin, sahifasi esa bitta.
+      const goods = [...new Map(locations(xml).filter((x) => shop.goods.test(x.url)).map((x) => [pageOf(shop, x.url), x.changed])).entries()].slice(0, most - total);
+      db.transaction(() => { for (const [url, changed] of goods) put.run({ s: shop.id, url, words: nameInUrl(url), changed, at }); })();
+      total += goods.length;
     };
     const first = (await this.reader.get(shop.sitemap)).text!;
     take(first);
     for (const inner of locations(first).filter((x) => shop.maps.test(x.url))) {
-      if (total >= MOST_PAGES) break;
+      if (total >= most) break;
       take((await this.reader.get(inner.url)).text!);
       this.r.log?.({ source: shop.id, listed: total });
     }
@@ -103,7 +105,7 @@ export class Collector {
       .map((r) => ({ url: r.url, score: likeness(title, r.words), near: closeness(title, r.words) }))
       .filter((x) => x.score >= ALIKE - 10)
       .sort((a, b) => b.score - a.score || b.near - a.near)
-      .slice(0, TRIES)
+      .slice(0, shop.tries ?? TRIES)
       .map((x) => x.url);
   }
 
@@ -114,13 +116,13 @@ export class Collector {
     const wants = db.prepare("SELECT w.id, w.title FROM wants w LEFT JOIN looks l ON l.want = w.id AND l.source = ? WHERE w.asked_at >= ? AND (l.at IS NULL OR l.at < ?) ORDER BY l.at IS NOT NULL, l.at LIMIT 400").all(shop.id, since, again) as { id: number; title: string }[];
     for (const w of wants) {
       for (const url of this.candidates(w.title)) {
-        const known = offerAt(db, url);
-        const id = known && this.now().getTime() - Date.parse(known.seen_at) < FOUND_DAYS * 24 * HOUR ? known.id : await this.page(url);
-        const offer = id === null ? null : offerAt(db, url);
-        if (!offer) continue;
-        const score = likeness(w.title, offer.title);
-        if (score >= ALIKE) db.prepare("INSERT INTO matches (want, offer, score) VALUES (?, ?, ?) ON CONFLICT (want, offer) DO UPDATE SET score = excluded.score").run(w.id, offer.id, score);
-        else db.prepare("DELETE FROM matches WHERE want = ? AND offer = ?").run(w.id, offer.id);
+        const known = offersOn(db, shop.id, url)[0];
+        if (!known || this.now().getTime() - Date.parse(known.seen_at) >= FOUND_DAYS * 24 * HOUR) await this.page(url);
+        for (const offer of offersOn(db, shop.id, url)) {
+          const score = likeness(w.title, offer.title);
+          if (score >= ALIKE) db.prepare("INSERT INTO matches (want, offer, score) VALUES (?, ?, ?) ON CONFLICT (want, offer) DO UPDATE SET score = excluded.score").run(w.id, offer.id, score);
+          else db.prepare("DELETE FROM matches WHERE want = ? AND offer = ?").run(w.id, offer.id);
+        }
       }
       db.prepare("INSERT INTO looks (want, source, at) VALUES (?, ?, ?) ON CONFLICT (want, source) DO UPDATE SET at = excluded.at").run(w.id, shop.id, this.now().toISOString());
     }
@@ -132,17 +134,17 @@ export class Collector {
     const due = this.r.db.prepare("SELECT DISTINCT o.url, o.seen_at, o.failed_at FROM offers o JOIN matches m ON m.offer = o.id WHERE o.source = ? AND o.gone_at IS NULL AND o.seen_at < ? AND (o.failed_at IS NULL OR o.failed_at < ?) ORDER BY o.failed_at IS NOT NULL AND o.failed_at > o.seen_at, o.seen_at").all(this.r.shop.id, before, before) as { url: string }[];
     const links = (this.r.db.prepare("SELECT l.url FROM links l LEFT JOIN offers o ON o.url = l.url WHERE (o.url IS NULL OR o.seen_at < ?) AND (l.tried_at IS NULL OR l.tried_at < ?)").all(before, before) as { url: string }[]).filter((l) => this.r.shop.goods.test(l.url));
     const tried = this.r.db.prepare("UPDATE links SET tried_at = ? WHERE url = ?");
-    for (const url of new Set([...due, ...links].map((x) => x.url))) {
-      tried.run(this.now().toISOString(), url);
+    for (const l of links) tried.run(this.now().toISOString(), l.url);
+    for (const url of new Set([...due, ...links].map((x) => pageOf(this.r.shop, x.url)))) {
       await this.page(url);
     }
     this.r.db.prepare("UPDATE sources SET read_at = ? WHERE id = ?").run(this.now().toISOString(), this.r.shop.id);
   }
 
   /** Bitta sahifa. Yo'qolgan tovar belgilanadi, g'alati sahifalar ketma-ket kelsa, manba to'xtaydi. */
-  async page(url: string): Promise<number | null> {
+  async page(url: string): Promise<void> {
     const { db, shop } = this.r;
-    const known = offerAt(db, url);
+    const known = offersOn(db, shop.id, url)[0];
     // Sayt qoidasi o'qilmasa, bu bitta sahifaning emas, butun saytning uzilishi: navbat shu yerda tugaydi.
     await this.reader.about();
     if (known) this.old++;
@@ -154,25 +156,31 @@ export class Collector {
         this.down = 0;
         if (known) touchOffer(db, known, this.now());
         this.count("same", got);
-        return known?.id ?? null;
+        return;
       }
-      const offer = shop.read(got.text);
-      const id = saveOffer(db, shop.id, url, offer, this.now(), { tag: got.tag, changed: got.changed });
+      const at = this.now();
+      const found = shop.all ? shop.all(got.text) : [{ url, offer: shop.read(got.text) }];
+      db.transaction(() => {
+        // Begona manzil yozuvda bo'lsa ham saqlanmaydi. Sahifadan olib tashlangan tur ham yo'qolgan deb belgilanadi.
+        for (const x of found) if (pageOf(shop, x.url) === url) saveOffer(db, shop.id, x.url, x.offer, at, { tag: got.tag, changed: got.changed });
+        if (shop.all) markPage(db, "gone_at", shop.id, url, at.toISOString());
+      })();
       this.count("read", got);
-      if (offer.method === "jsonld+text") this.count("proved");
+      if (found.some((x) => x.offer.method === "jsonld+text")) this.count("proved");
       this.strange = this.down = 0;
-      return id;
     } catch (e) {
       if (!(e instanceof Halt) || e.why === "budget" || e.why === "blocked") throw e;
       this.count("failed");
-      if (e.why === "gone") this.answered++;
-      if (e.why === "gone") { db.prepare("UPDATE offers SET gone_at = ? WHERE url = ?").run(this.now().toISOString(), url); return null; }
-      if (known) db.prepare("UPDATE offers SET failed_at = ? WHERE id = ?").run(this.now().toISOString(), known.id);
+      if (e.why === "gone") {
+        this.answered++;
+        markPage(db, "gone_at", shop.id, url, this.now().toISOString(), "9");
+        return;
+      }
+      markPage(db, "failed_at", shop.id, url, this.now().toISOString(), "9");
       // Odam bergan havola tovar sahifasi bo'lmasligi mumkin, avval ham ochilmagan sahifa esa o'lgan bo'lishi mumkin: ikkalasi ham manbani to'xtatmaydi.
       const given = known ? known.failed_at !== null && known.failed_at > known.seen_at : db.prepare("SELECT 1 FROM links WHERE url = ?").get(url) !== undefined;
       if (!given && e.why === "shape" && ++this.strange >= SHAPE_LIMIT) throw e;
       if (!given && e.why === "down" && ++this.down >= DOWN_LIMIT) throw e;
-      return null;
     }
   }
 }

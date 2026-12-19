@@ -1,0 +1,131 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { context, run } from "@/analysis";
+import { around } from "@/analysis/shared";
+import { Halt, Reader, type Transport } from "@/collect/http";
+import { readVariants } from "@/collect/page";
+import { Collector, follow, want } from "@/collect/run";
+import { SHOPS } from "@/collect/shops";
+import { haulOf, health, offersFor, offersOn, openMarket, queueOf, takeHaul, type MarketDb } from "@/collect/store";
+import { openDb } from "@/db";
+import { ownerRepo, userByTelegram } from "@/db/repo";
+import { SNAPSHOT } from "@/market";
+import { RATES } from "@/market/cbu";
+import { offersOf, searchTitle, trade } from "@/server/offers";
+import { importTable } from "@/sync/table";
+import { testContext } from "../fixtures/shop";
+
+const uzum = { ...SHOPS.find((s) => s.id === "uzum")!, gap: 0 };
+const nowait = async () => {};
+type Kind = [sku: number, name: string, price: number, stock?: boolean];
+/** Haqiqiy sahifa tuzilishi: bitta ProductGroup, har turi o'z narxi bilan. */
+const page = (id: number, slug: string, seller: string, kinds: Kind[], reviews = 10) => {
+  const url = `https://uzum.uz/ru/product/${slug}-${id}`;
+  const graph = [{ "@type": "ProductGroup", name: kinds[0]![1], url, aggregateRating: { "@type": "AggregateRating", reviewCount: reviews }, hasVariant: kinds.map(([sku, name, price, stock = true]) => ({ "@type": "Product", sku: String(sku), name, url: `${url}?skuId=${sku}`, offers: { "@type": "Offer", url: `${url}?skuId=${sku}`, priceCurrency: "UZS", price, availability: `https://schema.org/${stock ? "InStock" : "OutOfStock"}`, seller: { "@type": "Organization", name: seller } } })) }];
+  return { url, html: `<html><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph })}</script><body>${kinds[0]![2]}</body></html>` };
+};
+const A16 = page(101, "smartfon-samsung-galaxy-a16", "TechnoShop", [[1, "Смартфон Samsung Galaxy A16 4/128 ГБ", 2_100_000], [2, "Смартфон Samsung Galaxy A16 8/256 ГБ", 2_990_000]], 57);
+const OTHER = page(102, "samsung-galaxy-a16-8-256gb-qora", "Mobile Plus", [[5, "Samsung Galaxy A16 8/256 ГБ чёрный", 2_950_000]]);
+const CASE = page(103, "chehol-dlya-samsung-galaxy-a16", "Chexol", [[9, "Чехол для Samsung Galaxy A16", 30_000]]);
+const urls = (list: { url: string }[]) => `<urlset>${list.map((p) => `<url><loc>${p.url}?skuId=1</loc></url><url><loc>${p.url}?skuId=2</loc></url>`).join("")}</urlset>`;
+
+/** Mehmon cookie'si bo'lmasa, sayt avval uni beradigan manzilga yuboradi. */
+function site(pages: { url: string; html: string }[]) {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const transport: Transport = async (url, init) => {
+    calls.push({ url, init });
+    const h = init.headers as Record<string, string>;
+    if (url === "https://uzum.uz/robots.txt") return new Response("User-agent: *\nDisallow: /product/\nDisallow: /ru/search\nDisallow: /ru/api");
+    if (url.endsWith("sitemap.xml")) return new Response("<sitemapindex><sitemap><loc>https://uzum.uz/ru/sitemaps/categories.xml</loc></sitemap><sitemap><loc>https://uzum.uz/ru/sitemaps/products_0.xml</loc></sitemap></sitemapindex>");
+    if (url.endsWith("products_0.xml")) return new Response(urls(pages));
+    if (url.startsWith("https://id.uzum.uz/")) return new Response(null, { status: 303, headers: [["location", new URL(url).searchParams.get("redirectUrl")!], ["set-cookie", "mehmon=bir; Domain=uzum.uz; Path=/; HttpOnly"]] });
+    const p = pages.find((x) => url.split("?")[0] === x.url);
+    if (!p) return new Response(null, { status: 404 });
+    if (!h.Cookie?.includes("mehmon=bir")) return new Response(null, { status: 302, headers: { location: `https://id.uzum.uz/api/auth/redirect?redirectUrl=${encodeURIComponent(url)}` } });
+    return new Response(p.html);
+  };
+  return { calls, transport };
+}
+
+describe("Uzumning ochiq sahifalari", () => {
+  let db: MarketDb;
+  beforeEach(() => { db = openMarket(":memory:"); });
+  const go = (pages: { url: string; html: string }[], at: string) => { const s = site(pages); return { ...s, run: () => new Collector({ db, shop: uzum, agent: "price-collector/1.0", transport: s.transport, wait: nowait, now: () => new Date(at) }).run() }; };
+
+  it("har turi o'z narxi, sotuvchisi va sharhlari bilan o'qiladi, boshqa valyuta va bo'sh sahifa o'tmaydi", () => {
+    expect(readVariants(A16.html).map((x) => [x.url.split("?")[1], x.offer.price, x.offer.seller, x.offer.reviews, x.offer.method])).toEqual([["skuId=1", 2_100_000, "TechnoShop", 57, "jsonld+text"], ["skuId=2", 2_990_000, "TechnoShop", 57, "jsonld"]]);
+    expect(() => readVariants(A16.html.replaceAll("UZS", "USD"))).toThrow(Halt);
+    expect(() => readVariants("<html>yangi dizayn</html>")).toThrow(/shape/);
+  });
+  it("o'zini yashirmaydi: faqat GET, o'z nomi, mehmon cookie'si bir marta olinadi, yopiq manzil so'ralmaydi", async () => {
+    const s = site([A16, OTHER]);
+    const r = new Reader(uzum, "price-collector/1.0", s.transport, nowait);
+    await r.get(A16.url);
+    await r.get(OTHER.url);
+    expect(s.calls.map((c) => new URL(c.url).hostname + new URL(c.url).pathname.slice(0, 9))).toEqual(["uzum.uz/robots.t", "uzum.uz/ru/produ", "id.uzum.uz/api/auth", "uzum.uz/ru/produ", "uzum.uz/ru/produ"].map((x) => expect.stringContaining(x.slice(0, 14))));
+    for (const { init } of s.calls) {
+      expect(init.method).toBe("GET");
+      expect((init.headers as Record<string, string>)["User-Agent"]).toBe("price-collector/1.0");
+      expect(Object.keys(init.headers as object).filter((k) => /authorization|origin|referer|x-iid|client-name/i.test(k))).toEqual([]);
+    }
+    await expect(r.get("https://uzum.uz/ru/search?query=a")).rejects.toMatchObject({ why: "robots" });
+    await expect(r.get("https://graphql.uzum.uz/")).rejects.toMatchObject({ why: "robots" });
+  });
+  it("ro'yxatda bir tovar bitta sahifa, mos turi topiladi, boshqa hajmi va g'ilof kirmaydi", async () => {
+    want(db, ["Samsung Galaxy A16 8/256 GB"], new Date("2026-12-19T04:00:00Z"));
+    expect(await go([A16, OTHER, CASE], "2026-12-19T05:00:00Z").run()).toBe("done");
+    expect(health(db)[0]).toMatchObject({ id: "uzum", pages: 3, stopped_at: null });
+    expect(offersFor(db, "Samsung Galaxy A16 8/256 GB").filter((o) => o.score >= 80).map((o) => [o.seller, o.price, o.product, o.sku])).toEqual([["Mobile Plus", 2_950_000, 102, 5], ["TechnoShop", 2_990_000, 101, 2]]);
+  });
+  it("ertasiga bitta sahifa bir marta o'qiladi, olib tashlangan turi yo'qoladi", async () => {
+    want(db, ["Samsung Galaxy A16 8/256 GB"], new Date("2026-12-19T04:00:00Z"));
+    await go([A16], "2026-12-19T05:00:00Z").run();
+    const less = page(101, "smartfon-samsung-galaxy-a16", "TechnoShop", [[2, "Смартфон Samsung Galaxy A16 8/256 ГБ", 2_800_000]]);
+    const second = go([less], "2026-12-20T05:00:00Z");
+    expect(await second.run()).toBe("done");
+    expect(second.calls.filter((c) => c.url.startsWith(A16.url)).length).toBeLessThanOrEqual(2);
+    expect(offersOn(db, "uzum", A16.url).map((o) => [o.sku, o.price, o.prev])).toEqual([[2, 2_800_000, 2_990_000]]);
+  });
+  it("boshqa kompyuterda yig'ilgani serverga o'tadi: faqat kerakli narxlar, eskisi yangisini bosmaydi", async () => {
+    const server = openMarket(":memory:");
+    want(server, ["Samsung Galaxy A16 8/256 GB"], new Date("2026-12-19T04:00:00Z"));
+    server.prepare("INSERT INTO sources (id, stopped_at, stop) VALUES ('uzum', '2026-12-18T00:00:00Z', 'blocked')").run();
+    const q = queueOf(server);
+    want(db, q.wants, new Date("2026-12-19T04:30:00Z"));
+    follow(db, q.links);
+    await go([A16, OTHER, CASE], "2026-12-19T05:00:00Z").run();
+    const haul = JSON.parse(JSON.stringify(haulOf(db, ["uzum"], "2026-12-19T00:00:00Z")));
+    expect(JSON.stringify(haul)).not.toMatch(/mehmon|cookie/i);
+    expect(haul.offers.map((o: { title: string }) => o.title).join()).not.toMatch(/Чехол/);
+    expect(takeHaul(server, haul)).toBe(haul.offers.length);
+    expect(takeHaul(server, haul)).toBe(0);
+    expect(offersFor(server, "Samsung Galaxy A16 8/256 GB").filter((o) => o.score >= 80)).toHaveLength(2);
+    expect(health(server)[0]).toMatchObject({ id: "uzum", pages: 3, stopped_at: null, read_at: "2026-12-19T05:00:00.000Z" });
+  });
+  it("o'z tovari raqobatchi bo'lib chiqmaydi, ikki sotuvchi ikki raqobatchi sanaladi", async () => {
+    const title = { title: "Samsung Galaxy A16 8/256 GB", variant: null, price: 3_000_000 };
+    want(db, [searchTitle(title)], new Date("2026-12-19T04:00:00Z"));
+    await go([A16, OTHER], "2026-12-19T05:00:00Z").run();
+    const view = (p: object = {}) => offersOf({ ...title, ...p }, [], () => db).list.filter((o) => o.same);
+    expect(view().map((o) => o.shop)).toEqual(["Mobile Plus, Uzum Market", "TechnoShop, Uzum Market"]);
+    expect(view({ marketplace: "uzum", external_product: 102 }).map((o) => o.shop)).toEqual(["TechnoShop, Uzum Market"]);
+    const now = new Date("2026-12-19T09:00:00Z");
+    const { view: _, ...c } = testContext("uz", SNAPSHOT, RATES, {}, now);
+    const p = c.products[0]!;
+    const own = context({ ...c, rivals: [], offers: (x) => (x.id === p.id ? view() : []) });
+    expect(around(own, p)).toMatchObject({ count: 2, low: 2_950_000, from: ["uzum"] });
+    expect(run("orin", own).sources).toEqual(["uzum"]);
+  });
+  it("sotuvchi qo'lda qo'shgan Uzum raqobatchisining narxi ham o'zi yangilanadi", async () => {
+    const main = openDb(":memory:");
+    const id = userByTelegram(main, 5).id;
+    const repo = (at = "2026-12-18T05:00:00Z") => ownerRepo(main, id, () => at);
+    const shop = repo().addTableShop({ marketplace: "other", name: "Do'kon", commission: 1_000, delivery: 9_000 });
+    importTable(main, id, shop, [{ code: "A", title: "Telefon", variant: null, price: 3_000_000, cost: 2_000_000, stock: 1, sold: 1, commission: null, delivery: null }], { now: new Date("2026-12-18T05:00:00Z") });
+    const rival = repo().addRival(repo().products()[0]!.id, { external_product: 101, external_sku: 2, url: "https://uzum.uz/uz/product/smartfon-samsung-galaxy-a16-101?skuId=2", title: "A16", seller: null, price: 3_100_000, in_stock: true, source: "hand" })!;
+    trade(main, db, new Date("2026-12-19T04:00:00Z"));
+    expect(queueOf(db).links).toContain(A16.url);
+    await go([A16], "2026-12-19T05:00:00Z").run();
+    expect(trade(main, db, new Date("2026-12-19T06:00:00Z"))).toBe(1);
+    expect(repo("2026-12-19T06:00:00Z").rival(rival)).toMatchObject({ price: 2_990_000, prev: 3_100_000, seller: "TechnoShop", source: "market" });
+  });
+});

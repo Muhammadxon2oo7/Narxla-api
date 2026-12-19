@@ -41,7 +41,7 @@ export function around(c: Context, p: Product): Around | null {
   const now = c.now.getTime();
   const list = [
     ...c.rivals.filter((r) => r.product_id === p.id && r.in_stock === 1 && isFresh(asPrice(r), now)).map((r) => ({ key: rivalShop(r).key, price: r.price, at: r.seen_at, from: rivalSource(r) })),
-    ...c.offers(p).filter((o) => o.same && !o.odd && o.inStock && now - Date.parse(o.seen_at) <= 3 * DAY).map((o) => ({ key: o.shop.toLowerCase(), price: o.price, at: o.seen_at, from: sourceId(o.shop) ?? "hand" })),
+    ...c.offers(p).filter((o) => o.same && !o.odd && o.inStock && now - Date.parse(o.seen_at) <= 3 * DAY).map((o) => ({ key: o.key ?? o.shop.toLowerCase(), price: o.price, at: o.seen_at, from: o.source ?? sourceId(o.shop) ?? "hand" })),
   ];
   const best = [...Map.groupBy(list, (x) => x.key).values()].map((same) => same.reduce((a, b) => (b.price < a.price ? b : a))).sort((a, b) => a.price - b.price);
   const n = best.length;

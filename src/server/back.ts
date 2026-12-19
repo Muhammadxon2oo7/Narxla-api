@@ -377,7 +377,7 @@ export const back = {
     if (!calm(o)) return fail("error.busy");
     const offer = isId(productId) && isId(offerId) ? offerAtId(offerId) : null;
     if (!offer) return fail("error.save");
-    const id = o.repo.addRival(productId, { external_product: null, external_sku: null, url: offer.url, title: offer.title.slice(0, 200), seller: offer.shop, price: offer.price, in_stock: offer.inStock, source: "market" });
+    const id = o.repo.addRival(productId, { external_product: offer.product, external_sku: offer.sku, url: offer.url, title: offer.title.slice(0, 200), seller: offer.seller ?? offer.shop, price: offer.price, in_stock: offer.inStock, source: "market" });
     return id === null ? fail("rival.full") : OK;
   }),
   updateRival: mine((o, _, id: number, price: number): Outcome => {
