@@ -8,15 +8,16 @@ import { raiseAlerts } from "./shop";
 
 /**
  * Jadvaldan kelgan tovarlarni do'konga yozadi. Qayta yuklansa, tanish tovar yangilanadi: tarixi va tannarxi joyida qoladi.
- * `replace`: jadvalda yo'q tovarlar ro'yxatdan olinadi. Qaytadi: yozilgan tovarlar soni.
+ * `replace`: jadvalda yo'q tovarlar ro'yxatdan olinadi. Qaytadi: yozilgan tovarlar raqami.
  */
-export function importTable(db: Db, userId: number, shopId: number, items: TableItem[], options: { replace?: boolean; now?: Date } = {}): number {
+export function importTable(db: Db, userId: number, shopId: number, items: TableItem[], options: { replace?: boolean; now?: Date } = {}): number[] {
   const now = options.now ?? new Date();
   const at = now.toISOString();
   const day = tashkentDay(now);
   const repo = ownerRepo(db, userId, () => at);
   const shop = repo.shop(shopId);
-  if (!shop || shop.marketplace === "uzum") return 0;
+  if (!shop || shop.key_cipher !== null) return [];
+  const ids: number[] = [];
   db.transaction(() => {
     const all = db.prepare("SELECT id, code, title, variant, external_sku, external_product FROM products WHERE shop_id = ?").all(shopId) as Pick<Product, "id" | "code" | "title" | "variant" | "external_sku" | "external_product">[];
     const known = matchKnown(items, all);
@@ -41,6 +42,7 @@ export function importTable(db: Db, userId: number, shopId: number, items: Table
       const group = old?.external_product ?? groups.get(i.title.toLowerCase()) ?? sku;
       groups.set(i.title.toLowerCase(), group);
       const { id } = upsert.get({ ...i, shop: shopId, market: shop.marketplace, group, sku, at }) as { id: number };
+      ids.push(id);
       point.run({ id, day, price: i.price, stock: i.stock });
       if (i.cost !== null && before?.cost !== i.cost) repo.setCost(id, i.cost, "file");
     }
@@ -48,5 +50,13 @@ export function importTable(db: Db, userId: number, shopId: number, items: Table
   })();
   // Natija ekranda turibdi, shuning uchun xabar yuborilmaydi.
   raiseAlerts(db, shop, at, true);
-  return items.length;
+  return ids;
+}
+
+/** Egasi kabinetda narxni o'zgartirib, yangisini shu yerga yozdi. Tarix va o'zgarishlar ro'yxatiga ham tushadi. */
+export function movePrice(db: Db, userId: number, id: number, price: number, now = new Date()): boolean {
+  const p = ownerRepo(db, userId).product(id);
+  if (!p?.by_hand) return false;
+  if (p.price === price) return true;
+  return importTable(db, userId, p.shop_id, [{ title: p.title, variant: p.variant, code: p.code, price, cost: null, stock: null, sold: null, commission: null, delivery: null }], { now }).includes(id);
 }

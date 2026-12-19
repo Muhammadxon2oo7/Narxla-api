@@ -159,7 +159,7 @@ describe("boshqa marketdagi do'kon", () => {
     const id = open();
     expect(dueShops(db)).toEqual([]);
     const other = createLocalUser(db);
-    expect(importTable(db, other, id, items("Nomi;Narx\nDaftar;48000").items)).toBe(0);
+    expect(importTable(db, other, id, items("Nomi;Narx\nDaftar;48000").items)).toEqual([]);
     expect(ownerRepo(db, other).setTerms(id, { commission: 1, delivery: 1 })).toBe(false);
     expect(ownerRepo(db, me).products()).toEqual([]);
   });

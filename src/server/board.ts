@@ -170,6 +170,8 @@ export const groupCounts = (groups: GroupView[]): Record<ItemState, number> => {
 };
 
 export interface ProductView extends Omit<ItemView, "advice"> {
+  /** Narxini ham egasi yozadi. */
+  byHand: boolean;
   shopId: number;
   /** Shu tovarning hamma turi, o'zi bilan. Bitta turi bo'lsa bo'sh. */
   siblings: { id: number; variant: string | null; price: number; state: ItemState; /** Yozilgan yoki Uzumdan o'qilgan tannarx. */ cost: number | null }[];
@@ -206,6 +208,7 @@ export function productView(user: User, p: Product, history: PriceDay[], watch: 
   const costOf = new Map(variants.map((v) => [v.id, v.cost ?? v.uzum_cost]));
   return {
     ...item,
+    byHand: p.by_hand === 1,
     shopId: p.shop_id,
     siblings: kin.map(({ id, variant, price, state }) => ({ id, variant, price, state, cost: costOf.get(id) ?? null })).sort((a, b) => a.id - b.id),
     sized: (p.uzum_litres ?? 0) > 0,

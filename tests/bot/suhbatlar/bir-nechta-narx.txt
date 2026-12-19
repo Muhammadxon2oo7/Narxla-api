@@ -2,7 +2,7 @@ Odam: termos 58 000
 
 Narxla:
   Qaysi biri?
-  [Термосы (Oshxona uchun)]
+  [Termos (Oshxona uchun)]
   [Термосумки (Piknik va gril)]
   [Термокружки (Oshxona uchun)]
   [Термостатические головки и клапаны (Isitish)]

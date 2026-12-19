@@ -315,4 +315,31 @@ export const MIGRATIONS: string[] = [
   -- Ochiq statistikadan o'qilgan bozor narxlari. Bitta qator: oxirgi to'g'ri javob va oxirgi urinish vaqti.
   CREATE TABLE market (id INTEGER PRIMARY KEY CHECK (id = 1), body TEXT, tried_at TEXT NOT NULL) STRICT;
   `,
+  /* sql */ `
+  -- Uzum do'koni ham kalitsiz bo'lishi mumkin: tovarlarini egasi qo'lda yoki jadvaldan kiritadi.
+  CREATE TABLE shops_yangi (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    marketplace TEXT NOT NULL CHECK (marketplace IN ('uzum','yandex','wildberries','ozon','other')),
+    external_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    key_cipher TEXT,
+    commission INTEGER CHECK (commission BETWEEN 0 AND 9000),
+    delivery INTEGER CHECK (delivery >= 0),
+    status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','ok','bad_key','rate_limited','unavailable','changed')),
+    synced_at TEXT,
+    tried_at TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE (user_id, marketplace, external_id),
+    CHECK (marketplace = 'uzum' OR key_cipher IS NULL)
+  ) STRICT;
+  INSERT INTO shops_yangi (id, user_id, marketplace, external_id, name, key_cipher, commission, delivery, status, synced_at, tried_at, created_at) SELECT id, user_id, marketplace, external_id, name, key_cipher, commission, delivery, status, synced_at, tried_at, created_at FROM shops;
+  DELETE FROM sqlite_sequence WHERE name = 'shops_yangi';
+  INSERT INTO sqlite_sequence (name, seq) SELECT 'shops_yangi', seq FROM sqlite_sequence WHERE name = 'shops';
+  DROP TABLE shops;
+  ALTER TABLE shops_yangi RENAME TO shops;
+
+  -- 1: hali Telegram orqali kirmagan odam. Ma'lumoti shu brauzerdagi kirish belgisi tugaguncha turadi.
+  ALTER TABLE users ADD COLUMN guest INTEGER NOT NULL DEFAULT 0;
+  `,
 ];

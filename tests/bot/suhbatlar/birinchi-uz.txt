@@ -141,7 +141,7 @@ Odam: Termos
 
 Narxla:
   Qaysi biri?
-  [Термосы (Oshxona uchun)]
+  [Termos (Oshxona uchun)]
   [Термосумки (Piknik va gril)]
   [Термокружки (Oshxona uchun)]
   [Термостатические головки и клапаны (Isitish)]

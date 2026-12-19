@@ -28,6 +28,8 @@ export interface User {
   /** Tinch soatlar, Toshkent vaqti. Ikkisi teng bo'lsa, tinch soat yo'q. */
   quiet_from: number;
   quiet_to: number;
+  /** 1: Telegram orqali kirmagan. */
+  guest?: number;
 }
 export interface Shop {
   id: number;
@@ -35,7 +37,7 @@ export interface Shop {
   marketplace: Market;
   external_id: number;
   name: string;
-  /** Faqat Uzumda bor. null: tovarlari jadvaldan keladi. */
+  /** Faqat Uzumda bo'ladi. null: tovarlarini egasi qo'lda yoki jadvaldan kiritadi. */
   key_cipher: string | null;
   /** Jadvaldan kelgan do'konda egasi aytgan shartlar. */
   commission: Bp | null;
@@ -88,6 +90,8 @@ export interface Product {
   /** Egasi kiritgan oxirgi tannarx. */
   cost: Som | null;
   cost_at: string | null;
+  /** 1: do'konning kaliti yo'q, narxni ham egasi yozadi. */
+  by_hand?: number;
 }
 export interface PriceDay {
   day: string;
@@ -147,12 +151,12 @@ export interface Alert {
 }
 
 export interface ShopTerms {
-  commission: Bp;
-  delivery: Som;
+  commission: Bp | null;
+  delivery: Som | null;
 }
 
 const WITH_COST = /* sql */ `
-  SELECT p.*, c.cost, c.created_at AS cost_at, s.commission AS shop_commission, s.delivery AS shop_delivery FROM products p
+  SELECT p.*, c.cost, c.created_at AS cost_at, s.commission AS shop_commission, s.delivery AS shop_delivery, s.key_cipher IS NULL AS by_hand FROM products p
   JOIN shops s ON s.id = p.shop_id
   LEFT JOIN costs c ON c.id = (SELECT id FROM costs WHERE product_id = p.id ORDER BY id DESC LIMIT 1)`;
 
@@ -208,8 +212,9 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
       return gone;
     },
     /** Jadvaldan kelgan do'kon. Kalit yo'q, shartlarni egasi aytadi. */
-    addTableShop(v: { marketplace: Exclude<Market, "uzum">; name: string } & ShopTerms): number {
-      const next = (db.prepare("SELECT coalesce(max(external_id), 0) + 1 n FROM shops WHERE user_id = ? AND marketplace = ?").get(userId, v.marketplace) as { n: number }).n;
+    addTableShop(v: { marketplace: Market; name: string } & ShopTerms): number {
+      // Raqam manfiy: Uzumdagi haqiqiy do'kon raqami bilan hech qachon to'qnashmaydi.
+      const next = (db.prepare("SELECT min(coalesce(min(external_id), 0), 0) - 1 n FROM shops WHERE user_id = ? AND marketplace = ?").get(userId, v.marketplace) as { n: number }).n;
       return Number(
         db
           .prepare("INSERT INTO shops (user_id, marketplace, external_id, name, commission, delivery, created_at) VALUES (@user, @marketplace, @next, @name, @commission, @delivery, @at)")
@@ -217,7 +222,7 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
       );
     },
     setTerms: (shopId: number, v: ShopTerms) =>
-      db.prepare("UPDATE shops SET commission = @commission, delivery = @delivery WHERE id = @id AND user_id = @user AND marketplace != 'uzum'").run({ ...v, id: shopId, user: userId }).changes > 0,
+      db.prepare("UPDATE shops SET commission = @commission, delivery = @delivery WHERE id = @id AND user_id = @user AND key_cipher IS NULL").run({ ...v, id: shopId, user: userId }).changes > 0,
     /** Omborda tugagan va 30 kunda sotilmagan turlar soni. */
     resting: () => (db.prepare("SELECT count(*) n FROM products p JOIN shops s ON s.id = p.shop_id WHERE s.user_id = ? AND p.active = 2").get(userId) as { n: number }).n,
     /** Shu tovarning sotuvdagi hamma turi, o'zi bilan birga. */
@@ -226,6 +231,9 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
     muteProduct: (productId: number, muted: boolean) => owns(productId) && db.prepare("UPDATE products SET muted = ? WHERE id = ?").run(muted ? 1 : 0, productId).changes > 0,
     products: () => db.prepare(`${WITH_COST} WHERE s.user_id = ? AND p.active = 1 ORDER BY p.id`).all(userId) as Product[],
     product: (id: number) => db.prepare(`${WITH_COST} WHERE p.id = ? AND s.user_id = ?`).get(id, userId) as Product | undefined,
+    /** Qo'lda kiritilgan tovar. Kalitli do'kondagisi Uzumdan qaytib kelaveradi, shuning uchun u o'chirilmaydi. */
+    dropProduct: (id: number) =>
+      db.prepare("DELETE FROM products WHERE id = ? AND shop_id IN (SELECT id FROM shops WHERE user_id = ? AND key_cipher IS NULL)").run(id, userId).changes > 0,
     setCost(productId: number, cost: Som, source: "hand" | "file"): boolean {
       if (!owns(productId)) return false;
       db.prepare("INSERT INTO costs (product_id, cost, source, created_at) VALUES (?, ?, ?, ?)").run(productId, cost, source, now());
@@ -320,6 +328,19 @@ export function userByTelegram(db: Db, telegramId: number, lang: Lang = "uz", na
   db.prepare("INSERT INTO users (telegram_id, lang, created_at) VALUES (?, ?, ?) ON CONFLICT (telegram_id) DO NOTHING").run(telegramId, lang, new Date().toISOString());
   if (name) db.prepare("UPDATE users SET name = @name WHERE telegram_id = @id AND name IS NOT @name").run({ name: name.slice(0, 64), id: telegramId });
   return db.prepare("SELECT * FROM users WHERE telegram_id = ?").get(telegramId) as User;
+}
+/** Kirmagan odam. Cheksiz ko'paymasin: to'lib qolsa, null. */
+export function createGuest(db: Db, lang: Lang = "uz", most = 5_000): number | null {
+  if ((db.prepare("SELECT count(*) n FROM users WHERE guest = 1").get() as { n: number }).n >= most) return null;
+  return Number(db.prepare("INSERT INTO users (lang, guest, created_at) VALUES (?, 1, ?)").run(lang, new Date().toISOString()).lastInsertRowid);
+}
+/** Kirish belgisi tugagan yoki bir kunda hech narsa saqlamagan mehmonlar ma'lumoti bilan o'chadi. */
+export function dropOldGuests(db: Db, now = new Date()): number {
+  const day = new Date(now.getTime() - 86_400_000).toISOString();
+  return db.prepare(
+    `DELETE FROM users WHERE guest = 1 AND created_at < @day AND (
+       NOT EXISTS (SELECT 1 FROM sessions x WHERE x.user_id = users.id AND x.expires_at > @now) OR NOT EXISTS (SELECT 1 FROM shops s WHERE s.user_id = users.id))`,
+  ).run({ day, now: now.toISOString() }).changes;
 }
 export function createLocalUser(db: Db, lang: Lang = "uz"): number {
   return Number(db.prepare("INSERT INTO users (lang, created_at) VALUES (?, ?)").run(lang, new Date().toISOString()).lastInsertRowid);

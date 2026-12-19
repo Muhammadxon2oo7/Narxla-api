@@ -5,6 +5,7 @@ import { ownerRepo, userByTelegram, type Lang, type User } from "@/db/repo";
 import { isLang, translator } from "@/i18n";
 import { allow } from "@/server/limit";
 import { errorKind, log } from "@/server/log";
+import { moveGuest, parcelOf } from "@/server/guest";
 import { createLoginLink } from "@/server/session";
 import { markSent, outgoing } from "./alerts";
 import { looksLikeKey } from "./amount";
@@ -134,6 +135,8 @@ export function createBot(token: string, db: Db, appUrl: string, options: Constr
   });
   // Kalit tekshiruvi hammasidan oldin turadi: buyruq ichida yozilsa ham ushlanadi. Ulashilgan hisob kodi bundan mustasno.
   pm.on(["message:text", "message:caption"], async (ctx, next) => {
+    // Saytdan "Telegramga saqlash" bosilganda Telegramning o'zi yuboradigan buyruq: uzun belgi bor, lekin kalit emas.
+    if (/^\/start k-[\w-]{20,60}$/.test(ctx.message.text ?? "")) return next();
     const words = (ctx.message.text ?? ctx.message.caption ?? "").split(/\s+/);
     if (!words.some((w) => looksLikeKey(w) && !readLink(w) && !/^h(-[0-9a-z]{1,8}){11}$/.test(w))) return next();
     const gone = await ctx.deleteMessage().then(() => true, () => false);
@@ -143,6 +146,12 @@ export function createBot(token: string, db: Db, appUrl: string, options: Constr
   pm.command("start", async (ctx) => {
     const first = !saved(db, ctx.chat.id);
     const u = who(ctx);
+    const keep = /^k-([\w-]{20,60})$/.exec(ctx.match)?.[1];
+    if (keep) {
+      const t = translator(u.lang);
+      const parcel = parcelOf(db, keep);
+      return void (await say(ctx, parcel ? { text: `${t("bot.keep", { n: parcel.goods })}\n${t("bot.keep.text")}`, buttons: [[{ text: t("bot.keep.yes"), data: `j:${keep}` }], [{ text: t("bot.keep.no"), data: "j:yoq" }]] } : { text: t("bot.keep.gone") }));
+    }
     const opened = ctx.match.startsWith("h-") ? shared(ctx.match, u) : null;
     if (opened) return take(ctx, { state: START, reply: opened });
     if (ctx.match === "namuna") return take(ctx, onButton(START, "e", u));
@@ -209,6 +218,12 @@ export function createBot(token: string, db: Db, appUrl: string, options: Constr
       return;
     }
     await done();
+    if (kind === "j") {
+      if (id === "yoq") return swap(ctx, { text: t("bot.keep.kept") });
+      const moved = moveGuest(db, id ?? "", u);
+      if (moved !== "ok") return swap(ctx, { text: t(moved === "full" ? "bot.keep.full" : "bot.keep.gone") });
+      return swap(ctx, { text: t("bot.keep.done"), buttons: [[{ text: t("bot.shop.open"), page: "/tg" }], [{ text: t("bot.shop.link"), data: "k" }]] });
+    }
     if (data === "z") return swap(ctx, { text: t("bot.erase.kept") });
     if (kind === "x") {
       if (!eraseConfirmed(data)) return swap(ctx, askErase(u));

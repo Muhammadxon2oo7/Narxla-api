@@ -34,10 +34,10 @@ type Prefs = Pick<User, "tax_regime" | "ads" | "returns" | "payout">;
 const listed = (p: Source) => p.marketplace === "uzum";
 
 function commissionOf(p: Source): [Bp, Origin] | null {
-  if (!listed(p)) {
-    const own = p.own_commission ?? p.shop_commission;
-    return own === null ? null : [own, "you"];
-  }
+  // Kalitli Uzum do'konida bu ikkisi doim bo'sh, shuning uchun haqiqiy ma'lumotni to'sib qo'ymaydi.
+  const own = p.own_commission ?? p.shop_commission;
+  if (own !== null) return [own, "you"];
+  if (!listed(p)) return null;
   if (p.fact_commission !== null) return [p.fact_commission, "sales"];
   if (p.uzum_commission !== null) return [p.uzum_commission, "uzum"];
   const rates = p.category_id === null ? null : category(p.category_id)?.rates;
@@ -46,10 +46,9 @@ function commissionOf(p: Source): [Bp, Origin] | null {
 }
 
 function logisticsOf(p: Source): [Som, Origin] {
-  if (!listed(p)) {
-    const own = p.own_logistics ?? p.shop_delivery;
-    return own === null ? [0, "assumed"] : [own, "you"];
-  }
+  const own = p.own_logistics ?? p.shop_delivery;
+  if (own !== null) return [own, "you"];
+  if (!listed(p)) return [0, "assumed"];
   // Uzum haqni kabinetdagi o'lchamdan oladi, shuning uchun u eski sotuvlardagi haqdan ham yangiroq.
   if (p.uzum_litres !== null) return [logisticsFee(p.uzum_litres || null), "uzum"];
   if (p.fact_logistics !== null) return [p.fact_logistics, "sales"];

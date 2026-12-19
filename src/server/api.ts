@@ -9,7 +9,7 @@ export const SECRET_HEADER = "x-narxla-ichki";
 
 type Api = { [K in keyof Back]: Back[K] extends (c: Caller, ...args: infer A) => infer R ? (...args: A) => R : never };
 /** Bular kirmagan odam uchun ham ishlaydi. Qolganiga belgisiz so'rov yuborishning foydasi yo'q. */
-const OPEN: ReadonlySet<string> = new Set<keyof Back>(["enterByLink", "enterByTelegram", "market"]);
+const OPEN: ReadonlySet<string> = new Set<keyof Back>(["enterByLink", "enterByTelegram", "market", "begin", "lookTable"]);
 
 /** IP faqat oldinda ishonchli proksi turganda ma'noga ega. */
 export async function visitorIp(): Promise<string | null> {

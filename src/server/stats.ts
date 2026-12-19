@@ -119,8 +119,8 @@ export function proofOf(src: Source, now = new Date()): Proof {
 export function statistics(src: Source, now = new Date()): Stats {
   const all = Array.from({ length: STATS_DAYS }, (_, i) => back(now, STATS_DAYS - i));
   const readBy = Map.groupBy(src.read, (r) => r.shop_id);
-  // Jadvaldan kelgan do'konda kunlik sotuv yo'q. U Uzumdagi kunma-kun hisobni to'xtatib qo'ymasin.
-  const daily = src.products.filter((p) => p.marketplace === "uzum");
+  // Kalitsiz do'konda kunlik sotuv yo'q. U kunma-kun hisobni to'xtatib qo'ymasin.
+  const daily = src.products.filter((p) => p.marketplace === "uzum" && !p.by_hand);
   const shops = [...new Set(daily.map((p) => p.shop_id))];
   const readOf = new Map(shops.map((id) => [id, new Set((readBy.get(id) ?? []).map((r) => r.day))]));
   const salesOf = Map.groupBy(src.sales, (s) => s.product_id);
