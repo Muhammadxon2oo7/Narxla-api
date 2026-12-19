@@ -1583,4 +1583,5 @@ export const ru: Record<MessageKey, string> = {
   "so.sum.of": "{n} из {m}",
   "an.aksiya.weak": "Предложений акций: {n}, убытка нет. Но в {b} для прежней прибыли нужно продать больше чем в {k} раза.",
   "an.orin.room": "Можно продавать дороже: {n}.",
+  "an.nooffer": "Нет предложения",
 };

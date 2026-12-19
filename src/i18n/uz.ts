@@ -1586,6 +1586,7 @@ export const uz = {
   "so.sum.of": "{m} tadan {n} tasi",
   "an.aksiya.weak": "{n} ta aksiya taklifida zarar yo'q, lekin {b} tasida avvalgi foyda uchun {k} barobardan ko'p sotish kerak.",
   "an.orin.room": "{n} tasini qimmatroq sotsa bo'ladi.",
+  "an.nooffer": "Taklif yo'q",
 } as const;
 
 export type MessageKey = keyof typeof uz;
