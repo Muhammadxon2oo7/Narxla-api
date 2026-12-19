@@ -47,6 +47,8 @@ export interface Month {
   main: number;
   mainShare: number;
 }
+/** Bitta kun: qolgan foyda, savdo va sotilgan son. */
+export interface SeriesDay { day: string; sum: Som; revenue: Som; sold: number }
 export interface Stats {
   month: Month | null;
   /** Kunlik sotuvi o'qiladigan do'kon bor (hozircha Uzum). */
@@ -55,6 +57,8 @@ export interface Stats {
   days: number;
   week: { sum: Som; before: Som | null; missed: number } | null;
   daily: { day: string; sum: Som; sold: number }[];
+  /** Hamma o'qilgan kunlar, 60 tagacha: asosiy grafik uchun. */
+  series: SeriesDay[];
   changes: ChangeStat[];
   best: ({ id: number; title: string; variant: string | null; price: Som; found: Extract<BestPrice, { kind: "best" }> })[];
 }
@@ -135,14 +139,15 @@ export function statistics(src: Source, now = new Date()): Stats {
   });
 
   const total = (days: string[]) => {
-    let sum = 0, missed = 0, sold = 0;
+    let sum = 0, missed = 0, sold = 0, revenue = 0;
     for (const r of rows) for (const day of days) {
       const x = r.byDay.get(day)!;
       sold += x.d.sold ?? 0;
+      revenue += (x.d.sold ?? 0) * (x.d.price ?? r.p.price);
       if (x.sum === null) missed += x.d.sold ?? 0;
       else sum += x.sum;
     }
-    return { sum, missed, sold };
+    return { sum, missed, sold, revenue };
   };
   const last7 = all.slice(-7);
   const prev7 = all.slice(-14, -7);
@@ -151,12 +156,14 @@ export function statistics(src: Source, now = new Date()): Stats {
   const week = ready(last7) ? { sum: now7.sum, missed: now7.missed, before: ready(prev7) && was7.missed === 0 && now7.missed === 0 ? was7.sum : null } : null;
 
   const byId = new Map(rows.map((r) => [r.p.id, r]));
+  const series = full.map((day): SeriesDay => { const { sum, revenue, sold } = total([day]); return { day, sum, revenue, sold }; });
   return {
     month: month(src.products, src.user),
     live: shops.length > 0,
     days: full.length,
     week,
-    daily: full.slice(-30).map((day) => ({ day, ...total([day]) })).map(({ day, sum, sold }) => ({ day, sum, sold })),
+    daily: series.slice(-30).map(({ day, sum, sold }) => ({ day, sum, sold })),
+    series,
     changes: src.changes.filter((c) => byId.has(c.product_id)).slice(0, 30).flatMap((c): ChangeStat[] => {
       const r = byId.get(c.product_id);
       return r ? [{ ...c, title: r.p.title, variant: r.p.variant, effect: r.inputs && effectOf(r.inputs, r.days, c), wasGood: r.inputs !== null && breakdown(r.inputs, c.was).profit > 0, byAdvice: c.advised !== null && c.advised === c.price }] : [];

@@ -42,10 +42,15 @@ export interface Seed {
   offers?: { source: string; seller?: string; url: string; title: string; price: number; seen_at: string }[];
 }
 
+const pick = (l: LivePrice) => ({ price: l.price, prev: l.prev, changed_at: l.changed_at, in_stock: l.in_stock ? 1 : 0, seen_at: l.seen_at });
 const dayBack = (now: Date, n: number) => tashkentDay(new Date(now.getTime() - n * 86_400_000));
 
+/** Bazada kuzatilayotgan sahifaning hozirgi narxi va kunma-kun tarixi. */
+export interface LivePrice { price: number; prev: number | null; changed_at: string | null; in_stock: boolean; seen_at: string; days: { day: string; low: number; high: number; last: number }[] }
+export type LivePrices = Record<string, LivePrice>;
+
 /** Tovarlar ro'yxatidan butun do'kon: narx tarixi, kunlik sotuv, raqobatchilar va tavsiyalar. Bazaga yozilmaydi. */
-export function shopOf(seeds: Seed[], table: { marketplace: Market; commission: number; delivery: number }, now: Date, lang: User["lang"] = "uz") {
+export function shopOf(seeds: Seed[], table: { marketplace: Market; commission: number; delivery: number }, now: Date, lang: User["lang"] = "uz", { live = {}, grow = false }: { live?: LivePrices; /** Savdo oyma-oy o'sib borayotgan do'kon. */ grow?: boolean } = {}) {
   const at = new Date(now.getTime() - 48 * 60_000).toISOString();
   const products: Product[] = seeds.map((s, i) => ({
     id: i + 1, shop_id: s.table ? 1 : 0, marketplace: s.table ? table.marketplace : "uzum", external_product: 900_000 + (s.group ?? i + 1), external_sku: 910_001 + i, code: null,
@@ -66,10 +71,10 @@ export function shopOf(seeds: Seed[], table: { marketplace: Market; commission: 
   const histories = new Map(seeds.map((s, i) => [i + 1, daily(s.path)]));
   const rivalDays = new Map(seeds.flatMap((s, i) => [
     ...(s.rivals ?? []).map((r, n) => [(i + 1) * 10 + n, daily(r.path)] as const),
-    ...(s.offers ?? []).map((o, n) => [(i + 1) * 10 + n, [{ day: tashkentDay(new Date(o.seen_at)), low: o.price, high: o.price, last: o.price }] as PriceDay[]] as const),
+    ...(s.offers ?? []).map((o, n) => [(i + 1) * 10 + n, live[o.url]?.days ?? ([{ day: tashkentDay(new Date(o.seen_at)), low: o.price, high: o.price, last: o.price }] as PriceDay[])] as const),
   ]));
   const rivals = seeds.flatMap((s, i) => [
-    ...(s.offers ?? []).map((o, n): Rival => ({ id: (i + 1) * 10 + n, product_id: i + 1, external_product: null, external_sku: null, url: o.url, title: o.title, seller: o.seller ?? shopName(o.source), price: o.price, prev: null, changed_at: null, in_stock: 1, source: "market", seen_at: o.seen_at })),
+    ...(s.offers ?? []).map((o, n): Rival => ({ id: (i + 1) * 10 + n, product_id: i + 1, external_product: null, external_sku: null, url: o.url, title: o.title, seller: o.seller ?? shopName(o.source), price: o.price, prev: null, changed_at: null, in_stock: 1, source: "market", seen_at: o.seen_at, ...(live[o.url] && pick(live[o.url]!)) })),
     ...(s.rivals ?? []).map((r, n): Rival => {
       const seen = new Date(now.getTime() - r.hours * 3_600_000).toISOString();
       const [from, price] = r.path.at(-1)!;
@@ -88,12 +93,14 @@ export function shopOf(seeds: Seed[], table: { marketplace: Market; commission: 
       const back = 59 - k;
       const at = s.path.findLastIndex(([from]) => from >= back);
       const weekday = [0.8, 0.9, 1, 1, 1.1, 1.3, 0.9][(k + i) % 7]!;
-      carry += s.pace[at]! * weekday;
+      carry += s.pace[at]! * weekday * (grow ? 0.7 + (0.6 * k) / 59 : 1);
       const sold = Math.floor(carry);
       carry -= sold;
       return { product_id: i + 1, day: dayBack(now, back), sold, price: s.path[at]![1] };
     }).filter((d) => d.sold > 0);
   });
+  // O'sayotgan do'konda 30 kunlik son kunlik sotuvning o'zidan sanaladi: ikki joyda ikki xil raqam chiqmaydi.
+  if (grow) for (const p of products) if (p.marketplace === "uzum") p.sold30 = sales.reduce((n, d) => (d.product_id === p.id && d.day >= dayBack(now, 30) ? n + d.sold : n), 0);
   const read = Array.from({ length: 59 }, (_, k) => ({ shop_id: 0, day: dayBack(now, 59 - k) }));
   const user = { ...DEMO_USER, lang };
   return { user, advices: adviceMap(user, products, rivals, changes, now), products, history: (id: number) => histories.get(id) ?? [], rivalDays: (id: number) => rivalDays.get(id) ?? [], rivals, changes, sales, read, syncedAt: at };

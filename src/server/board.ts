@@ -151,6 +151,8 @@ export interface GroupView {
   /** Turlarining eng yomon holati. */
   state: ItemState;
   items: RowView[];
+  /** Oxirgi 30 kunlik sotuv, 5 kundan jamlangan. Kunlik sotuvi o'qilmaydigan yoki juda kam sotiladigan tovarda yo'q. */
+  trend?: number[];
 }
 /** Bitta tovarning hamma turi bitta qatorda. Tartib `board` dagidek: eng muhimi tepada. */
 export function grouped(view: BoardView): GroupView[] {

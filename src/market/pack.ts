@@ -46,11 +46,19 @@ export interface TypeChange {
   name: string;
   year: Bp;
   month: Bp | null;
+  /** Kuzatilgan oylar bo'yicha narx darajasi, birinchi oy 100. Uzilish bo'lsa, undan keyingisidan boshlanadi. */
+  line: number[];
+}
+/** Oyma-oy ko'paytma: haqiqiy ko'rsatkich, orasi to'ldirilmaydi. */
+export function levels(row: MarketRow): number[] {
+  const v = row.v.slice(row.v.lastIndexOf(null) + 1);
+  let at = 100;
+  return [100, ...v.map((x) => (at *= x! / 100))].map((x) => Math.round(x * 10) / 10);
 }
 export function typeChange(pack: MarketPack, code: string, lang: Lang): TypeChange | null {
   const row = pack.index.rows[code];
   const year = change(row, 12);
-  return row && year !== null ? { code, name: named(row, lang), year, month: change(row, 1) } : null;
+  return row && year !== null ? { code, name: named(row, lang), year, month: change(row, 1), line: levels(row) } : null;
 }
 
 export interface StorePrice {

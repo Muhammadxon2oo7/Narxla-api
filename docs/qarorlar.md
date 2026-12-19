@@ -127,7 +127,7 @@ Qidiruv, saralash va tanlov manzilda turadi. Shuning uchun havola yuborish, saql
 Kerak bo'lgani matn va raqam, formula va rang emas. Bir necha o'n qator kod kifoya qildi, kutubxona qo'shilmadi. Kataklar formula sifatida yozilmaydi, begona nom ichidagi "=" ishga tushmaydi.
 
 **25. Namuna do'konda raqobatchilar haqiqiy.**
-Avval hamma narsa o'ylab topilgan edi va mahsulot o'yinchoqdek ko'rinardi. Endi olti ochiq do'kondan 2026-yil 19-dekabrda o'qilgan narxlar turadi, har birining havolasi va vaqti bor (`data/demo/`). Sotuvchining narxi, tannarxi va savdosi namuna ekani har sahifada yozilgan. Narxlar bir marta o'qilgani uchun raqobatchi tarixi ko'rsatilmaydi: o'zgarish bo'lmasa, yo'q deymiz. Yig'uvchi shu sahifalarni kuzatib boradi, tarix keyin shundan olinadi.
+Avval hamma narsa o'ylab topilgan edi va mahsulot o'yinchoqdek ko'rinardi. Endi olti ochiq do'kondan 2026-yil 19-dekabrda o'qilgan narxlar turadi, har birining havolasi va vaqti bor (`data/demo/`). Sotuvchining narxi, tannarxi va savdosi namuna ekani har sahifada yozilgan. Kuzatuvda o'zgarish bo'lmasa, yo'q deymiz. Tarix qayerdan olinishi 32-qarorda.
 Sinovlar uchun hamma holati bor o'ylab topilgan do'kon `tests/fixtures/` da qoldi, u saytga chiqmaydi.
 
 **26. Bosh sahifa pul bilan boshlanadi, ishlar uchtadan oshmaydi.**
@@ -144,6 +144,15 @@ Sotuvchi "ayfon 15 pro 256" yoki "самсунг а16" deb yozadi, do'kon sahifa
 
 **30. Yangi tovar navbat kutmaydi.**
 Yig'uvchi to'liq yurishni to'rt soatda bir qiladi, lekin har 20 soniyada yangi nom bor-yo'qligiga qaraydi va faqat uni qidiradi. So'rovlar orasidagi oraliq va kunlik chegara o'zgarmaydi.
+
+**31. Umumiy sahifa grafikdan boshlanadi, gapdan emas.**
+Avval tepada uzun gap turardi va odam uni o'qimasdan o'tib ketardi. Endi foyda, savdo va sotuv soni kunma-kun chiziladi, yonida oldingi davrga nisbatan o'sish turadi. Ustun shu kunning o'zi, yashil chiziq 7 kunlik o'rtacha: bitta yaxshi yoki yomon kun yo'nalishni buzib ko'rsatmaydi. O'sish kunlik o'rtachadan olinadi, oldingi davrning kamida beshdan to'rt qismi o'qilmagan bo'lsa umuman yozilmaydi. 30 kunda 10 tadan kam sotilgan tovarda kichik chiziq chizilmaydi, chunki u tasodifni yo'nalish qilib ko'rsatardi.
+
+**32. Namuna do'kon to'la va narxlari yangilanib turadi.**
+Namunada 40 ta tovar va 163 ta haqiqiy taklif bor. Bazada shu sahifaning yangi narxi bo'lsa, namuna o'sha narxni va uning kunlik tarixini oladi, bo'lmasa dastur bilan kelgan narx o'z vaqti bilan qoladi. Raqobatchi narxining tarixi 2026-yil 19-dekabrdan yig'ila boshlagan, undan oldingisi o'ylab topilmaydi. Sotuvchining narxi, tannarxi va savdosi namuna, ekranda shunday yozilgan.
+
+**33. Do'kon yaratish uchun ikkita maydon yetadi.**
+Nom va narx yozilsa, tovar saqlanadi va bozordagi narxi qidirila boshlaydi. Toifa nomdan o'zi topiladi, odam uni almashtira oladi. Toifa topilmasa ham saqlash to'xtamaydi: foyda hisobi keyin so'raladi. Tannarx, market, yetkazish va qo'lda yoziladigan raqobatchilar ixtiyoriy.
 
 ## Tezlik
 

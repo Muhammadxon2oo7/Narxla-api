@@ -7,7 +7,7 @@ import { likeness, SAME } from "@/core/same";
 import { openDb } from "@/db";
 import { ownerRepo, userByTelegram } from "@/db/repo";
 import { daysApart, monthsAgo, monthStarts, RATES, SPANS, rateOn, readRates, refreshRates, storedRates } from "@/market/cbu";
-import { offersOf, searchTitle, trade } from "@/server/offers";
+import { offersOf, pricesOf, searchTitle, trade } from "@/server/offers";
 import { enabled, SOURCES } from "@/sources/registry";
 import { importTable } from "@/sync/table";
 
@@ -85,6 +85,17 @@ describe("topilgan narx tovarga yetib boradi", () => {
     for (const o of [a, b]) market.prepare("INSERT INTO matches (want, offer, score) SELECT id, ?, 94 FROM wants WHERE title = ?").run(o, searchTitle(p));
     const { list } = offersOf(p, [{ url: URL }], () => market);
     expect(list.map((o) => [o.shop, o.price, o.odd, o.watched, o.same, o.seen_at])).toEqual([["Olcha", 18_756, true, false, true, at.toISOString()], ["Asaxiy", 639_000, false, true, true, at.toISOString()]]);
+  });
+  it("namuna uchun narx va kunlik tarix bazadan olinadi, yo'q sahifa o'ylab topilmaydi", () => {
+    const { market } = setup();
+    saveOffer(market, "asaxiy", URL, offer(720_000), at, { tag: null, changed: null });
+    const later = new Date(at.getTime() + 24 * 3_600_000);
+    saveOffer(market, "asaxiy", URL, offer(639_000), later, { tag: null, changed: null });
+    const got = pricesOf([URL, "https://asaxiy.uz/product/yoq"], () => market);
+    expect(Object.keys(got)).toEqual([URL]);
+    expect(got[URL]).toMatchObject({ price: 639_000, prev: 720_000, in_stock: true, seen_at: later.toISOString() });
+    expect(got[URL]!.days.map((d) => [d.day, d.last])).toEqual([["2026-12-19", 720_000], ["2026-12-20", 639_000]]);
+    expect(pricesOf([URL], () => { throw new Error("yo'q"); })).toEqual({});
   });
   it("bozor bazasi ochilmasa, tovar sahifasi yiqilmaydi", () => {
     const { repo, id } = setup();

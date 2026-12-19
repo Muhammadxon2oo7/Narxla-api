@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import prices from "../../data/demo/narxlar-2026-12-19.json";
+import more from "../../data/demo/qoshimcha-2026-12-19.json";
 import { likeness, SAME } from "@/core/same";
-import { DEMO_AT, demoAlerts, demoShop } from "@/demo";
+import { DEMO_AT, demoAlerts, demoAt, demoShop, setLive } from "@/demo";
 import { run } from "@/analysis";
 import { demoContext, demoPage } from "@/demo/pages";
 import { SNAPSHOT } from "@/market";
@@ -11,7 +12,7 @@ import { SOURCES } from "@/sources/registry";
 import { statistics } from "@/server/stats";
 
 const { shop, overview } = demoPage("uz");
-const real = Object.values(prices.goods).flat();
+const real = [...Object.values(prices.goods).flat(), ...more.flatMap((m) => m.offers)];
 
 describe("namuna do'kon", () => {
   it("raqobatchi narxi o'ylab topilmaydi: har biri havolasi va o'qilgan vaqti bilan yozib olingan", () => {
@@ -55,6 +56,26 @@ describe("namuna do'kon", () => {
     for (const row of r.rows) {
       expect(shop.products.some((p) => likeness(p.title, row.title) >= SAME), row.title).toBe(false);
       expect(prices.near.find((o) => o.url === row.url)?.price).toBe(row.cells.low);
+    }
+  });
+  it("bazada yangi narx bo'lsa, namuna shuni va uning tarixini ko'rsatadi, qolganiga tegmaydi", () => {
+    const [url, old] = [shop.rivals[0]!.url!, shop.rivals[1]!];
+    const seen_at = new Date(DEMO_AT.getTime() + 86_400_000).toISOString();
+    const days = [{ day: "2026-12-19", low: 500, high: 500, last: 500 }, { day: "2026-12-20", low: 450, high: 450, last: 450 }];
+    try {
+      setLive({ [url]: { price: 450, prev: 500, changed_at: seen_at, in_stock: true, seen_at, days } });
+      const live = demoShop();
+      const r = live.rivals.find((x) => x.url === url)!;
+      expect([r.price, r.prev, live.rivalDays(r.id)]).toEqual([450, 500, days]);
+      expect(live.rivals.find((x) => x.url === old.url)).toMatchObject({ price: old.price, seen_at: old.seen_at });
+      expect(demoAt().toISOString()).toBe(seen_at);
+    } finally { setLive({}); }
+    expect(demoAt()).toEqual(DEMO_AT);
+  });
+  it("30 kunlik son kunlik sotuvdan sanaladi, uchta joyda bitta raqam", () => {
+    for (const p of shop.products.filter((x) => x.marketplace === "uzum")) {
+      const last = demoPage("uz").series.slice(-30).map((d) => d.day);
+      expect(p.sold30, p.title).toBe(shop.sales.filter((s) => s.product_id === p.id && last.includes(s.day)).reduce((n, s) => n + s.sold, 0));
     }
   });
   it("rus tilida ham to'liq", () => expect(demoShop("ru").products.every((p) => !/[a-z]['\u02BB]/.test(p.title))).toBe(true));

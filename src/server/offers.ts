@@ -7,6 +7,7 @@ import { ALIKE, brandOf, likeness, SAME } from "@/core/same";
 import type { Som } from "@/core/money";
 import type { Db } from "@/db";
 import type { Product, Rival } from "@/db/repo";
+import type { LivePrices } from "@/demo/build";
 import { DEMO_URLS } from "@/demo/urls";
 import { aliasOf } from "@/names";
 import { enabled, shopName } from "@/sources/registry";
@@ -89,6 +90,20 @@ export function offerAtId(id: number, db: MarketDb = marketDb()) {
   const r = db.prepare("SELECT url FROM offers WHERE id = ? AND gone_at IS NULL").get(id) as { url: string } | undefined;
   const o = r && offerAt(db, r.url);
   return o && enabled(o.source) ? { ...o, shop: placeOf(o) } : null;
+}
+/** Berilgan sahifalarning hozirgi narxi va kunma-kun tarixi. Faqat bazada bori qaytadi. */
+export function pricesOf(urls: string[], market: () => MarketDb = marketDb): LivePrices {
+  try {
+    const db = market();
+    const days = db.prepare("SELECT day, low, high, last FROM offer_days WHERE offer = ? ORDER BY day");
+    return Object.fromEntries(urls.flatMap((url) => {
+      const o = offerAt(db, url);
+      return o && enabled(o.source) ? [[url, { price: o.price, prev: o.prev, changed_at: o.changed_at, in_stock: o.inStock, seen_at: o.seen_at, days: days.all(o.id) as LivePrices[string]["days"] }]] : [];
+    }));
+  } catch (e) {
+    log("job_failed", { job: "offers", kind: errorKind(e) });
+    return {};
+  }
 }
 export function shopsHealth(market: () => MarketDb = marketDb): Health[] {
   try {

@@ -1,3 +1,4 @@
+import { freshDemo } from "./demo-live";
 import { briefs, run, type Brief, type ModuleId, type Result } from "@/analysis";
 import type { SavedView } from "@/db/repo";
 import { demoContext } from "@/demo/pages";
@@ -8,6 +9,7 @@ import { currentMarket } from "./market";
 
 /** Do'koni bor odamga o'ziniki, qolganlarga namuna do'konning o'sha tahlili. */
 async function sample(lang: Lang, params: Record<string, string> = {}) {
+  await freshDemo();
   const [market, live] = await Promise.all([currentMarket(), api.sources().catch(() => null)]);
   return demoContext(lang, market, live?.rates ?? RATES, params);
 }

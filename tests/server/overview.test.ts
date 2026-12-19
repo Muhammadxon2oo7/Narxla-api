@@ -47,6 +47,32 @@ describe("umumiy ko'rinish", () => {
   });
 });
 
+describe("asosiy grafik", () => {
+  it("har kunning savdosi shu kungi sotuv bilan teng, kunlar tartibda va takrorsiz", () => {
+    const { series } = page;
+    expect(series.map((d) => d.day)).toEqual([...new Set(series.map((d) => d.day))].sort());
+    for (const d of series) {
+      const own = shop.sales.filter((s) => s.day === d.day && shop.products.some((p) => p.id === s.product_id && p.marketplace === "uzum"));
+      expect(d.sold, d.day).toBe(own.reduce((n, s) => n + s.sold, 0));
+    }
+  });
+  it("eng foydali tovarlar kamayish tartibida, ulushi 100 foizdan oshmaydi", () => {
+    const { tops } = page;
+    expect(tops.length).toBeGreaterThan(0);
+    expect(tops.map((x) => x.kept)).toEqual(tops.map((x) => x.kept).sort((a, b) => b - a));
+    expect(tops.reduce((s, x) => s + x.share, 0)).toBeLessThanOrEqual(100 + tops.length);
+  });
+  it("kam sotiladigan tovarda yo'nalish chizilmaydi, borida yig'indi 30 kunlik sotuvga teng", () => {
+    const last = new Set(page.series.slice(-30).map((d) => d.day));
+    for (const g of page.groups) {
+      const ids = new Set(g.items.map((i) => i.id));
+      const n = shop.sales.filter((s) => ids.has(s.product_id) && last.has(s.day)).reduce((a, s) => a + s.sold, 0);
+      if (g.trend) expect(g.trend.reduce((a, b) => a + b, 0), g.title).toBe(n);
+      else expect(n, g.title).toBeLessThan(10);
+    }
+  });
+});
+
 describe("raqobatchi do'konlar", () => {
   it("kunlik chizmaning oxirgi kuni paneldagi songa teng, 30 kundan oshmaydi", () => {
     const v = foes();

@@ -25,7 +25,9 @@ import { FOE_DAYS, foesOf } from "./foes";
 import { allow } from "./limit";
 import { rivalRows, shopView } from "./overview";
 import { marketTypes } from "./market-view";
-import { nearOffers, offerAtId, offersOf, searchTitle, shopsHealth, type OffersView } from "./offers";
+import type { LivePrices } from "@/demo/build";
+import { DEMO_URLS } from "@/demo/urls";
+import { nearOffers, offerAtId, offersOf, pricesOf, searchTitle, shopsHealth, type OffersView } from "./offers";
 import { aliasOf } from "@/names";
 import { productProps } from "./product-props";
 import { closeSession, createKeepLink, openSession, peekLoginLink, sessionUser, useLoginLink as spendLoginLink } from "./session";
@@ -228,6 +230,10 @@ export const back = {
   async sources(_: Caller): Promise<{ shops: Health[]; rates: Rates }> {
     return { shops: shopsHealth(), rates: storedRates(db()) };
   },
+  /** Namuna do'kondagi sahifalarning kuzatuvdagi narxi va tarixi. */
+  async demoPrices(_: Caller): Promise<LivePrices> {
+    return pricesOf(DEMO_URLS);
+  },
   me: mine((o) => ({ user: { ...o.user, telegram_id: null } as User, unseen: o.repo.unseen(), shops: o.repo.shops().map(info) })),
   shopPage: mine((o) => {
     const now = new Date();
@@ -340,7 +346,9 @@ export const back = {
     if (!parsed.success) return fail("error.save");
     const { market, title, price, cost, category_id, commission, delivery, rivals } = parsed.data;
     const rates = category_id === null ? null : category(category_id);
-    if (market === "uzum" ? !rates && commission === null : commission === null) return fail("hand.need");
+    // Uzumda toifa topilmasa ham tovar yoziladi: bozordagi narxi baribir qidiriladi, toifa keyin so'raladi.
+    if (category_id !== null && !rates) return fail("error.save");
+    if (market !== "uzum" && commission === null) return fail("hand.need");
     const shops = o.repo.shops();
     const shop = shops.find((s) => s.marketplace === market && s.key_cipher === null);
     if (!shop && shops.length >= MAX_SHOPS) return fail("table.full");

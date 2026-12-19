@@ -7,21 +7,21 @@ import type { Rates } from "@/market/cbu";
 import { currentMarket } from "@/server/market";
 import { marketTypes } from "@/server/market-view";
 import { rivalRows, shopView } from "@/server/overview";
-import { DEMO_AT, DEMO_NEAR, demoShop } from "./index";
+import { demoAt, DEMO_NEAR, demoShop } from "./index";
 
 /** Namuna sahifalari haqiqiy do'kon sahifalari bilan bir xil shakldagi ma'lumot oladi. */
 export function demoPage(lang: User["lang"]) {
   const shop = demoShop(lang);
-  return { shop, ...shopView(shop, DEMO_AT) };
+  return { shop, ...shopView(shop, demoAt()) };
 }
 export async function demoMarket(lang: User["lang"]) {
   const shop = demoShop(lang);
-  return { rows: rivalRows(shop.products, shop.rivals, DEMO_AT), market: marketTypes((await currentMarket()) ?? SNAPSHOT, shop.products, lang) };
+  return { rows: rivalRows(shop.products, shop.rivals, demoAt()), market: marketTypes((await currentMarket()) ?? SNAPSHOT, shop.products, lang) };
 }
 
 /** Namuna do'kon ham haqiqiysi bilan bir xil tahlildan o'tadi. */
 export function demoContext(lang: User["lang"], market: MarketPack, rates: Rates, params: Record<string, string> = {}): Context {
   const { user, products, history, changes, sales, read, rivals } = demoShop(lang);
   const near = (brands: string[]) => DEMO_NEAR.filter((o) => brands.includes(brandOf(o.title) ?? ""));
-  return context({ user, products, history, changes, sales, read, rivals, offers: () => [], near, market, rates, now: DEMO_AT, params, t: translator(lang) });
+  return context({ user, products, history, changes, sales, read, rivals, offers: () => [], near, market, rates, now: demoAt(), params, t: translator(lang) });
 }

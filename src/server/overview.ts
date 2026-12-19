@@ -87,8 +87,25 @@ export function overview(view: BoardView, groups: GroupView[], products: Product
 export function shopView(src: Source & { advices: Map<number, Watched>; rivals: Rival[] }, now = new Date()) {
   const view = board(src.user, src.products, src.history, src.advices, now);
   const groups = grouped(view);
-  const { week, daily } = statistics(src, now);
-  return { left30: view.left30, groups, counts: groupCounts(groups), tasks: todo(view, src.advices), overview: overview(view, groups, src.products, src.rivals, now), week, daily };
+  const { week, daily, series, month, changes } = statistics(src, now);
+  // Kichik chizmalar: sotuv 5 kundan jamlanadi. Kam sotiladigan tovarda chiziq yo'nalish emas, tasodifni ko'rsatardi: u chizilmaydi.
+  const last = series.slice(-30).map((d) => d.day);
+  const place = new Map(last.map((d, i) => [d, Math.floor((i * 6) / last.length)]));
+  const groupOf = new Map(view.items.map((i) => [i.id, i.group]));
+  const trends = new Map<string, number[]>();
+  for (const s of last.length >= 20 ? src.sales : []) {
+    const [g, at] = [groupOf.get(s.product_id), place.get(s.day)];
+    if (g === undefined || at === undefined) continue;
+    const list = trends.get(g) ?? trends.set(g, Array<number>(6).fill(0)).get(g)!;
+    list[at]! += s.sold;
+  }
+  for (const [k, l] of trends) if (l.reduce((a, b) => a + b, 0) < 10) trends.delete(k);
+  for (const g of groups) { const trend = trends.get(g.key); if (trend) g.trend = trend; }
+  const gain = (month?.items ?? []).filter((i) => i.kept > 0);
+  const all = gain.reduce((s, i) => s + i.kept, 0);
+  const tops = gain.slice(0, 5).map((i) => ({ id: i.id, title: i.title, kept: i.kept, sold: i.sold, share: Math.round((i.kept * 100) / all), trend: trends.get(groupOf.get(i.id)!) ?? [] }));
+  const marks = changes.map((c) => ({ day: c.day, title: c.title, was: c.was, price: c.price }));
+  return { series, marks, tops, left30: view.left30, groups, counts: groupCounts(groups), tasks: todo(view, src.advices), overview: overview(view, groups, src.products, src.rivals, now), week, daily };
 }
 export type ShopView = ReturnType<typeof shopView>;
 
