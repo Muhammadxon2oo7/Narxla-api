@@ -119,7 +119,7 @@ export function createBot(token: string, db: Db, appUrl: string, options: Constr
       input_message_content: {
         message_text: f.text,
         parse_mode: "HTML",
-        link_preview_options: f.code && appUrl.startsWith("https:") ? { url: `${appUrl}/?h=${f.code}&l=${u.lang}`, prefer_large_media: true, show_above_text: true } : { is_disabled: true },
+        link_preview_options: f.code && appUrl.startsWith("https:") ? { url: `${appUrl}/kalkulyator?h=${f.code}&l=${u.lang}`, prefer_large_media: true, show_above_text: true } : { is_disabled: true },
       },
       reply_markup: { inline_keyboard: [[{ text: t(f.code ? "inline.open" : "bot.own"), url: `https://t.me/${ctx.me.username}?start=${f.code ?? "hisob"}` }]] },
     }));

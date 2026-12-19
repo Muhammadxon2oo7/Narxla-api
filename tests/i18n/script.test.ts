@@ -20,6 +20,7 @@ describe("lotindan kirillga", () => {
     ["Sotsangiz, koʻrsatsa, qaytsa, sotsam", "Сотсангиз, кўрсатса, қайтса, сотсам"],
     ["Aksiyada, aksiyangiz", "Акцияда, акциянгиз"],
     ["Uzumning Telegramda Narxladan", "Uzumнинг Telegramда Narxlaдан"],
+    ["Narxlarni Narxla hisoblaydi. Narxlar", "Нархларни Narxla ҳисоблайди. Нархлар"],
     ["Kompyuterda", "Компьютерда"],
     ["SHOSHILINCH", "ШОШИЛИНЧ"],
     ["bugun https://seller.uzum.uz ga", "бугун https://seller.uzum.uz га"],

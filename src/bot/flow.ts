@@ -186,7 +186,7 @@ export function shared(code: string, u: Prefs): Reply | null {
   const t = translator(u.lang);
   return {
     text: lines(esc(t("bot.for", { name: q.picked.name, cost: t.som(s.form.cost) })), parts(t, q.inputs, s.price), "", `<i>${esc(t("card.note"))}</i>`),
-    buttons: [[{ text: t("bot.open"), page: `/?h=${code}` }], [{ text: t("bot.own"), data: "n" }]],
+    buttons: [[{ text: t("bot.open"), page: `/kalkulyator?h=${code}` }], [{ text: t("bot.own"), data: "n" }]],
   };
 }
 
