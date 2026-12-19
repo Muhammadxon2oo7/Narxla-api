@@ -10,10 +10,10 @@ import type { OfferView } from "./offers";
 import { inMarket } from "./rival-shop";
 
 /** Shu bo'limdagi o'xshash tovar: aynan shu tovar emas, lekin xaridor ikkalasini yonma-yon ko'radi. */
-export type KinOffer = Omit<OfferView, keyof Signs> & Signs;
+export type KinOffer = Omit<OfferView, keyof Signs> & Signs & { image: string | null };
 export interface KinView {
   /** O'z sahifasida yozilgani. Sahifasi ochiq ro'yxatda topilmasa null. */
-  own: (Signs & { url: string; seen_at: string; category: string | null }) | null;
+  own: (Signs & { image: string | null; url: string; seen_at: string; category: string | null }) | null;
   /** Hali qidirilmagan bo'lsa false: "topilmadi" deyilmaydi. */
   looked: boolean;
   list: KinOffer[];
@@ -49,10 +49,10 @@ export function kinReader(products: Pick<Product, "marketplace" | "external_prod
         const kinds = offers.filter(fresh);
         const o = kinds[0];
         if (!o || !o.inStock || (o.seller && sellers!.has(o.seller.toLowerCase()))) return [];
-        return [{ ...signs(kinds), id: o.id, shop: o.seller ? inMarket(o.seller) : "Uzum Market", source: "uzum", key: (o.seller ?? "").toLowerCase(), title: commonTitle(kinds.map((x) => x.title)), url: o.url.split("?")[0]!, inStock: true, seen_at: o.seen_at, score: near, same: false, odd: isFarPrice(own.price, o.price), watched: false }];
+        return [{ ...signs(kinds), id: o.id, shop: o.seller ? inMarket(o.seller) : "Uzum Market", source: "uzum", key: (o.seller ?? "").toLowerCase(), title: commonTitle(kinds.map((x) => x.title)), image: kinds.find((x) => x.image)?.image ?? null, url: o.url.split("?")[0]!, inStock: true, seen_at: o.seen_at, score: near, same: false, odd: isFarPrice(own.price, o.price), watched: false }];
       });
       const close = comparable(own, kin).sort((a, b) => (b.orders ?? -1) - (a.orders ?? -1) || b.score - a.score);
-      const view: KinView = { own: page.length > 0 ? { ...own, url: page[0]!.url.split("?")[0]!, seen_at: page[0]!.seen_at, category: page[0]!.category } : null, looked: looked !== null, list: close, found: findings(own, close) };
+      const view: KinView = { own: page.length > 0 ? { ...own, image: page.find((x) => x.image)?.image ?? null, url: page[0]!.url.split("?")[0]!, seen_at: page[0]!.seen_at, category: page[0]!.category } : null, looked: looked !== null, list: close, found: findings(own, close) };
       seen.set(id, view);
       return view;
     } catch (e) {

@@ -1,7 +1,7 @@
 import { MAX_SOM, type Som } from "@/core/money";
 import { Halt } from "./http";
 
-/** Do'kon sahifasidan olinadigan hamma narsa: faqat fakt. Rasm, tavsif, sharh va odamlarning ismi olinmaydi. */
+/** Do'kon sahifasidan olinadigan hamma narsa: faqat fakt. Rasm fayli, tavsif, sharh va odamlarning ismi olinmaydi. */
 export interface Offer {
   title: string;
   brand: string | null;
@@ -23,8 +23,10 @@ export interface Offer {
   week?: number | null;
   /** Reyting, o'ndan bir aniqlikda: 4,7 bo'lsa 47. */
   rating?: number | null;
-  /** Sahifada nechta rasm borligi. Rasmning o'zi olinmaydi. */
+  /** Sahifada nechta rasm borligi. */
   photos?: number | null;
+  /** Birinchi rasmining marketdagi manzili. Faylning o'zi ko'chirilmaydi: rasm marketning o'zidan ko'rinadi. */
+  image?: string | null;
 }
 
 const ENTITY: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", laquo: "«", raquo: "»", rsquo: "'", lsquo: "'" };
@@ -114,6 +116,13 @@ export function readDemand(html: string): Pick<Offer, "orders" | "week"> {
   return { orders: count(label("text__product-orders"), /^([\d\s]+)\+?\s*заказ/i), week: count(label("text__product-banner"), /^([\d\s]+)\+?\s*человека?\s+купил/i) };
 }
 
+/** Faqat marketning o'z rasm serveridagi manzil olinadi. Begona manzil saqlanmaydi. */
+export function imageOf(v: unknown): string | null {
+  const first = list(v).map((x) => (isObject(x) ? text(x.url) : text(x))).find((x) => x !== null);
+  const id = /^https:\/\/images\.uzum\.uz\/([a-z0-9]{8,40})\//.exec(first ?? "")?.[1];
+  return id ? `https://images.uzum.uz/${id}/t_product_540_low.jpg` : null;
+}
+
 /**
  * Bitta sahifada tovarning hamma turi: har biri o'z narxi va manzili bilan. Narx sotuvchi qo'ygan oddiy narx:
  * market o'z kartasi yoki aksiyasi uchun beradigan qo'shimcha chegirma bunga kirmaydi.
@@ -142,7 +151,7 @@ export function readVariants(html: string): { url: string; offer: Offer }[] {
         title, brand: named(k.brand ?? group?.brand), code: text(k.sku), category: path.length >= 3 ? path.slice(2, -1).join(" > ") || null : null, price, old: null,
         inStock: !/OutOfStock|SoldOut|Discontinued/i.test(text(offer.availability) ?? ""), method: seen.has(price) ? "jsonld+text" as const : "jsonld" as const,
         seller: named(offer.seller), reviews: Number.isSafeInteger(reviews) && reviews >= 0 ? reviews : null,
-        ...demand, rating: stars >= 10 && stars <= 50 ? stars : null, photos: photos || null,
+        ...demand, rating: stars >= 10 && stars <= 50 ? stars : null, photos: photos || null, image: imageOf(k.image) ?? imageOf(group?.image),
       },
     }];
   });

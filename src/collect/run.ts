@@ -19,7 +19,7 @@ const SHAPE_LIMIT = 5;
 /** Bitta sahifa ochilmasa, o'tkazib yuboriladi. Ketma-ket shunchasi ochilmasa, sayt ishlamayapti. */
 const DOWN_LIMIT = 3;
 /** O'xshash tovarlar: shunchasi topilguncha har kuni bir nechta yangi sahifa ochiladi. */
-const KIN = { enough: 12, perDay: 6, most: 40 };
+const KIN = { enough: 12, first: 8, perDay: 6, most: 40 };
 
 export interface Run { db: MarketDb; shop: Shop; agent: string; now?: () => Date; transport?: Transport; wait?: (ms: number) => Promise<void>; log?: (line: Record<string, string | number>) => void }
 const day = (at: Date) => new Date(at.getTime() + 5 * HOUR).toISOString().slice(0, 10);
@@ -175,9 +175,9 @@ export class Collector {
         // Qoida o'zgarsa yoki nom tahrirlansa, ilgari ochilganlari ham qayta baholanadi: sahifa qayta so'ralmaydi.
         for (const product of known.keys()) { const got = offersAt(db, product)[0]; if (!got) continue; const near = got.seller !== own.seller ? kinship(own, got) : 0; put.run(o.product, product, near); known.set(product, near); }
         let good = [...known.values()].filter((n) => n > 0).length;
-        // Topilganlari uch kunda bir yangilanadi: buyurtma va narx kunma-kun keskin o'zgarmaydi.
-        for (const [product, near] of known) { const old = near > 0 ? offersAt(db, product)[0] : undefined; if (old && Date.parse(old.seen_at) < stale) await this.page(pageOf(shop, old.url)); }
-        let left = Math.min(KIN.perDay, KIN.most - known.size);
+        // Topilganlari uch kunda bir yangilanadi: buyurtma va narx kunma-kun keskin o'zgarmaydi. Rasmi hali yozilmagani navbat kutmaydi.
+        for (const [product, near] of known) { const old = near > 0 ? offersAt(db, product)[0] : undefined; if (old && Date.parse(old.seen_at) < (old.image === null ? today : stale)) await this.page(pageOf(shop, old.url)); }
+        let left = Math.min(o.looked_at === null ? KIN.first : KIN.perDay, KIN.most - known.size);
         const list = good < KIN.enough && left > 0 ? (find.all(query, shop.id) as { url: string; words: string }[]).map((x) => ({ url: x.url, hope: promise(own.title, x.words) })).filter((x) => x.hope > 0).sort((a, b) => b.hope - a.hope) : [];
         for (const { url } of list) {
           if (left <= 0 || good >= KIN.enough) break;

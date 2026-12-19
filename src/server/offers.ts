@@ -8,7 +8,7 @@ import type { Som } from "@/core/money";
 import type { Db } from "@/db";
 import type { Product, Rival } from "@/db/repo";
 import type { LivePrices } from "@/demo/build";
-import { DEMO_URLS } from "@/demo/urls";
+import { DEMO_PAGES, DEMO_URLS } from "@/demo/urls";
 import { aliasOf } from "@/names";
 import { enabled, shopName } from "@/sources/registry";
 import { errorKind, log } from "./log";
@@ -143,8 +143,8 @@ export function trade(db: Db, market: MarketDb = marketDb(), now = new Date()): 
   // Uzum havolasi ikki tilda bir xil sahifa, ro'yxatda esa ruschasi turadi.
   const pages = [...rivals.map((r) => (r.product === null ? r.url : r.url.replace("uzum.uz/uz/", "uzum.uz/ru/"))), ...DEMO_URLS];
   follow(market, pages.flatMap((u) => { const s = SHOPS.find((x) => x.goods.test(u)); return s ? [pageOf(s, u)] : []; }), now);
-  // Uzum do'koni ulangan sotuvchining tovarlari: o'z sahifasi va o'xshashlari o'qiladi. Har do'kondan navbat bilan, ko'p sotiladigani oldin.
-  own(market, (db.prepare("SELECT p.external_product id, row_number() OVER (PARTITION BY p.shop_id ORDER BY sum(coalesce(p.sold30, 0)) DESC, p.external_product DESC) n FROM products p JOIN shops s ON s.id = p.shop_id WHERE p.marketplace = 'uzum' AND s.key_cipher IS NOT NULL AND p.active = 1 GROUP BY p.shop_id, p.external_product ORDER BY n, p.shop_id LIMIT 600").all() as { id: number }[]).map((x) => x.id), now);
+  // Uzum do'koni ulangan sotuvchining tovarlari: o'z sahifasi va o'xshashlari o'qiladi. Har do'kondan navbat bilan, ko'p sotiladigani oldin. Namuna do'kon oxirida.
+  own(market, [...(db.prepare("SELECT p.external_product id, row_number() OVER (PARTITION BY p.shop_id ORDER BY sum(coalesce(p.sold30, 0)) DESC, p.external_product DESC) n FROM products p JOIN shops s ON s.id = p.shop_id WHERE p.marketplace = 'uzum' AND s.key_cipher IS NOT NULL AND p.active = 1 GROUP BY p.shop_id, p.external_product ORDER BY n, p.shop_id LIMIT 600").all() as { id: number }[]).map((x) => x.id), ...Object.values(DEMO_PAGES).filter((x) => x !== null)], now);
   let moved = 0;
   for (const r of rivals) {
     const o = r.product === null ? offerAt(market, r.url) : offerOf(market, "uzum", r.product, r.sku);

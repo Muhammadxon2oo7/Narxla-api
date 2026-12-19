@@ -9,7 +9,7 @@ Quyidagilar yurist tasdiqlashi kerak bo'lgan ochiq savollar, xulosa emas.
 | Uzum sotuvchi shartnomasining 2.11-bandi rasmiy API bilan ishlaydigan dasturga tegishlimi | Band begona dasturni kelishuvsiz ishlatishni cheklaydi | Ulash sahifasida ogohlantiramiz va rozilik so'raymiz. Uzumdan yozma javob kelgunicha mijoz do'konini ulash tavsiya etilmaydi |
 | Vazirlar Mahkamasining 662-son qarori, 187-22-band har bir chegirmaga qanday qo'llanadi | Chizilgan narx shu qoidaga mos bo'lishi kerak | "Xavfli" yoki "mos" deymiz, aybdor demaymiz. Har tekshiruvda yurist kerakligi yozilgan |
 | Foydalanuvchi ma'lumotini saqlash tartibi | Shaxsiy ma'lumotlar to'g'risidagi qonun | Faqat Telegram raqami saqlanadi, ism va telefon emas. Server joyi va rozilik matni ochiq |
-| Do'kon sahifasidagi narxni avtomatik o'qish va ko'rsatish | Ba'zi do'konlar shartida sayt mazmunini ko'chirish cheklangan | Faqat narx, nom va havola olinadi, rasm va tavsif olinmaydi. Har manbaning holati va sababi "Manbalar" sahifasida |
+| Do'kon sahifasidagi narxni avtomatik o'qish va ko'rsatish | Ba'zi do'konlar shartida sayt mazmunini ko'chirish cheklangan | Faqat narx, nom, sonlar va havola olinadi. Rasm fayli va tavsif ko'chirilmaydi: rasm marketning o'z serveridan ko'rinadi. Har manbaning holati va sababi "Manbalar" sahifasida |
 
 ## Bilmagan narsalarimiz
 

@@ -39,7 +39,7 @@ O'z do'koningizdagi tovar raqobatchi bo'lib chiqmaydi. Ikki sotuvchi ikki raqoba
 
 Uzum do'koni kalit bilan ulangan bo'lsa, tovar raqami bo'yicha uning ochiq sahifasi ham topiladi. Navbatda faqat raqam turadi, egasi kimligi yozilmaydi.
 
-- O'z sahifasi kuniga bir marta o'qiladi: buyurtma soni, shu haftadagi xaridor, reyting, sharh, rasm va turlar.
+- O'z sahifasi kuniga bir marta o'qiladi: buyurtma soni, shu haftadagi xaridor, reyting, sharh, rasmlar soni va turlar. Birinchi rasmning manzili ham yoziladi, faylning o'zi ko'chirilmaydi: ekranda rasm Uzumning o'z serveridan ochiladi.
 - O'xshashlari sayt xaritasidan qidiriladi. Bo'limi bir xil bo'lishi va nomida tur so'zi mos kelishi kerak. Kim uchun ekani (ayol, erkak, bola) yoki nima uchun ekani (poyabzal, noutbuk) boshqa bo'lsa, olinmaydi. Qoidalar `src/collect/peers.ts` da.
 - Bitta tovarga kuniga ko'pi bilan 6 ta yangi sahifa ochiladi, 12 ta o'xshash yetadi. Topilganlari uch kunda bir yangilanadi.
 - Uzum birinchi buyurtmagacha sonni ham, sharhni ham yozmaydi. Sahifa to'liq o'qilgan va ikkalasi ham bo'lmasa, buyurtma nol deb olinadi.
