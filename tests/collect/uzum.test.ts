@@ -4,14 +4,15 @@ import { show } from "@/analysis/arrange";
 import { around } from "@/analysis/shared";
 import { Halt, Reader, type Transport } from "@/collect/http";
 import { readDemand, readVariants } from "@/collect/page";
-import { Collector, follow, want } from "@/collect/run";
+import { Collector, follow, own, want } from "@/collect/run";
 import { SHOPS } from "@/collect/shops";
-import { haulOf, health, offersFor, offersOn, openMarket, queueOf, takeHaul, type MarketDb } from "@/collect/store";
+import { haulOf, health, offersFor, offersOn, openMarket, peersFor, queueOf, takeHaul, type MarketDb } from "@/collect/store";
 import { openDb } from "@/db";
 import { ownerRepo, userByTelegram } from "@/db/repo";
 import { translator } from "@/i18n";
 import { SNAPSHOT } from "@/market";
 import { RATES } from "@/market/cbu";
+import { kinBoard, kinReader } from "@/server/kin";
 import { demandOf, offersOf, searchTitle, trade } from "@/server/offers";
 import { importTable } from "@/sync/table";
 import { testContext } from "../fixtures/shop";
@@ -166,5 +167,65 @@ describe("Uzumning ochiq sahifalari", () => {
     await go([A16], "2026-12-19T05:00:00Z").run();
     expect(trade(main, db, new Date("2026-12-19T06:00:00Z"))).toBe(1);
     expect(repo("2026-12-19T06:00:00Z").rival(rival)).toMatchObject({ price: 2_990_000, prev: 3_100_000, seller: "TechnoShop", source: "market" });
+  });
+
+  describe("o'xshash tovarlar", () => {
+    const kinds = (id: number, slug: string, seller: string, title: string, price: number, orders: string, reviews = 10) => withDemand(page(id, slug, seller, [[id * 10, title, price]], reviews), orders, "4.8");
+    const mine = withDemand(page(201, "zhenskij-sharf-palantin-myagkij", "Meniki", [[2010, "Женский шарф палантин мягкий Синий", 94_000], [2011, "Женский шарф палантин мягкий Белый", 94_000, false]]), "50+ заказов", "4.7");
+    const others = [
+      kinds(202, "sharf-palantin-kashemir", "Birinchi", "Шарф палантин кашемир", 80_000, "300+ заказов", 60),
+      kinds(203, "sharf-palantin-zhenskij", "Ikkinchi", "Шарф палантин женский", 84_000, "200+ заказов", 40),
+      kinds(204, "palantin-sharf-platok", "Uchinchi", "Палантин шарф платок", 120_000, "9 заказов"),
+      kinds(205, "sharf-palantin-teplyj", "To'rtinchi", "Шарф палантин тёплый", 110_000, "5 заказов"),
+      kinds(206, "sharf-palantin-v-kletku", "Meniki", "Шарф палантин в клетку", 70_000, "900+ заказов"),
+      kinds(207, "sharf-palantin-muzhskoj", "Beshinchi", "Шарф палантин мужской", 70_000, "700+ заказов"),
+    ];
+    const at = "2026-12-19T05:00:00Z";
+    const read = async () => {
+      own(db, [201], new Date("2026-12-19T04:00:00Z"));
+      const s = go([mine, ...others, CASE], at);
+      expect(await s.run()).toBe("done");
+      return s;
+    };
+    const base = () => testContext("uz", SNAPSHOT, RATES, {}, new Date("2026-12-19T06:00:00Z"));
+    const good = (price = 94_000) => ({ ...base().products[0]!, title: "Ayollar sharfi", variant: "Ko'k", price, external_product: 201, cost: null, uzum_cost: null, sold30: 12, sold_all: null });
+
+    it("o'z sahifasi va o'xshashlari o'qiladi: o'z do'koni, erkaklarniki va g'ilof kirmaydi", async () => {
+      const s = await read();
+      const { looked, list } = peersFor(db, 201);
+      expect(looked).not.toBeNull();
+      expect(list.map((x) => x.product).sort()).toEqual([202, 203, 204, 205]);
+      expect(s.calls.some((c) => c.url.startsWith(CASE.url) || c.url.includes("muzhskoj"))).toBe(false);
+      // Shu kuni yana yurilsa, hech bir sahifa qayta ochilmaydi.
+      const again = go([mine, ...others], "2026-12-19T09:00:00Z");
+      await again.run();
+      expect(again.calls.filter((c) => c.url.includes("/ru/product/") && !c.url.includes("id.uzum"))).toEqual([]);
+    });
+    it("boshqa kompyuterdan serverga raqam bilan o'tadi, sahifadagi tahlilning hammasi shundan chiqadi", async () => {
+      const server = openMarket(":memory:");
+      own(server, [201], new Date("2026-12-19T04:00:00Z"));
+      expect(queueOf(server).owns).toEqual([201]);
+      await read();
+      takeHaul(server, JSON.parse(JSON.stringify(haulOf(db, ["uzum"], "2026-12-19T00:00:00Z"))));
+      const p = good(), kin = kinReader([p], new Date("2026-12-19T06:00:00Z"), () => server);
+      const v = kin(p)!;
+      expect(v.own).toMatchObject({ orders: 50, kinds: 2, out: 1 });
+      expect(v.found).toMatchObject({ known: 4, leaders: 2, place: 3, topOrders: 250, first: "stock" });
+      expect(v.list.map((o) => [o.shop, o.orders])).toEqual([["Birinchi, Uzum", 300], ["Ikkinchi, Uzum", 200], ["Uchinchi, Uzum", 9], ["To'rtinchi, Uzum", 5]]);
+
+      const { view: _, ...rest } = base();
+      const c = context({ ...rest, products: [p], rivals: [], offers: () => [], kin });
+      expect(run("omil", c).rows[0]).toMatchObject({ tone: "attention", cells: { ownOrders: 50, kinOrders: 250, price: 94_000, kinPrice: 82_000 } });
+      expect(run("orin", c).rows[0]).toMatchObject({ note: "oʻxshashlari boʻyicha", cells: { low: 80_000, mid: 97_000, high: 120_000, shops: 4, cheaper: 2 } });
+      expect(run("talab", c).rows[0]).toMatchObject({ note: "oʻxshash tovar boʻyicha", cells: { leader: "Birinchi, Uzum", orders: 300, ownOrders: 50, soldAll: null } });
+      // Tannarx yozilmagan bo'lsa ham ko'pi bilan qanchaga olish mumkinligi chiqadi.
+      expect(Number(run("xarid", c).rows[0]!.cells.maxcost)).toBeGreaterThan(0);
+
+      const b = kinBoard([{ ...p, active: 1 }], kin);
+      expect(b.goods[0]).toMatchObject({ shop: "Birinchi", orders: 300, week: 24, price: 80_000, gap: 1_750, yours: { price: 94_000, orders: 50 } });
+      expect(b.shops.map((x) => [x.name, x.orders, x.goods])).toEqual([["Birinchi", 300, 1], ["Ikkinchi", 200, 1], ["Uchinchi", 9, 1], ["To'rtinchi", 5, 1]]);
+      // Bir haftadan eskisi solishtirilmaydi.
+      expect(kinReader([p], new Date("2026-12-30T06:00:00Z"), () => server)(p)!.list).toEqual([]);
+    });
   });
 });

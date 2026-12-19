@@ -1,6 +1,6 @@
 import { Collector, want } from "@/collect/run";
 import { SHOPS } from "@/collect/shops";
-import { follow } from "@/collect/run";
+import { follow, own } from "@/collect/run";
 import { haulOf, openMarket, queueOf, takeHaul, type Haul, type Queue } from "@/collect/store";
 import { readFileSync } from "node:fs";
 import { enabled } from "@/sources/registry";
@@ -61,7 +61,8 @@ if (mode === "holat") {
   const q = input<Queue>();
   want(db, q.wants);
   follow(db, q.links);
-  say({ wants: q.wants.length, links: q.links.length });
+  if (q.owns) own(db, q.owns);
+  say({ wants: q.wants.length, links: q.links.length, owns: q.owns?.length ?? 0 });
 } else if (mode === "topilgan") {
   console.log(JSON.stringify(haulOf(db, [...only].filter((id) => enabled(id)), new Date(Date.now() - 72 * HOUR).toISOString())));
 } else if (mode === "topilgan-ol") {

@@ -3,8 +3,9 @@ import { ALIKE, codes, likeness } from "@/core/same";
 import { searchLatin } from "@/i18n/script";
 import { Halt, Reader, type Stop, type Transport } from "./http";
 import { locations, nameInUrl } from "./page";
+import { commonTitle, kinQuery, kinship, promise } from "./peers";
 import { pageOf, type Shop } from "./shops";
-import { markPage, offersOn, saveOffer, touchOffer, type MarketDb } from "./store";
+import { markPage, offersAt, offersOn, saveOffer, touchOffer, type MarketDb } from "./store";
 
 const HOUR = 3_600_000;
 const LIST_DAYS = 7;
@@ -17,6 +18,8 @@ const MOST_PAGES = 600_000;
 const SHAPE_LIMIT = 5;
 /** Bitta sahifa ochilmasa, o'tkazib yuboriladi. Ketma-ket shunchasi ochilmasa, sayt ishlamayapti. */
 const DOWN_LIMIT = 3;
+/** O'xshash tovarlar: shunchasi topilguncha har kuni bir nechta yangi sahifa ochiladi. */
+const KIN = { enough: 12, perDay: 6, most: 40 };
 
 export interface Run { db: MarketDb; shop: Shop; agent: string; now?: () => Date; transport?: Transport; wait?: (ms: number) => Promise<void>; log?: (line: Record<string, string | number>) => void }
 const day = (at: Date) => new Date(at.getTime() + 5 * HOUR).toISOString().slice(0, 10);
@@ -54,6 +57,7 @@ export class Collector {
       await this.list();
       await this.look();
       await this.refresh();
+      await this.kin();
       // Tanish sahifalarning birortasi ham ochilmagan bo'lsa, navbat tugagan bo'lsa ham "o'qildi" deyilmaydi.
       const silent = this.old > 0 && this.answered === 0;
       this.r.db.prepare("UPDATE sources SET failed = 0, stop = ?, detail = NULL WHERE id = ?").run(silent ? "down" : null, this.r.shop.id);
@@ -113,12 +117,13 @@ export class Collector {
     if (this.state().stopped_at || !this.state().listed_at) return 0;
     const since = new Date(this.now().getTime() - 45 * 24 * HOUR).toISOString();
     const { n } = db.prepare("SELECT count(*) n FROM wants w WHERE w.asked_at >= ? AND NOT EXISTS (SELECT 1 FROM looks l WHERE l.want = w.id AND l.source = ?)").get(since, shop.id) as { n: number };
-    if (n === 0) return 0;
-    try { await this.look(true); } catch (e) {
+    const { m } = db.prepare("SELECT count(*) m FROM owns WHERE looked_at IS NULL AND ? = 'uzum'").get(shop.id) as { m: number };
+    if (n + m === 0) return 0;
+    try { await this.look(true); await this.kin(true); } catch (e) {
       if (!(e instanceof Halt)) throw e;
       if (e.why !== "budget") this.stop(e.why, e.message);
     }
-    return n;
+    return n + m;
   }
 
   async look(fresh = false): Promise<void> {
@@ -139,6 +144,56 @@ export class Collector {
       db.prepare("INSERT INTO looks (want, source, at) VALUES (?, ?, ?) ON CONFLICT (want, source) DO UPDATE SET at = excluded.at").run(w.id, shop.id, this.now().toISOString());
     }
     db.prepare("UPDATE sources SET read_at = ? WHERE id = ?").run(this.now().toISOString(), shop.id);
+  }
+
+  /**
+   * Sotuvchi tovarining o'z sahifasi (kuniga bir marta) va shu bo'limdagi o'xshash tovarlar.
+   * Avval hamma o'z sahifalari, keyin o'xshashlar: so'rov chegarasi tugasa, eng muhimi o'qilgan bo'ladi.
+   */
+  async kin(fresh = false): Promise<void> {
+    const { db, shop } = this.r;
+    if (shop.id !== "uzum") return;
+    const owns = (db.prepare("SELECT product, looked_at FROM owns ORDER BY rank, product").all() as { product: number; looked_at: string | null }[]).filter((o) => !fresh || o.looked_at === null);
+    if (owns.length === 0) return;
+    const idOf = (url: string) => Number(/-(\d+)(?:\?|$)/.exec(url)?.[1] ?? 0);
+    const home = new Map<number, string>();
+    const ids = new Set(owns.map((o) => o.product));
+    for (const { url } of db.prepare("SELECT url FROM pages WHERE source = ?").iterate(shop.id) as Iterable<{ url: string }>) { const id = idOf(url); if (ids.has(id)) home.set(id, url); }
+    const today = new Date(`${day(this.now())}T00:00:00+05:00`).getTime();
+    const stale = new Date(this.now().getTime() - FOUND_DAYS * 24 * HOUR).getTime();
+    const seen = (product: number) => Math.max(0, ...offersAt(db, product).map((o) => Date.parse(o.seen_at)));
+    for (const o of owns) { const url = home.get(o.product); if (url && seen(o.product) < today) await this.page(url); }
+
+    const put = db.prepare("INSERT INTO peers (own, product, near) VALUES (?, ?, ?) ON CONFLICT (own, product) DO UPDATE SET near = excluded.near");
+    const find = db.prepare("SELECT p.url, p.words FROM page_words JOIN pages p ON p.id = page_words.rowid WHERE page_words MATCH ? AND p.source = ? ORDER BY bm25(page_words) LIMIT 600");
+    for (const o of owns) {
+      const page = offersAt(db, o.product);
+      const own = page[0] && { ...page[0], title: commonTitle(page.map((x) => x.title)) };
+      const query = own && kinQuery(own.title);
+      if (own && query) {
+        const known = new Map((db.prepare("SELECT product, near FROM peers WHERE own = ?").all(o.product) as { product: number; near: number }[]).map((x) => [x.product, x.near]));
+        // Qoida o'zgarsa yoki nom tahrirlansa, ilgari ochilganlari ham qayta baholanadi: sahifa qayta so'ralmaydi.
+        for (const product of known.keys()) { const got = offersAt(db, product)[0]; if (!got) continue; const near = got.seller !== own.seller ? kinship(own, got) : 0; put.run(o.product, product, near); known.set(product, near); }
+        let good = [...known.values()].filter((n) => n > 0).length;
+        // Topilganlari uch kunda bir yangilanadi: buyurtma va narx kunma-kun keskin o'zgarmaydi.
+        for (const [product, near] of known) { const old = near > 0 ? offersAt(db, product)[0] : undefined; if (old && Date.parse(old.seen_at) < stale) await this.page(pageOf(shop, old.url)); }
+        let left = Math.min(KIN.perDay, KIN.most - known.size);
+        const list = good < KIN.enough && left > 0 ? (find.all(query, shop.id) as { url: string; words: string }[]).map((x) => ({ url: x.url, hope: promise(own.title, x.words) })).filter((x) => x.hope > 0).sort((a, b) => b.hope - a.hope) : [];
+        for (const { url } of list) {
+          if (left <= 0 || good >= KIN.enough) break;
+          const product = idOf(url);
+          if (known.has(product) || ids.has(product)) continue;
+          if (seen(product) < stale) { left--; await this.page(url); }
+          const got = offersAt(db, product)[0];
+          const near = got && got.seller !== own.seller ? kinship(own, got) : 0;
+          put.run(o.product, product, near);
+          known.set(product, near);
+          if (near > 0) good++;
+        }
+      }
+      // Sahifasi ro'yxatda yo'q tovar ham qidirilgan hisoblanadi: odamga "kuting" deb turilmaydi.
+      db.prepare("UPDATE owns SET looked_at = ? WHERE product = ?").run(this.now().toISOString(), o.product);
+    }
   }
 
   async refresh(): Promise<void> {
@@ -204,6 +259,15 @@ export function follow(db: MarketDb, urls: Iterable<string>, at = new Date()): v
     const now = at.toISOString();
     for (const u of new Set(urls)) db.prepare("INSERT INTO links (url, asked_at) VALUES (?, ?) ON CONFLICT (url) DO UPDATE SET asked_at = excluded.asked_at").run(u, now);
     db.prepare("DELETE FROM links WHERE asked_at < ?").run(now);
+  })();
+}
+/** Sotuvchilar tovarining marketdagi raqamlari, muhimi oldin. Ro'yxatdan chiqqani o'xshashlari bilan o'chadi. */
+export function own(db: MarketDb, products: Iterable<number>, at = new Date()): void {
+  db.transaction(() => {
+    const now = at.toISOString();
+    const put = db.prepare("INSERT INTO owns (product, rank, asked_at) VALUES (?, ?, ?) ON CONFLICT (product) DO UPDATE SET rank = excluded.rank, asked_at = excluded.asked_at");
+    [...new Set(products)].forEach((p, i) => put.run(p, i, now));
+    db.prepare("DELETE FROM owns WHERE asked_at < ?").run(now);
   })();
 }
 /** Ilova qidiriladigan nomlarni shu yerga yozadi. Egasi kimligi yozilmaydi. */

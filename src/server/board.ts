@@ -3,9 +3,10 @@ import { checkOldPrice, guessDiscountStart, type OldPriceCheck } from "@/core/ol
 import { summarize, type ItemState } from "@/core/portfolio";
 import { breakdown, type CostInputs, type Breakdown } from "@/core/calc";
 import type { Market } from "@/core/market";
+import type { KinBrief } from "./kin";
 import { advisedPrice, type Advice, type Rule } from "@/core/advice";
 import type { PriceChange, PriceDay, Product, Rival, User } from "@/db/repo";
-import { resolveInputs, sizeMissing, type Resolved } from "./inputs";
+import { doubtfulCost, knownCost, resolveInputs, sizeMissing, type Resolved } from "./inputs";
 import { adviceFor, rivalView, today, type RivalView, type Watched } from "./watch";
 
 export interface PromoView {
@@ -162,6 +163,8 @@ export interface GroupView {
   items: RowView[];
   /** Oxirgi 30 kunlik sotuv, 5 kundan jamlangan. Kunlik sotuvi o'qilmaydigan yoki juda kam sotiladigan tovarda yo'q. */
   trend?: number[];
+  /** Shu bo'limdagi o'xshash tovarlar bilan solishtiruv. Yetarli o'xshash topilmasa yo'q. */
+  kin?: KinBrief;
 }
 /** Bitta tovarning hamma turi bitta qatorda. Tartib `board` dagidek: eng muhimi tepada. */
 export function grouped(view: BoardView): GroupView[] {
@@ -197,6 +200,8 @@ export interface ProductView extends Omit<ItemView, "advice"> {
   base: CostInputs | null;
   cost: number | null;
   uzumCost: number | null;
+  /** Kabinetdagi son bilan har sotuv zarar chiqadi: egasi tasdiqlamaguncha hisobga kirmaydi. */
+  costDoubt: boolean;
   history: PriceDay[];
   shownOldPrice: number | null;
   discountStart: string | null;
@@ -221,7 +226,7 @@ export interface Watch {
 export function productView(user: User, p: Product, history: PriceDay[], watch: Watch = { rivals: [], changes: [] }, now = new Date(), variants: Product[] = []): ProductView {
   const item = board(user, [p], () => history, undefined, now).items[0]!;
   const kin = variants.length > 1 ? board(user, variants, () => [], undefined, now).items : [];
-  const costOf = new Map(variants.map((v) => [v.id, v.cost ?? v.uzum_cost]));
+  const costOf = new Map(variants.map((v) => [v.id, knownCost(v)]));
   return {
     ...item,
     byHand: p.by_hand === 1,
@@ -231,6 +236,7 @@ export function productView(user: User, p: Product, history: PriceDay[], watch: 
     base: resolveInputs({ ...p, cost: p.cost ?? p.uzum_cost ?? 0 }, user).inputs,
     cost: p.cost,
     uzumCost: p.uzum_cost || null,
+    costDoubt: doubtfulCost(p) !== null,
     history,
     shownOldPrice: p.old_price,
     discountStart: p.discount_start,

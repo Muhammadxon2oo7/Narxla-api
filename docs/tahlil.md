@@ -6,7 +6,8 @@ Tahlil sahifasi savollardan iborat. Har savolga bitta modul javob beradi. Modul 
 
 | Savol | Fayl | Nimadan hisoblanadi |
 | --- | --- | --- |
-| Narxim bozorda qayerda turibdi? | `orin.ts` | Raqobatchilar va do'konlardan topilgan aynan shu tovar, 72 soatdan eski bo'lmagan |
+| Sotuvga nima xalaqit beryapti? | `omil.ts` | Uzumning o'sha bo'limidagi o'xshash tovarlar: buyurtma, narx, reyting, rasm, sharh, turlar soni |
+| Narxim bozorda qayerda turibdi? | `orin.ts` | Raqobatchilar va do'konlardan topilgan aynan shu tovar, 72 soatdan eski bo'lmagan. Topilmasa, kamida 4 ta o'xshashi |
 | Xaridor kimdan olyapti? | `talab.ts` | Uzum sahifasida yozilgan buyurtma soni, haftalik xaridor, reyting va narx |
 | Raqobatchilar nimani o'zgartirdi? | `ozgarish.ts` | Raqobatchining oldingi va hozirgi narxi |
 | Aksiyaga kirsam, foyda qoladimi? | `aksiya.ts` | Aksiya narxi va hamma xarajat |
@@ -21,6 +22,20 @@ Tahlil sahifasi savollardan iborat. Har savolga bitta modul javob beradi. Modul 
 | Kurs va narxlar qanday o'zgardi? | `kurs.ts` | Markaziy bank va Statistika qo'mitasi |
 
 Fayllar `src/analysis/modules/` papkasida.
+
+## Sotuvga ta'sir qiladigan omillar
+
+Hisob `src/core/factors.ts` da, internetga va bazaga tegmaydi.
+
+1. O'xshash tovarlar orasidan narxi uch baravardan ko'p farq qilgani chiqariladi.
+2. Qolganlari buyurtma soni bo'yicha saralanadi. Yuqori uchdan biri "ko'p sotilganlari", qolganlari ikkinchi guruh.
+3. Har omilda uchta son turadi: sizda, ko'p sotilganlarining o'rtasi va qolganlarining o'rtasi.
+4. Ikki guruh bir-biridan farq qilsa, omil shu bo'limda ahamiyatli deb yoziladi. Farq qilmasa, buni ham aytamiz: "sabab faqat bunda emas".
+5. Birinchi ish sifatida bitta omil tanlanadi. Sharhlar soni tanlanmaydi: u buyurtmadan keyin yig'iladi, ya'ni natija.
+
+To'rttadan kam o'xshash yoki ikkitadan kam buyurtma olgani bo'lsa, xulosa chiqarilmaydi. Beshtadan kam sharhli reyting solishtirilmaydi. O'zingiz ko'p sotilganlar qatorida bo'lsangiz, faqat tugagan turlar aytiladi.
+
+Bu bog'liqlik, sababning isboti emas. Reklama, qidiruvdagi o'rin va rasm sifati ochiq sahifada ko'rinmaydi.
 
 ## Har javobda nima bor
 

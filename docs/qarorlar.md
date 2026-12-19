@@ -167,6 +167,12 @@ Kalit bilan ulangan do'konda sotuv bor, tannarx esa ko'pincha yo'q. Sotuvning ya
 **37. Bitta do'kon bir vaqtda bir marta o'qiladi.**
 Do'kon ulangan payt va daqiqalik navbat bitta eshikdan o'tadi. O'qilayotgan do'kon ikkinchi marta so'ralmaydi.
 
+**38. Brendsiz tovar o'xshashlari bilan solishtiriladi.**
+Sharf, paypoq yoki krossovkada model raqami yo'q, aynan shu tovarni topib bo'lmaydi. Ko'p sotuvchida tovarlarning hammasi shunday va tahlil bo'sh qolardi. Endi o'sha bo'limdagi o'xshash tovarlar olinadi, har joyda "o'xshashlari" deb yoziladi. Tavsiya narx faqat sotuvchi tanlagan raqobatchidan hisoblanadi.
+
+**39. Kabinetdagi shubhali xarid narxi hisobga kirmaydi.**
+Uzum kabinetidagi xarid narxi ko'pincha tasodifiy son: sotuv narxidan baland yoki 1 so'm. Undan chiqqan "zarar" yolg'on bo'ladi. Bunday son ekranda ko'rsatiladi, sotuvchi tasdiqlasa yoki o'zi yozsa, hisob boshlanadi.
+
 ## Tezlik
 
 2026-12-19, ishlab chiqish kompyuterida, yig'ilgan (production) holatda o'lchangan.

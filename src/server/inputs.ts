@@ -1,6 +1,6 @@
 import type { CostInputs } from "@/core/calc";
 import { ASSUMED_LITRES } from "@/core/form";
-import type { Bp, Som } from "@/core/money";
+import { BP, type Bp, type Som } from "@/core/money";
 import type { Product, User } from "@/db/repo";
 import { category, logisticsFee, payoutFees, taxRate } from "@/tariffs";
 
@@ -26,7 +26,7 @@ export interface Resolved {
 type Source = Pick<
   Product,
   | "marketplace" | "cost" | "uzum_cost" | "fact_commission" | "uzum_commission" | "category_id" | "uzum_litres" | "fact_logistics" | "litres" | "fact_returns"
-  | "own_commission" | "own_logistics" | "shop_commission" | "shop_delivery"
+  | "own_commission" | "own_logistics" | "shop_commission" | "shop_delivery" | "price"
 >;
 type Prefs = Pick<User, "tax_regime" | "ads" | "returns" | "payout">;
 
@@ -59,6 +59,20 @@ function logisticsOf(p: Source): [Som, Origin] {
 /** Uzum kabinetida o'lcham yo'q: har sotuvdan eng yuqori yetkazish haqi ketadi. */
 export const sizeMissing = (p: Pick<Product, "marketplace" | "uzum_litres">) => p.marketplace === "uzum" && p.uzum_litres === 0;
 
+/**
+ * Kabinetdagi "xarid narxi" ko'pincha tovar ochilayotganda shunchaki yozib qo'yilgan son: 99 000 ga sotiladigan sumkada ham 99 000.
+ * U bilan har sotuv zarar chiqsa yoki narxning yigirmadan biriga ham yetmasa, hisobga olinmaydi: to'g'rimi, egasidan so'raladi.
+ */
+export function doubtfulCost(p: Source): Som | null {
+  if (p.cost !== null || !p.uzum_cost) return null;
+  const fee = Math.round((p.price * (commissionOf(p)?.[0] ?? 0)) / BP);
+  // O'lchami yozilmagan tovarda eng yuqori haq ketadi, bu esa tannarxning aybi emas.
+  const way = sizeMissing(p) ? logisticsFee(ASSUMED_LITRES) : logisticsOf(p)[0];
+  return p.uzum_cost + fee + way >= p.price || p.uzum_cost * 20 < p.price ? p.uzum_cost : null;
+}
+/** Ishonsa bo'ladigan tannarx: egasi yozgani, bo'lmasa kabinetdagi shubhasiz son. */
+export const knownCost = (p: Source): Som | null => p.cost ?? (doubtfulCost(p) === null ? p.uzum_cost || null : null);
+
 export function resolveInputs(p: Source, u: Prefs): Resolved {
   const origins: Resolved["origins"] = {};
   const missing: Missing[] = [];
@@ -66,7 +80,7 @@ export function resolveInputs(p: Source, u: Prefs): Resolved {
   let cost: number | null = null;
   if (p.cost !== null) [cost, origins.cost] = [p.cost, "you"];
   // Uzumdagi "xarid narxi" 0 bo'lsa, odatda shunchaki to'ldirilmagan.
-  else if (p.uzum_cost) [cost, origins.cost] = [p.uzum_cost, "uzum"];
+  else if (knownCost(p) !== null) [cost, origins.cost] = [knownCost(p), "uzum"];
   else missing.push("cost");
 
   let commission: number | null = null;

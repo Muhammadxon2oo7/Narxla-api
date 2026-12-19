@@ -37,6 +37,10 @@ Quyidagilar yurist tasdiqlashi kerak bo'lgan ochiq savollar, xulosa emas.
 - **Boj stavkasi umumiy.** O'nta tovar turi uchun olingan, aniq kod bo'yicha farq qilishi mumkin. Bazaviy hisoblash miqdori (440 000 so'm) rasmiy matndan emas, yangilikdan olingan, buxgalter tasdiqlashi kerak.
 - **Xitoy tovari uchun imtiyozli boj tasdiqlanmagan.** Rasmiy ro'yxatda topmadik, shuning uchun egasi o'zi tanlaydi.
 - **Ulgurji narx avtomatik yig'ilmaydi.** Ishonchli ochiq manba topilmadi. Dastur teskarisini aytadi: qanchadan olsangiz arziydi.
+- **O'xshash tovar aynan shu tovar emas.** Sifati, matosi yoki hajmi boshqa bo'lishi mumkin. Shuning uchun undan faqat solishtirish chiqadi, tavsiya narx emas.
+- **Buyurtma soni sahifa yoshiga bog'liq.** Eski sahifada u kattaroq. Uzum sahifa qachon ochilganini yozmaydi.
+- **Hamma tovar ham ochiq ro'yxatda emas.** Uzum sayt xaritasiga kirmagan tovarning sahifasi topilmaydi va solishtirilmaydi.
+- **Sababni isbotlamaydi.** Reklama, qidiruvdagi o'rin va rasm sifati ochiq sahifada yo'q.
 - **"Yana nima sotsam" talabni bilmaydi.** U faqat boshqa do'konlarda nima turganini ko'rsatadi, qancha sotilishini emas.
 - **Hafta kunlari** faqat Uzumdan kunlik sotuv o'qilgan do'kon uchun.
 

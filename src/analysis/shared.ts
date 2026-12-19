@@ -26,7 +26,7 @@ export function raise(list: { now: Som; then: Som; sold: number | null }[]): Imp
 /** Aniq chegarasi yo'q xavf: eng ko'pi bilan shuncha. */
 export const atMost = (kind: "risk" | "cost", high: Som): Impact | null => (high >= 1_000 ? { kind, low: 0, high: rough(high) } : null);
 
-export interface Around { count: number; low: Som; mid: Som; high: Som; cheaper: number; seen: string; from: string[] }
+export interface Around { /** Aynan shu tovar emas, o'xshashlari. */ kin?: true; count: number; low: Som; mid: Som; high: Som; cheaper: number; seen: string; from: string[] }
 const seen = new WeakMap<Context, Map<number, Around | null>>();
 const sourceId = (shop: string) => SOURCES.find((s) => s.name === shop)?.id;
 /** Raqobatchi narxi qayerdan kelgan: manbalar ro'yxatidagi raqami. */
@@ -53,6 +53,27 @@ export function around(c: Context, p: Product): Around | null {
   memo.set(p.id, found);
   return found;
 }
+/** Shundan kam o'xshashning o'rtasi bozor narxi deb olinmaydi. */
+const ENOUGH_KIN = 4;
+/**
+ * Aynan shu tovar topilmasa, shu bo'limdagi o'xshashlarining narxi. Brendsiz tovarda boshqa yo'l yo'q, shuning uchun qatorida "o'xshashlari" deb yoziladi.
+ * Narxi turlari bo'yicha bir xil chiqadi: bir tovardan bitta, eng arzon turi olinadi.
+ */
+export function marketOf(c: Context): { p: Product; a: Around; sold: number | null }[] {
+  return [...Map.groupBy(c.products, (p) => `${p.shop_id}:${p.external_product}`).values()].flatMap((kinds) => {
+    const same = kinds.flatMap((p) => { const a = around(c, p); return a ? [{ p, a, sold: p.sold30 }] : []; });
+    if (same.length > 0) return same;
+    const p = kinds.reduce((a, b) => (b.price < a.price ? b : a));
+    const list = [...(c.kin(p)?.list ?? [])].sort((a, b) => a.price - b.price);
+    const n = list.length;
+    if (n < ENOUGH_KIN) return [];
+    return [{ p, sold: total(kinds.map((k) => k.sold30)), a: { kin: true as const, count: n, low: list[0]!.price, high: list[n - 1]!.price, mid: n % 2 ? list[(n - 1) / 2]!.price : Math.round((list[n / 2 - 1]!.price + list[n / 2]!.price) / 2), cheaper: list.filter((x) => x.price < p.price).length, seen: latest(list.map((x) => x.seen_at))!, from: ["uzum"] } }];
+  });
+}
+/** Bitta tovar turlarining yig'indisi. Birortasi ham ma'lum bo'lmasa null. */
+export const total = (list: (number | null | undefined)[]) => { const known = list.filter((n) => n != null); return known.length > 0 ? known.reduce((a, b) => a + b, 0) : null; };
+/** Qator izohi: o'xshashlari bilan solishtirilganda qator bitta turni emas, butun tovarni bildiradi. */
+export const noteOf = (c: Context, p: Product, kin: boolean | undefined) => (kin ? c.t("an.kin") : p.variant);
 const groupIds = new WeakMap<Context, Map<number, string>>();
 /** Nechta tovar: bitta tovarning turlari bitta sanaladi, bosh sahifadagi son bilan bir xil. */
 export function goods(c: Context, ids: number[]): number {

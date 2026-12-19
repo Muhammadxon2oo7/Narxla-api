@@ -4,14 +4,15 @@ import type { Translator } from "@/i18n";
 import type { MarketPack } from "@/market";
 import type { Rates } from "@/market/cbu";
 import type { BoardView } from "@/server/board";
+import type { KinView } from "@/server/kin";
 import type { Demand, OfferView } from "@/server/offers";
 import type { MetricId } from "./metrics";
 
-export const MODULE_IDS = ["orin", "talab", "ozgarish", "aksiya", "eski-narx", "xarid", "import", "yangi", "qoldiq", "foyda", "pul", "hafta", "kurs"] as const;
+export const MODULE_IDS = ["omil", "orin", "talab", "ozgarish", "aksiya", "eski-narx", "xarid", "import", "yangi", "qoldiq", "foyda", "pul", "hafta", "kurs"] as const;
 export type ModuleId = (typeof MODULE_IDS)[number];
 export const isModule = (v: unknown): v is ModuleId => MODULE_IDS.includes(v as ModuleId);
 /** Ro'yxatda savollar shu uch guruhda turadi. */
-export const GROUPS = { market: ["orin", "talab", "ozgarish", "aksiya", "eski-narx"], goods: ["xarid", "import", "yangi", "qoldiq"], money: ["foyda", "pul", "hafta", "kurs"] } as const satisfies Record<string, readonly ModuleId[]>;
+export const GROUPS = { market: ["omil", "orin", "talab", "ozgarish", "aksiya", "eski-narx"], goods: ["xarid", "import", "yangi", "qoldiq"], money: ["foyda", "pul", "hafta", "kurs"] } as const satisfies Record<string, readonly ModuleId[]>;
 
 export type Tone = "loss" | "attention" | "ok";
 export type Confidence = "high" | "medium" | "low";
@@ -47,6 +48,8 @@ export interface Result {
   assumptions: string[];
   /** Jadval bo'sh bo'lsa, nega va nima qilish kerak. */
   empty: string | null;
+  /** Nima yozilsa javob chiqadi: sahifada shunga olib boradigan tugma turadi. */
+  ask?: "cost";
   fields?: Field[];
 }
 /** Do'konlarda ko'rilgan, lekin sotuvchida yo'q tovar. */
@@ -63,6 +66,8 @@ export interface Context {
   offers: (p: Product) => OfferView[];
   /** Raqobatchi sahifasida yozilgan buyurtma, haftalik xaridor va reyting. */
   demand: (r: Rival) => Demand | null;
+  /** Shu bo'limdagi o'xshash tovarlar bilan solishtiruv. */
+  kin: (p: Product) => KinView | null;
   near: (brands: string[]) => NearOffer[];
   market: MarketPack;
   rates: Rates;

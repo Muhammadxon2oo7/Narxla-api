@@ -23,6 +23,8 @@ export interface Offer {
   week?: number | null;
   /** Reyting, o'ndan bir aniqlikda: 4,7 bo'lsa 47. */
   rating?: number | null;
+  /** Sahifada nechta rasm borligi. Rasmning o'zi olinmaydi. */
+  photos?: number | null;
 }
 
 const ENTITY: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", laquo: "«", raquo: "»", rsquo: "'", lsquo: "'" };
@@ -128,6 +130,8 @@ export function readVariants(html: string): { url: string; offer: Offer }[] {
   const reviews = isObject(rating) ? Number(rating.reviewCount) : NaN;
   const stars = isObject(rating) ? Math.round(Number(rating.ratingValue) * 10) : NaN;
   const demand = readDemand(html);
+  // Har turining o'z rasmlari bo'lishi mumkin: sahifada jami nechta har xil rasm turgani sanaladi.
+  const photos = new Set([...(group ? list(group.image) : []), ...kinds.flatMap((k) => list(k.image))].map((x) => (isObject(x) ? text(x.url) : text(x))).filter((x) => x !== null)).size;
   const out = kinds.slice(0, 60).flatMap((k) => {
     const offer = list(k.offers).filter(isObject)[0];
     const [title, url, price] = [text(k.name) ?? text(group?.name), text(offer?.url) ?? text(k.url), asPrice(offer?.price)];
@@ -138,7 +142,7 @@ export function readVariants(html: string): { url: string; offer: Offer }[] {
         title, brand: named(k.brand ?? group?.brand), code: text(k.sku), category: path.length >= 3 ? path.slice(2, -1).join(" > ") || null : null, price, old: null,
         inStock: !/OutOfStock|SoldOut|Discontinued/i.test(text(offer.availability) ?? ""), method: seen.has(price) ? "jsonld+text" as const : "jsonld" as const,
         seller: named(offer.seller), reviews: Number.isSafeInteger(reviews) && reviews >= 0 ? reviews : null,
-        ...demand, rating: stars >= 10 && stars <= 50 ? stars : null,
+        ...demand, rating: stars >= 10 && stars <= 50 ? stars : null, photos: photos || null,
       },
     }];
   });

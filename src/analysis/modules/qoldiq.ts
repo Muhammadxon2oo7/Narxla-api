@@ -1,3 +1,4 @@
+import { knownCost } from "@/server/inputs";
 import { goods, latest, none, ownSources, rough, rowOf } from "../shared";
 import type { Module } from "../types";
 
@@ -10,7 +11,7 @@ export const qoldiq: Module = {
     const columns = ["stock", "sold", "lasts", "cost", "tied"] as const;
     const list = c.products.flatMap((p) => {
       if (p.stock === null) return [];
-      const cost = p.cost ?? (p.uzum_cost || null);
+      const cost = knownCost(p);
       return [{ p, stock: p.stock, cost, lasts: p.sold30 ? Math.floor((p.stock * 30) / p.sold30) : null, tied: cost === null ? null : cost * p.stock }];
     });
     if (list.length === 0) return none(c, { id: "qoldiq", columns: [...columns], headline: t("an.qoldiq.none"), empty: t("an.qoldiq.empty") });

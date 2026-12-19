@@ -52,7 +52,7 @@ export const SHOPS: Shop[] = [
   },
   {
     // Qidiruv, savat va ichki manzillar saytning o'z qoidasida yopiq, ular so'ralmaydi. Ochig'i: sayt xaritasi va undagi tovar sahifalari.
-    id: "uzum", hosts: ["uzum.uz", "id.uzum.uz"], gap: 3_000, budget: 500, guest: true, tries: 8, most: 3_000_000, sitemap: "https://uzum.uz/ru/sitemaps/sitemap.xml", maps: /\/ru\/sitemaps\/products_\d+\.xml$/, goods: /^https:\/\/uzum\.uz\/ru\/product\/[^/?]+-\d+(?:\?skuId=\d+)?$/,
+    id: "uzum", hosts: ["uzum.uz", "id.uzum.uz"], gap: 3_000, budget: 1_000, guest: true, tries: 8, most: 3_000_000, sitemap: "https://uzum.uz/ru/sitemaps/sitemap.xml", maps: /\/ru\/sitemaps\/products_\d+\.xml$/, goods: /^https:\/\/uzum\.uz\/ru\/product\/[^/?]+-\d+(?:\?skuId=\d+)?$/,
     read: (h) => readVariants(h)[0]!.offer, all: readVariants,
   },
   {

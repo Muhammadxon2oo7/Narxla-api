@@ -4,7 +4,7 @@ import type { Product } from "@/db/repo";
 import { rivalLabel } from "@/server/rival-shop";
 import { asPrice } from "@/server/watch";
 import { SOURCES } from "@/sources/registry";
-import { DAY, latest, none, rivalSource, rowOf } from "../shared";
+import { DAY, latest, none, rivalSource, rowOf, total } from "../shared";
 import type { Context, Module } from "../types";
 
 interface Seller { name: string; price: number; orders: number; week: number | null; rating: number | null; at: string; from: string }
@@ -20,30 +20,39 @@ function sellers(c: Context, p: Product): Seller[] {
   ];
 }
 
+/** Aynan shu tovar topilmasa, shu bo'limdagi o'xshashlaridan eng ko'p buyurtma olgani. Qatorida shunday deb yoziladi. */
+function alike(c: Context, p: Product): Seller[] {
+  const o = c.kin(p)?.list.find((x) => x.orders);
+  return o ? [{ name: o.shop, price: o.price, orders: o.orders!, week: o.week, rating: o.rating, at: o.seen_at, from: "uzum" }] : [];
+}
+
 /** Xaridor kimdan olyapti: eng ko'p buyurtma olgan sotuvchi va uning narxi. Bitta tovarning hamma turi bitta qator. */
 export const talab: Module = {
   id: "talab",
   run(c) {
     const { t } = c;
-    const columns = ["leader", "orders", "week", "stars", "leaderPrice", "price", "gap", "soldAll"] as const;
+    const columns = ["leader", "orders", "week", "stars", "leaderPrice", "price", "gap", "ownOrders", "soldAll"] as const;
     const groups = Map.groupBy(c.products, (p) => `${p.shop_id}:${p.external_product}`);
     const list = [...groups.values()].flatMap((kinds) => {
-      const top = kinds.flatMap((p) => sellers(c, p).map((s) => ({ p, s }))).sort((a, b) => b.s.orders - a.s.orders || a.s.price - b.s.price)[0];
-      const own = kinds.map((p) => p.sold_all ?? null).filter((n) => n !== null);
-      return top ? [{ ...top, own: own.length > 0 ? own.reduce((a, b) => a + b, 0) : null }] : [];
+      const cheap = kinds.reduce((a, b) => (b.price < a.price ? b : a));
+      const same = kinds.flatMap((p) => sellers(c, p).map((s) => ({ p, s, kin: false }))).sort((a, b) => b.s.orders - a.s.orders || a.s.price - b.s.price)[0];
+      const top = same ?? alike(c, cheap).map((s) => ({ p: cheap, s, kin: true }))[0];
+      return top ? [{ ...top, own: total(kinds.map((p) => p.sold_all)), page: c.kin(cheap)?.own?.orders ?? null }] : [];
     });
     if (list.length === 0) return none(c, { id: "talab", columns: [...columns], headline: t("an.talab.none"), empty: t("an.talab.empty") });
+    const kins = list.filter((x) => x.kin).length;
     const dearer = list.filter(({ p, s }) => s.price >= p.price).length;
     return {
       id: "talab", columns: [...columns],
       headline: dearer === 0 ? t("an.talab.cheap", { m: list.length }) : dearer === list.length ? t("an.talab.all", { m: list.length }) : t("an.talab.some", { n: dearer, m: list.length }),
       impact: null,
-      rows: list.sort((a, b) => b.s.orders - a.s.orders).map(({ p, s, own }) =>
-        rowOf(p, s.price < p.price ? "attention" : "ok", { leader: s.name, orders: s.orders, week: s.week, stars: s.rating, leaderPrice: s.price, price: p.price, gap: gapOf(p.price, s.price), soldAll: own })),
+      rows: list.sort((a, b) => b.s.orders - a.s.orders).map(({ p, s, own, page, kin }) => ({
+        ...rowOf(p, s.price < p.price ? "attention" : "ok", { leader: s.name, orders: s.orders, week: s.week, stars: s.rating, leaderPrice: s.price, price: p.price, gap: gapOf(p.price, s.price), ownOrders: page, soldAll: own }), ...(kin && { note: t("an.talab.kin") }),
+      })),
       sources: [...new Set(list.map((x) => x.s.from))],
       asOf: latest(list.map((x) => x.s.at)),
       confidence: "medium",
-      assumptions: [t("an.talab.a1"), t("an.talab.a2"), t("an.talab.a3"), ...(list.length < groups.size ? [t("an.talab.a4", { n: groups.size - list.length })] : [])],
+      assumptions: [t("an.talab.a1"), t("an.talab.a2"), t("an.talab.a3"), ...(kins > 0 ? [t("an.talab.a5", { n: kins })] : []), ...(list.length < groups.size ? [t("an.talab.a4", { n: groups.size - list.length })] : [])],
       empty: null,
     };
   },

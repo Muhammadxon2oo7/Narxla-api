@@ -4,6 +4,7 @@ import { inFilter } from "@/core/portfolio";
 import type { Som } from "@/core/money";
 import type { Product, Rival, RivalSource } from "@/db/repo";
 import { board, groupCounts, grouped, type BoardView, type GroupView } from "./board";
+import { kinBrief, type KinReader } from "./kin";
 import type { Demand } from "./offers";
 import { statistics, type Source } from "./stats";
 import { todo } from "./todo";
@@ -46,6 +47,13 @@ export interface Overview {
   lead: "dear" | "raise" | "loss" | null;
   /** Kuzatuvdagi raqobatchilar va ulardan hozir sotayotganlari. `seen`: eng yangi narx o'qilgan vaqt. */
   rivals: { all: number; live: number; seen: string | null };
+  /** Raqobatchi kuzatilmasa ham ma'lum: 30 kunda sotilgani, tushumi va tugayotganlari. */
+  sold30: number | null;
+  income30: Som | null;
+  ending: number;
+  above: number;
+  /** Tannarxi yozilmagan tovarlar. */
+  nocost: number;
   left30: Som | null;
   places: Place[];
   moves: Move[];
@@ -54,7 +62,7 @@ export interface Overview {
 const NEWS_DAYS = 14;
 
 export function overview(view: BoardView, groups: GroupView[], products: Product[], rivals: Rival[], now = new Date()): Overview {
-  const count = (f: "dear" | "raise" | "loss" | "bare") => groups.filter((g) => inFilter(g, f)).length;
+  const count = (f: "dear" | "raise" | "loss" | "bare" | "ending" | "above") => groups.filter((g) => inFilter(g, f)).length;
   const byId = new Map(products.map((p) => [p.id, p]));
   const places = view.items.flatMap((i): Place[] =>
     i.rival === null ? [] : [{ id: i.id, title: i.title, variant: i.variant, price: i.price, low: i.rival, high: i.high!, live: i.live, floor: i.floor, to: i.to }],
@@ -73,8 +81,12 @@ export function overview(view: BoardView, groups: GroupView[], products: Product
     loss: atMost("cost", -sold.reduce((s, i) => s + Math.min(0, i.result!.profit) * i.sold30!, 0)),
   };
   const lead = (["loss", "dear", "raise"] as const).filter((k) => worth[k]).sort((a, b) => worth[b]!.high - worth[a]!.high)[0] ?? null;
+  const counted = view.items.filter((i) => i.sold30 !== null);
   return {
     worth, lead,
+    ending: count("ending"), above: count("above"), nocost: groups.filter((g) => g.items.some((i) => i.need === "cost")).length,
+    sold30: counted.length > 0 ? counted.reduce((s, i) => s + i.sold30!, 0) : null,
+    income30: counted.length > 0 ? counted.reduce((s, i) => s + i.sold30! * i.price, 0) : null,
     dear: count("dear"), raise: count("raise"), loss: count("loss"), bare: count("bare"), groups: groups.length,
     rivals: { all: rivals.length, live: view.items.reduce((s, i) => s + i.live, 0), seen: rivals.map((r) => r.seen_at).sort().at(-1) ?? null },
     left30: view.left30,
@@ -85,9 +97,11 @@ export function overview(view: BoardView, groups: GroupView[], products: Product
 }
 
 /** Panel va jadval uchun hammasi. Namuna do'kon ham, haqiqiysi ham shu bitta yo'ldan o'tadi. */
-export function shopView(src: Source & { advices: Map<number, Watched>; rivals: Rival[] }, now = new Date()) {
+export function shopView(src: Source & { advices: Map<number, Watched>; rivals: Rival[]; kin?: KinReader }, now = new Date()) {
   const view = board(src.user, src.products, src.history, src.advices, now);
   const groups = grouped(view);
+  const productOf = new Map(src.products.map((p) => [p.id, p]));
+  for (const g of src.kin ? groups : []) { const kin = kinBrief(src.kin!(productOf.get(g.items[0]!.id)!)); if (kin) g.kin = kin; }
   const { week, daily, series, month, changes } = statistics(src, now);
   // Kichik chizmalar: sotuv 5 kundan jamlanadi. Kam sotiladigan tovarda chiziq yo'nalish emas, tasodifni ko'rsatardi: u chizilmaydi.
   const last = series.slice(-30).map((d) => d.day);
@@ -110,8 +124,10 @@ export function shopView(src: Source & { advices: Map<number, Watched>; rivals: 
   const soldOf = new Map(most.map((x) => [x.g.key, x.sold]));
   if (bare) groups.sort((a, b) => Number(b.state === "loss") - Number(a.state === "loss") || (soldOf.get(b.key) ?? 0) - (soldOf.get(a.key) ?? 0));
   const tops = bare ? most.slice(0, 5).map(({ g, sold }) => ({ id: g.items[0]!.id, title: g.title, kept: 0, sold, share: 0, trend: g.trend ?? [] })) : gain.slice(0, 5).map((i) => ({ id: i.id, title: i.title, kept: i.kept, sold: i.sold, share: Math.round((i.kept * 100) / all), trend: trends.get(groupOf.get(i.id)!) ?? [] }));
+  // Sotilayotgan tovarlar ichida kamchiligi ko'ringanlari: avval ko'p sotiladigani, chunki unda tuzatishning foydasi katta.
+  const weak = groups.filter((g) => g.kin?.factor).sort((a, b) => (soldOf.get(b.key) ?? 0) - (soldOf.get(a.key) ?? 0)).slice(0, 6).map((g) => ({ id: g.items[0]!.id, title: g.title, sold: soldOf.get(g.key) ?? 0, place: g.kin!.place, known: g.kin!.known, factor: g.kin!.factor! }));
   const marks = changes.map((c) => ({ day: c.day, title: c.title, was: c.was, price: c.price }));
-  return { series, marks, tops, bare, left30: view.left30, groups, counts: groupCounts(groups), tasks: todo(view, src.advices), overview: overview(view, groups, src.products, src.rivals, now), week, daily };
+  return { series, marks, tops, bare, weak, left30: view.left30, groups, counts: groupCounts(groups), tasks: todo(view, src.advices), overview: overview(view, groups, src.products, src.rivals, now), week, daily };
 }
 export type ShopView = ReturnType<typeof shopView>;
 

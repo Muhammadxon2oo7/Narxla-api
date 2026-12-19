@@ -15,6 +15,7 @@ export const METRICS = {
   perday: "n10", versus: "bp", sample: "days",
   fee: "bp", wait: "days", fee30: "som", monthly: "bp",
   leader: "text", orders: "least", week: "n", stars: "n10", leaderPrice: "som", soldAll: "n",
+  place: "text", first: "text", ownOrders: "least", kinOrders: "least", kinPrice: "som", ownStars: "n10", kinStars: "n10", photos: "n", kinPhotos: "n",
   stock: "n", lasts: "days", tied: "som",
 } as const satisfies Record<string, Unit>;
 export type MetricId = keyof typeof METRICS;

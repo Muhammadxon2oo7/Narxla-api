@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/db";
 import { createLocalUser, ownerRepo, userByTelegram, type Shop } from "@/db/repo";
 import { board, productView } from "@/server/board";
-import { resolveInputs, sizeMissing } from "@/server/inputs";
+import { missingCosts } from "@/server/costs";
+import { doubtfulCost, knownCost, resolveInputs, sizeMissing } from "@/server/inputs";
 import { closeSession, createLoginLink, openSession, sessionUser, useLoginLink } from "@/server/session";
 import { testShop } from "../fixtures/shop";
 import { categoryByName, dueShops, raiseAlerts, readShop, syncShop } from "@/sync/shop";
@@ -119,8 +120,26 @@ describe("yig'ish", () => {
   });
   it("bitta tovarning ko'p turi zararga tushsa ham xabar bitta", async () => {
     const shop = shopOf(alice);
-    await syncShop(db, shop, { reader: reader([product(1, ...[11, 12, 13].map((i) => sku(i, 50_000, { purchasePrice: 60_000 })))]) });
-    expect(ownerRepo(db, alice).alerts().map((a) => a.kind)).toEqual(["loss"]);
+    const kinds = [11, 12, 13].map((i) => sku(i, 50_000));
+    await syncShop(db, shop, { reader: reader([product(1, ...kinds)]) });
+    const repo = ownerRepo(db, alice);
+    for (const p of repo.products()) repo.setCost(p.id, 60_000, "hand");
+    await syncShop(db, shop, { reader: reader([product(1, ...kinds)]) });
+    expect(repo.alerts().map((a) => a.kind)).toEqual(["loss"]);
+  });
+  it("kabinetdagi xarid narxi sotuv narxiga mos kelmasa, zarar deyilmaydi: egasidan so'raladi", async () => {
+    const shop = shopOf(alice);
+    // Haqiqiy do'kondagi holat: 99 000 ga sotiladi, kabinetda ham 99 000. Yana birida 1 so'm.
+    await syncShop(db, shop, { reader: reader([product(1, sku(11, 99_000, { purchasePrice: 99_000 })), product(2, sku(21, 99_000, { purchasePrice: 1 })), product(3, sku(31, 99_000, { purchasePrice: 40_000 }))]) });
+    const repo = ownerRepo(db, alice);
+    const user = repo.user()!;
+    expect(repo.alerts()).toEqual([]);
+    const [a, b, c] = [11, 21, 31].map((id) => repo.products().find((p) => p.external_sku === id)!);
+    expect([a, b, c].map((p) => [doubtfulCost(p!), knownCost(p!), resolveInputs(p!, user).missing])).toEqual([[99_000, null, ["cost"]], [1, null, ["cost"]], [null, 40_000, []]]);
+    expect(missingCosts(repo.products()).map((x) => x.cabinet).sort()).toEqual([1, 99_000]);
+    // Egasi o'zi tasdiqlasa, zarar ham hisoblanadi.
+    repo.setCost(a!.id, 99_000, "hand");
+    expect(resolveInputs(repo.product(a!.id)!, user).inputs!.cost).toBe(99_000);
   });
   it("kun ichidagi eng past narx saqlanadi", async () => {
     const shop = shopOf(alice);

@@ -15,7 +15,7 @@ export const aksiya: Module = {
       const deal = p.promo_until && Date.parse(p.promo_until) > c.now.getTime() && p.promo_price ? comparePrices(i, p.price, p.promo_price) : null;
       return [{ p, deal, i, now: comparePrices(i, p.price, p.price).before.profit }];
     });
-    if (list.length === 0) return none(c, { id: "aksiya", columns: [...columns], headline: t("an.need.cost"), empty: t("an.need.cost.text") });
+    if (list.length === 0) return none(c, { id: "aksiya", columns: [...columns], headline: t("an.need.cost"), empty: t("an.need.cost.text"), ask: "cost" });
     const deals = list.filter((x) => x.deal);
     const n = (l: typeof list) => goods(c, l.map((x) => x.p.id));
     const bad = deals.filter((x) => x.deal!.after.profit < 0);
