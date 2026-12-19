@@ -27,6 +27,8 @@ export interface ChangeStat extends PriceChange {
   title: string;
   variant: string | null;
   effect: Effect | null;
+  /** Oldingi narxda foyda qolardi. Aks holda unga qaytish taklif qilinmaydi. */
+  wasGood: boolean;
   /** Tavsiya qilingan narxning o'zi qo'yilgan. */
   byAdvice: boolean;
 }
@@ -157,7 +159,7 @@ export function statistics(src: Source, now = new Date()): Stats {
     daily: full.slice(-30).map((day) => ({ day, ...total([day]) })).map(({ day, sum, sold }) => ({ day, sum, sold })),
     changes: src.changes.filter((c) => byId.has(c.product_id)).slice(0, 30).flatMap((c): ChangeStat[] => {
       const r = byId.get(c.product_id);
-      return r ? [{ ...c, title: r.p.title, variant: r.p.variant, effect: r.inputs && effectOf(r.inputs, r.days, c), byAdvice: c.advised !== null && c.advised === c.price }] : [];
+      return r ? [{ ...c, title: r.p.title, variant: r.p.variant, effect: r.inputs && effectOf(r.inputs, r.days, c), wasGood: r.inputs !== null && breakdown(r.inputs, c.was).profit > 0, byAdvice: c.advised !== null && c.advised === c.price }] : [];
     }),
     best: rows.flatMap((r) => {
       const found = r.inputs && bestPrice(r.inputs, r.days, r.p.price);

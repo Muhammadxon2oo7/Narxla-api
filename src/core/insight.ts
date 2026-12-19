@@ -63,15 +63,18 @@ export interface Effect {
 }
 const WINDOW = 7;
 const ENOUGH = 3;
+/** Ikki tomonda jami shundan kam sotilgan bo'lsa, farq tasodif bo'lishi mumkin. */
+const ENOUGH_SOLD = 10;
 /**
  * Narx o'zgargandan keyin nima bo'ldi: o'zgarish kunining o'zi hisobga kirmaydi,
- * ikki tomonda kamida 3 ta o'qilgan kun kerak. Bu kuzatuv, sabab isboti emas.
+ * ikki tomonda kamida 3 ta o'qilgan kun va jami 10 ta sotuv kerak. Bu kuzatuv, sabab isboti emas.
  */
 export function effectOf(inputs: CostInputs, days: Day[], change: { day: string; was: Som; price: Som }): Effect | null {
   const usable = (d: Day, price: Som) => d.sold !== null && d.price === price && (d.inStock || d.sold > 0);
   const before = days.filter((d) => d.day < change.day && usable(d, change.was)).slice(-WINDOW);
   const after = days.filter((d) => d.day > change.day && usable(d, change.price)).slice(0, WINDOW);
   if (before.length < ENOUGH || after.length < ENOUGH) return null;
+  if (sum([...before, ...after].map((d) => d.sold!)) < ENOUGH_SOLD) return null;
   const rate = (list: Day[]) => sum(list.map((d) => d.sold!)) / list.length;
   const [b, a] = [rate(before), rate(after)];
   return {

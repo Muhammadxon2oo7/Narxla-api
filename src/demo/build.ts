@@ -1,7 +1,7 @@
 import { advisedPrice, cheapest } from "@/core/advice";
 import type { Market } from "@/core/market";
 import type { Alert, PriceChange, PriceDay, Product, Rival, SalesDay, User } from "@/db/repo";
-import { inScript } from "@/i18n";
+import { goodInScript, inScript } from "@/i18n";
 import { board, oldPriceOf } from "@/server/board";
 import { adviceFor, adviceMap, asPrice } from "@/server/watch";
 import { shopName } from "@/sources/registry";
@@ -14,8 +14,9 @@ export const DEMO_USER: User = {
 export interface Seed {
   title: string;
   ru: string;
-  variant: string;
-  variantRu: string;
+  /** Rangi turlicha do'konlar solishtirilgan bo'lsa, yozilmaydi: rang narxni o'zgartirmagan tovarlar tanlangan. */
+  variant?: string;
+  variantRu?: string;
   category: number;
   litres: number | null;
   price: number;
@@ -48,7 +49,7 @@ export function shopOf(seeds: Seed[], table: { marketplace: Market; commission: 
   const at = new Date(now.getTime() - 48 * 60_000).toISOString();
   const products: Product[] = seeds.map((s, i) => ({
     id: i + 1, shop_id: s.table ? 1 : 0, marketplace: s.table ? table.marketplace : "uzum", external_product: 900_000 + (s.group ?? i + 1), external_sku: 910_001 + i, code: null,
-    title: lang === "ru" ? s.ru : inScript(lang, s.title), variant: lang === "ru" ? s.variantRu : inScript(lang, s.variant),
+    title: lang === "ru" ? s.ru : goodInScript(lang, s.title), variant: lang === "ru" ? (s.variantRu ?? null) : s.variant ? goodInScript(lang, s.variant) : null,
     category_name: null, category_id: s.table ? null : s.category, litres: s.litres, price: s.price, stock: s.stock,
     uzum_litres: s.noSize ? 0 : null, own_commission: null, own_logistics: null,
     shop_commission: s.table ? table.commission : null, shop_delivery: s.table ? table.delivery : null,

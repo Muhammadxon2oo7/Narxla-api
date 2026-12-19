@@ -12,6 +12,9 @@ export const uzbekMarks = (s: string) => s.replace(/([OoGg])'/g, "$1\u02BB").rep
 /** Egasi yozmagan, bizning o'zbekcha matnni (masalan, tovar nomi) tanlangan yozuvga o'giradi. */
 export const inScript = (lang: Lang, text: string) => (lang === "uzc" ? toCyrillic(uzbekMarks(text)) : lang === "uz" ? uzbekMarks(text) : text);
 
+/** Tovar nomi: brend va model (bosh harfli yoki raqamli so'z) o'z yozuvida qoladi, qolgani tanlangan yozuvga o'tadi. */
+export const goodInScript = (lang: Lang, title: string) => title.split(" ").map((w) => (/\p{Lu}|\d/u.test(w) ? w : inScript(lang, w))).join(" ");
+
 export function fill(template: string, vars: Vars = {}): string {
   return template.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`));
 }

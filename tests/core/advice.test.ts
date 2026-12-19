@@ -104,6 +104,8 @@ describe("sotuv tahlili", () => {
   it("o'zgarishdan oldin va keyingi kunlarni solishtiradi, o'zgargan kun kirmaydi", () => {
     const days = [...span(1, 7, 100_000, 2), ...span(8, 1, null, 9), ...span(9, 5, 90_000, 3)];
     expect(effectOf(inputs, days, { day: "2026-11-08", was: 100_000, price: 90_000 })).toMatchObject({ daysBefore: 7, daysAfter: 5, before10: 20, after10: 30 });
+    // Ikki tomonda jami 10 tadan kam sotilsa, farq tasodif bo'lishi mumkin.
+    expect(effectOf(inputs, [...span(1, 7, 100_000, 0), ...span(8, 1, null, 9), ...span(9, 5, 90_000, 1)], { day: "2026-11-08", was: 100_000, price: 90_000 })).toBeNull();
     expect(effectOf(inputs, days.slice(0, 10), { day: "2026-11-08", was: 100_000, price: 90_000 })).toBeNull();
   });
 });

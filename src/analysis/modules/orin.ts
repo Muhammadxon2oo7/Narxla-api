@@ -15,10 +15,11 @@ export const orin: Module = {
     const dear = n(list.filter((x) => x.p.price > x.a.mid));
     const cheap = n(list.filter((x) => x.a.cheaper === 0 && x.p.price < x.a.low));
     const up = list.flatMap(({ i }) => (i.to !== null && i.to > i.price && i.result && i.gain !== null ? [{ now: i.result.profit, then: i.gain, sold: i.sold30 }] : []));
+    const room = n(list.filter(({ i }) => i.to !== null && i.to > i.price && i.gain !== null));
     const thin = list.filter((x) => x.a.count < 3).length;
     return {
       id: "orin", columns: [...columns],
-      headline: dear > 0 ? t("an.orin.dear", { n: dear, m: n(list) }) : cheap > 0 ? t("an.orin.cheap", { n: cheap, m: n(list) }) : t("an.orin.even", { m: n(list) }),
+      headline: [dear > 0 ? t("an.orin.dear", { n: dear, m: n(list) }) : cheap > 0 ? t("an.orin.cheap", { n: cheap, m: n(list) }) : t("an.orin.even", { m: n(list) }), room > 0 && t("an.orin.room", { n: room })].filter(Boolean).join(" "),
       impact: raise(up),
       rows: list.sort((a, b) => gapOf(b.p.price, b.a.mid) - gapOf(a.p.price, a.a.mid)).map(({ p, a }) =>
         rowOf(p, p.price > a.mid ? "attention" : p.price < a.low ? "ok" : null, { price: p.price, low: a.low, mid: a.mid, high: a.high, shops: a.count, cheaper: a.cheaper, gap: gapOf(p.price, a.mid) })),

@@ -35,6 +35,11 @@ describe("namuna do'kon", () => {
     const own = new Map(shop.products.map((p) => [p.id, p.title]));
     for (const r of shop.rivals) expect(likeness(own.get(r.product_id)!, r.title), `${own.get(r.product_id)} | ${r.title}`).toBeGreaterThanOrEqual(SAME);
   });
+  it("kirill yozuvida brend va model buzilmaydi, qolgan so'z o'giriladi", () => {
+    const names = demoShop("uzc").products.map((p) => p.title);
+    expect(names).toContain("Xiaomi Electric Kettle 2 чойнак");
+    expect(names.join(" ")).not.toMatch(/Хиаоми|Сонй|ЖБЛ/);
+  });
   it("har holat bor: zarar, ergashmaslik, tannarxi yo'q, o'lchami yo'q, aksiya, chizilgan narx", () => {
     expect([overview.loss > 0, overview.dear > 0, overview.raise > 0]).toEqual([true, true, true]);
     expect(new Set([...shop.advices.values()].map((a) => a.advice.kind))).toEqual(new Set(["move", "below_floor", "no_data", "stay", "far"]));
