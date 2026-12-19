@@ -6,6 +6,7 @@ import { botState } from "@/server/bot-state";
 import { errorKind, log } from "@/server/log";
 import { apiUrl, appUrl } from "@/server/url";
 import { dueShops, syncShop } from "@/sync/shop";
+import { refreshMarket } from "@/market";
 import { pollService } from "@/watch/service";
 import { installUzumGuard } from "@/uzum/guard";
 
@@ -50,6 +51,7 @@ export function boot() {
         await pollService(db(), { key, field }).catch(() => { serviceAfter = Date.now() + 60 * MINUTE; });
       }
       if (bot) await sendAlerts(bot, db(), appUrl());
+      if (process.env.MARKET !== "0") await refreshMarket(db());
       const old = new Date(Date.now() - 30 * 24 * 60 * MINUTE).toISOString();
       db().prepare("DELETE FROM chats WHERE updated_at < ?").run(old);
       db().prepare("DELETE FROM updates WHERE at < ?").run(old);

@@ -39,6 +39,14 @@ export function dayName(lang: Lang, day: string, year = false): string {
   const month = inScript(lang, MONTHS.uz[m - 1]!);
   return year ? `${y}-${lang === "uzc" ? "йил" : "yil"} ${d}-${month}` : `${d}-${month}`;
 }
+/** "2026-11" -> "2026-yil noyabr" / "ноябрь 2026" */
+export function monthName(lang: Lang, month: string): string {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  if (lang !== "ru") return `${y}-${lang === "uzc" ? "йил" : "yil"} ${inScript(lang, MONTHS.uz[m - 1]!)}`;
+  return `${MONTHS.ru[m - 1]!.replace(/та$/, "т").replace(/[ая]$/, (x) => (m === 5 ? "й" : x === "я" ? "ь" : ""))} ${y}`;
+}
+/** O'zgarish belgisi bilan: "+3,3%", "−0,3%". */
+export const signed = (bp: number) => `${bp > 0 ? "+" : bp < 0 ? "\u2212" : ""}${pct(Math.abs(bp))}`;
 /** Toshkent vaqti bilan: "19-dekabr, 14:30" */
 export function momentName(lang: Lang, iso: string): string {
   const local = new Date(new Date(iso).getTime() + 5 * 3_600_000).toISOString();

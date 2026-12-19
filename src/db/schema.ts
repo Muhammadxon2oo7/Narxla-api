@@ -311,4 +311,8 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE products ADD COLUMN promo_until TEXT;
   ALTER TABLE products ADD COLUMN promo_in INTEGER NOT NULL DEFAULT 0;
   `,
+  /* sql */ `
+  -- Ochiq statistikadan o'qilgan bozor narxlari. Bitta qator: oxirgi to'g'ri javob va oxirgi urinish vaqti.
+  CREATE TABLE market (id INTEGER PRIMARY KEY CHECK (id = 1), body TEXT, tried_at TEXT NOT NULL) STRICT;
+  `,
 ];

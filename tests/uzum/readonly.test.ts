@@ -156,11 +156,16 @@ describe("manba kodi", () => {
     expect(all.filter((f) => /(?:\bimport|\brequire)\(\s*[^"'\s]/.test(f.text)).map((f) => f.p)).toEqual([]);
   });
   // To'siqning o'zi (guard.ts) ham ro'yxatda: u fetch'ni o'raydi, so'rov yubormaydi.
-  it("serverda tarmoqqa faqat Uzum mijozi, o'z serverimiz va sozlangan ma'lumot xizmati chiqadi, brauzer faqat o'z saytiga", () => {
+  it("serverda tarmoqqa faqat Uzum mijozi, o'z serverimiz, ochiq statistika va sozlangan ma'lumot xizmati chiqadi, brauzer faqat o'z saytiga", () => {
     const calls = all.filter((f) => !f.p.startsWith("scripts") && /\bfetch\(|[=:,(]\s*(?:globalThis\.)?fetch\b(?!\w*\s*:)|XMLHttpRequest|WebSocket|sendBeacon/.test(f.text));
-    expect(calls.filter((f) => !f.text.startsWith('"use client"')).map((f) => f.p)).toEqual(["src/server/api.ts", "src/uzum/client.ts", "src/uzum/guard.ts", "src/watch/service.ts"]);
+    expect(calls.filter((f) => !f.text.startsWith('"use client"')).map((f) => f.p)).toEqual(["src/market/siat.ts", "src/server/api.ts", "src/uzum/client.ts", "src/uzum/guard.ts", "src/watch/service.ts"]);
     // Sayt alohida tursa, faqat sozlamadagi o'z serverimizga boradi: manzil boshqa joydan kelmaydi.
     expect(calls.find((f) => f.p === "src/server/api.ts")!.text.match(/\bfetch\([^,]+,/g)).toEqual(["fetch(`${url}/api/ichki`,", "fetch(url + new URL(request.url).pathname,"]);
+    // Ochiq statistika: manzili o'zgarmas, faqat o'qiladi.
+    const open = calls.find((f) => f.p === "src/market/siat.ts")!.text;
+    expect(open.match(/method: "\w+"/g)).toEqual(['method: "GET"']);
+    expect(open.match(/transport\(`[^`]+`/g)).toEqual(["transport(`${SOURCE}/api/sdmx/${path}`"]);
+    expect(all.find((f) => f.p === "src/market/pack.ts")!.text).toContain('export const SOURCE = "https://siat.stat.uz";');
     // Ma'lumot xizmatidan ham faqat o'qiladi.
     expect(calls.find((f) => f.p === "src/watch/service.ts")!.text.match(/method: "\w+"/g)).toEqual(['method: "GET"']);
     for (const f of calls.filter((c) => !["src/uzum/client.ts", "src/watch/service.ts"].includes(c.p))) expect(f.text, f.p).not.toMatch(/fetch\(\s*["'`]https?:/);
