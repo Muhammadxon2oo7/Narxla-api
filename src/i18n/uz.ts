@@ -1221,7 +1221,7 @@ export const uz = {
   "offer.out": "sotuvda yo'q",
   "offer.odd": "narxi juda uzoq",
   "offer.when": "{when} o'qilgan",
-  "offer.wait": "Do'konlardan qidirilmoqda. Birinchi natija bir necha soatda chiqadi.",
+  "offer.wait": "Do'konlardan qidirilmoqda. Birinchi natijalar 1 yoki 2 daqiqada chiqadi, Uzumniki keyingi yangilanishda.",
   "offer.none": "{n} ta do'konda shu nomli tovar topilmadi. Nomga brend va model raqamini yozsangiz, topilish ehtimoli oshadi.",
   "offer.more": "O'xshash tovarlar",
   "rival.market": "do'kon sahifasidan, {when}",
@@ -1595,6 +1595,7 @@ export const uz = {
   "offer.reviews": "{n} ta sharh",
   "so.why.owner": "Sayt qoidasi tovar sahifalarini o'qishga ruxsat beradi. Foydalanish shartlari to'liq o'rganilmagan, yurist ko'rishi kerak.",
   "map.span": "{low} dan {high} gacha",
+  "offer.alias": "Nom shunday tushunildi: {name}. Noto'g'ri bo'lsa, tovar nomini aniqroq yozing.",
 } as const;
 
 export type MessageKey = keyof typeof uz;

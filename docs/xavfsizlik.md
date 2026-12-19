@@ -57,3 +57,7 @@ Uzum javobidan xaridorga oid hech narsa o'qilmaydi: sotuvlar tovar bo'yicha yig'
 ## Shifr sirini almashtirish
 
 `SECRET_KEYS` ga yangi sir birinchi bo'lib yoziladi, eskisi ikkinchi bo'lib qoladi. Keyingi yangilanishda har kalit yangi sir bilan qayta shifrlanadi, shundan keyin eskisini olib tashlash mumkin.
+
+## Nomni aniqlash xizmati
+
+`GROQ_API_KEY` yozilgan bo'lsa, brendi yoki modeli tushunarsiz tovar nomlari `api.groq.com` ga yuboriladi. Faqat nomning o'zi ketadi. Narx, tannarx, do'kon, foydalanuvchi raqami va kalitlar yuborilmaydi. Buni `tests/names` va `tests/uzum/readonly.test.ts` tekshiradi. Javob ma'lumot deb qabul qilinadi, buyruq deb emas.

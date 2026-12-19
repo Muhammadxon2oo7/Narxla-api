@@ -73,8 +73,8 @@ Uzumning rasmiy API'si boshqa sotuvchi narxini bermaydi, saytning o'zi serverdan
 Boshqa do'konlarda kengaytma sahifani faqat belgisi bosilganda o'qiydi: hamma saytga doimiy ruxsat so'rash ishonchga zarar.
 Kengaytma faqat kuzatuvdagi tovar narxini yuboradi, boshqa ochilgan sahifalar haqida hech narsa yubormaydi. 3 kundan eski narxga qarab tavsiya berilmaydi.
 
-**9. Sun'iy intellekt ishlatilmaydi.**
-Bu yerda hamma javob arifmetika va qoidadan chiqadi: bir xil kirish doim bir xil natija beradi va uni tushuntirib bo'ladi. Ma'lumot ham tashqi xizmatga ketmaydi.
+**9. Hisob va tavsiyada sun'iy intellekt ishlatilmaydi.** (Nomni aniqlash bundan mustasno: 29-qaror.)
+Bu yerda hamma javob arifmetika va qoidadan chiqadi: bir xil kirish doim bir xil natija beradi va uni tushuntirib bo'ladi. Narx va do'kon ma'lumoti tashqi xizmatga ketmaydi.
 
 **10. Narx tarixi ulangan kundan boshlanadi.**
 Uzum API'si eski narxlarni bermaydi. Shuning uchun yetishmagan kunlar bo'lsa, "mos" deb emas, "hozircha mos, 30 kundan shunchasi ko'rilgan" deb yozamiz.
@@ -138,6 +138,12 @@ Ctrl+K yoki tepadagi tugma ochadi, bo'lim, tovar, saqlangan jadval va savollarni
 
 **28. Uzum narxi ochiq sahifadan, qidiruvidan emas.**
 Uzumning ichki qidiruvi begona dasturga rad javobi beradi. Undan o'zini Uzumning o'z sayti deb tanishtirib o'tish mumkin, lekin bu aldash va istalgan kuni to'xtaydi. O'rniga Uzum qidiruv tizimlari uchun o'zi e'lon qilgan tovar ro'yxati va sahifalari o'qiladi. Bu sekinroq, evaziga yashiradigan narsa yo'q va sahifadagi mashina uchun yozuv barqaror. Serverdan o'qib bo'lmasligi haqidagi avvalgi xulosa o'z kuchida: xorijdagi serverga javob kelmaydi, shuning uchun yig'ish oddiy internetdagi kompyuterda yuradi.
+
+**29. Tushunarsiz yozilgan nomni til modeli aniqlaydi, narxni emas.**
+Sotuvchi "ayfon 15 pro 256" yoki "самсунг а16" deb yozadi, do'kon sahifasida esa "Apple iPhone 15 Pro 256GB" turadi. Brendi va raqami tushunarli nomga model kerak emas, qolganini Groq aniqlaydi. Javob tekshirilmasdan olinmaydi: odam yozmagan raqam qo'shilsa, brend almashsa yoki tanish bo'lmasa, nom o'z holicha qoladi. Aniqlangan nom ekranda ko'rsatiladi. Groq'ga faqat nom ketadi, narx, do'kon va egasi yuborilmaydi. Har nom bir marta so'raladi, kalit bo'lmasa dastur avvalgidek ishlaydi.
+
+**30. Yangi tovar navbat kutmaydi.**
+Yig'uvchi to'liq yurishni to'rt soatda bir qiladi, lekin har 20 soniyada yangi nom bor-yo'qligiga qaraydi va faqat uni qidiradi. So'rovlar orasidagi oraliq va kunlik chegara o'zgarmaydi.
 
 ## Tezlik
 

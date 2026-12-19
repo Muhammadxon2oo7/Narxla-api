@@ -8,6 +8,7 @@ import type { Som } from "@/core/money";
 import type { Db } from "@/db";
 import type { Product, Rival } from "@/db/repo";
 import { DEMO_URLS } from "@/demo/urls";
+import { aliasOf } from "@/names";
 import { enabled, shopName } from "@/sources/registry";
 import { errorKind, log } from "./log";
 import { inMarket } from "./rival-shop";
@@ -40,6 +41,8 @@ export interface OffersView {
   /** Nechta do'kondan qidirilgan va nechtasi ulangan. */
   looked: number;
   shops: number;
+  /** Nom tushunarsiz yozilgan bo'lsa, qaysi aniq nom bilan qidirilgani. */
+  alias?: string | null;
 }
 export const searchTitle = (p: { title: string; variant: string | null }) => `${p.title}${p.variant ? ` ${p.variant}` : ""}`.trim().slice(0, 200);
 const openShops = () => SHOPS.filter((s) => enabled(s.id)).length;
@@ -48,23 +51,24 @@ const openShops = () => SHOPS.filter((s) => enabled(s.id)).length;
 const placeOf = (o: { source: string; seller: string | null }) => (o.seller ? inMarket(o.seller) : shopName(o.source));
 
 /** Bozor bazasi ochilmasa ham tovar sahifasi ishlayveradi. */
-export function offersOf(p: { title: string; variant: string | null; price: Som } & Partial<Pick<Product, "marketplace" | "external_product">>, rivals: Pick<Rival, "url">[], market: () => MarketDb = marketDb): OffersView {
+export function offersOf(p: { title: string; variant: string | null; price: Som } & Partial<Pick<Product, "marketplace" | "external_product">>, rivals: Pick<Rival, "url">[], market: () => MarketDb = marketDb, alias: string | null = null): OffersView {
   try {
     const db = market();
     const watched = new Set(rivals.map((r) => r.url));
     const sellers = new Set(rivals.flatMap((r) => (r.url && readLink(r.url)?.product) || []));
     const own = p.marketplace === "uzum" ? p.external_product : undefined;
     const title = searchTitle(p);
-    const list = offersFor(db, title).filter((o) => enabled(o.source) && (o.product === null || o.product !== own)).flatMap((o): OfferView[] => {
+    const both = new Map([title, ...(alias ? [alias] : [])].flatMap((name) => offersFor(db, name).map((o) => [o.id, { ...o, score: Math.max(likeness(title, o.title), alias ? likeness(alias, o.title) : 0) }] as const)));
+    const list = [...both.values()].sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price).filter((o) => enabled(o.source) && (o.product === null || o.product !== own)).flatMap((o): OfferView[] => {
       // Ball saqlanganidan emas, hozirgi qoidadan: qoida tuzatilsa, eski topilmalar ham darrov to'g'rilanadi.
-      const score = likeness(title, o.title);
+      const score = o.score;
       return score < ALIKE ? [] : [{ id: o.id, shop: placeOf(o), source: o.source, key: (o.seller ?? shopName(o.source)).toLowerCase(), reviews: o.reviews, title: o.title, url: o.url, price: o.price, inStock: o.inStock, seen_at: o.seen_at, score, same: score >= SAME, odd: isFarPrice(p.price, o.price), watched: watched.has(o.url) || (o.product !== null && sellers.has(o.product)) }];
     });
     // Ishonchlisi oldin: ko'p sotuvchili marketda o'xshashlari aynan shusini ro'yxatdan siqib chiqarmasin.
     // Bitta sotuvchining bitta sahifasidagi ranglar bir qator: narxi boshqa turi alohida qoladi.
     const rows = new Map<string, OfferView>();
     for (const o of list.sort((a, b) => Number(b.same) - Number(a.same))) { const k = o.url.includes("?skuId=") ? `${o.url.split("?")[0]} ${o.price} ${o.same} ${o.inStock}` : o.url; if (!rows.has(k)) rows.set(k, o); }
-    return { list: [...rows.values()].slice(0, 24), looked: lookedIn(db, title), shops: openShops() };
+    return { list: [...rows.values()].slice(0, 24), looked: lookedIn(db, alias ?? title), shops: openShops(), alias };
   } catch (e) {
     log("job_failed", { job: "offers", kind: errorKind(e) });
     return { list: [], looked: 0, shops: openShops() };
@@ -95,9 +99,12 @@ export function shopsHealth(market: () => MarketDb = marketDb): Health[] {
   }
 }
 
+/** Hamma do'kondagi tovar nomlari, takrorsiz. Kimniki ekani olinmaydi. */
+export const titlesOf = (db: Db): string[] => [...new Set((db.prepare("SELECT p.title, p.variant FROM products p JOIN shops s ON s.id = p.shop_id ORDER BY p.id DESC").all() as { title: string; variant: string | null }[]).map(searchTitle))];
+
 /** Qidiriladigan nomlar va havolalar bozor bazasiga o'tadi, topilgan yangi narxlar raqobatchilarga yoziladi. */
 export function trade(db: Db, market: MarketDb = marketDb(), now = new Date()): number {
-  want(market, (db.prepare("SELECT p.title, p.variant FROM products p JOIN shops s ON s.id = p.shop_id").all() as { title: string; variant: string | null }[]).map(searchTitle), now);
+  want(market, titlesOf(db).flatMap((t) => [t, aliasOf(db, t) ?? t]), now);
   const rivals = db.prepare("SELECT r.id, r.url, r.seen_at, s.user_id, r.external_product product, r.external_sku sku FROM rivals r JOIN products p ON p.id = r.product_id JOIN shops s ON s.id = p.shop_id WHERE r.url IS NOT NULL").all() as { id: number; url: string; seen_at: string; user_id: number; product: number | null; sku: number | null }[];
   // Namuna do'kondagi sahifalar ham kuzatiladi: ularning haqiqiy narx tarixi shu kundan yig'iladi.
   // Uzum havolasi ikki tilda bir xil sahifa, ro'yxatda esa ruschasi turadi.

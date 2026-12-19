@@ -387,4 +387,9 @@ export const MIGRATIONS: string[] = [
   -- Raqobatchi narxi kamida shuncha foiz tushsa xabar beriladi (bp).
   ALTER TABLE users ADD COLUMN step INTEGER NOT NULL DEFAULT 100 CHECK (step BETWEEN 100 AND 5000);
   `,
+  /* sql */ `
+  -- Har xil yozilgan tovar nomining aniq ko'rinishi. Bo'sh: aniqlab bo'lmagan. Kimniki ekani yozilmaydi.
+  CREATE TABLE names (title TEXT PRIMARY KEY, name TEXT, at TEXT NOT NULL) STRICT, WITHOUT ROWID;
+  CREATE TABLE names_asked (day TEXT PRIMARY KEY, n INTEGER NOT NULL) STRICT, WITHOUT ROWID;
+  `,
 ];

@@ -38,6 +38,14 @@ async function round() {
   ends.forEach((e, i) => say({ source: on[i]!.id, end: e.status === "fulfilled" ? e.value : "error" }));
 }
 
+/** Odam tovar qo'shib, javob kutib turibdi: shu nomlar navbatsiz qidiriladi. */
+async function quick() {
+  const on = SHOPS.filter((s) => enabled(s.id) && !elsewhere.has(s.id));
+  const done = await Promise.allSettled(on.map((shop) => new Collector({ db, shop, agent }).quick()));
+  const n = Math.max(0, ...done.map((d) => (d.status === "fulfilled" ? d.value : 0)));
+  if (n > 0) say({ quick: n });
+}
+
 if (mode === "holat") {
   console.table(db.prepare("SELECT id, listed_at, read_at, failed, stopped_at, stop, detail FROM sources").all());
 } else if (mode === "yoq") {
@@ -63,7 +71,10 @@ if (mode === "holat") {
 } else {
   for (;;) {
     await round();
-    // Kuniga olti marta qaraydi, har sahifa esa 20 soatda bir martadan ko'p o'qilmaydi.
-    await new Promise((r) => setTimeout(r, 4 * HOUR));
+    // Kuniga olti marta qaraydi, har sahifa esa 20 soatda bir martadan ko'p o'qilmaydi. Orada faqat yangi qo'shilgan tovarlar qidiriladi.
+    for (const until = Date.now() + 4 * HOUR; Date.now() < until;) {
+      await new Promise((r) => setTimeout(r, 20_000));
+      await quick();
+    }
   }
 }

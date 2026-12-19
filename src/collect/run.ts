@@ -109,11 +109,25 @@ export class Collector {
       .map((x) => x.url);
   }
 
-  async look(): Promise<void> {
+  /** Navbat kutmaydigan yo'l: faqat hali qidirilmagan nomlar. Ro'yxat olinmagan yoki manba to'xtagan bo'lsa, hech narsa so'ralmaydi. */
+  async quick(): Promise<number> {
+    const { db, shop } = this.r;
+    if (this.state().stopped_at || !this.state().listed_at) return 0;
+    const since = new Date(this.now().getTime() - 45 * 24 * HOUR).toISOString();
+    const { n } = db.prepare("SELECT count(*) n FROM wants w WHERE w.asked_at >= ? AND NOT EXISTS (SELECT 1 FROM looks l WHERE l.want = w.id AND l.source = ?)").get(since, shop.id) as { n: number };
+    if (n === 0) return 0;
+    try { await this.look(true); } catch (e) {
+      if (!(e instanceof Halt)) throw e;
+      if (e.why !== "budget") this.stop(e.why, e.message);
+    }
+    return n;
+  }
+
+  async look(fresh = false): Promise<void> {
     const { db, shop } = this.r;
     const since = new Date(this.now().getTime() - 45 * 24 * HOUR).toISOString();
     const again = new Date(this.now().getTime() - FOUND_DAYS * 24 * HOUR).toISOString();
-    const wants = db.prepare("SELECT w.id, w.title FROM wants w LEFT JOIN looks l ON l.want = w.id AND l.source = ? WHERE w.asked_at >= ? AND (l.at IS NULL OR l.at < ?) ORDER BY l.at IS NOT NULL, l.at LIMIT 400").all(shop.id, since, again) as { id: number; title: string }[];
+    const wants = db.prepare("SELECT w.id, w.title FROM wants w LEFT JOIN looks l ON l.want = w.id AND l.source = ? WHERE w.asked_at >= ? AND (l.at IS NULL OR l.at < ?) ORDER BY l.at IS NOT NULL, l.at, w.asked_at DESC, w.id DESC LIMIT 400").all(shop.id, since, fresh ? "" : again) as { id: number; title: string }[];
     for (const w of wants) {
       for (const url of this.candidates(w.title)) {
         const known = offersOn(db, shop.id, url)[0];

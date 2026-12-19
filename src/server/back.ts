@@ -4,7 +4,7 @@ import { RULES } from "@/core/advice";
 import { MARKETS, MAX_FILE, MAX_SHOPS } from "@/core/market";
 import { MAX_SOM } from "@/core/money";
 import { db } from "@/db";
-import { createGuest, ownerRepo, userByTelegram, type Lang, type OwnerRepo, type SavedView, type Shop, type User } from "@/db/repo";
+import { createGuest, ownerRepo, userByTelegram, type Lang, type OwnerRepo, type Product, type Rival, type SavedView, type Shop, type User } from "@/db/repo";
 import { isLang, translator, type MessageKey } from "@/i18n";
 import { storedMarket, type MarketPack } from "@/market";
 import { storedRates, type Rates } from "@/market/cbu";
@@ -25,7 +25,8 @@ import { FOE_DAYS, foesOf } from "./foes";
 import { allow } from "./limit";
 import { rivalRows, shopView } from "./overview";
 import { marketTypes } from "./market-view";
-import { nearOffers, offerAtId, offersOf, shopsHealth, type OffersView } from "./offers";
+import { nearOffers, offerAtId, offersOf, searchTitle, shopsHealth, type OffersView } from "./offers";
+import { aliasOf } from "@/names";
 import { productProps } from "./product-props";
 import { closeSession, createKeepLink, openSession, peekLoginLink, sessionUser, useLoginLink as spendLoginLink } from "./session";
 import { statistics, statsFrom } from "./stats";
@@ -161,6 +162,8 @@ function mapFrom(s: Sent, table: Table): ColumnMap {
   }
 }
 
+/** Tovar uchun do'konlarda topilgani. Nomi tushunarsiz yozilgan bo'lsa, aniqlangan nomi bilan ham qidirilgan. */
+const found = (p: Product, rivals: Pick<Rival, "url">[]) => offersOf(p, rivals, undefined, aliasOf(db(), searchTitle(p)));
 const Params = z.record(z.string().max(20), z.string().max(60)).refine((v) => Object.keys(v).length <= 20);
 /** Tahlil uchun hamma ma'lumot. Faqat shu odamniki va ochiq bozor ma'lumoti. */
 function analysisOf(o: Owner, c: Caller, params: Record<string, string>): Context {
@@ -170,7 +173,7 @@ function analysisOf(o: Owner, c: Caller, params: Record<string, string>): Contex
   const own = Map.groupBy(rivals, (r) => r.product_id);
   return context({
     user: o.user, products: o.repo.products(), history: historyOnce(o.repo), changes: o.repo.changes(10_000), sales: o.repo.sales(from), read: o.repo.salesRead(from), rivals,
-    offers: (p) => offersOf(p, own.get(p.id) ?? []).list, near: (brands) => nearOffers(brands, now),
+    offers: (p) => found(p, own.get(p.id) ?? []).list, near: (brands) => nearOffers(brands, now),
     market: storedMarket(db()), rates: storedRates(db()), now, params, t: translator(c.lang ?? o.user.lang),
   });
 }
@@ -234,7 +237,7 @@ export const back = {
     return {
       shops: o.repo.shops().map(info), resting: o.repo.resting(),
       // Faqat raqobatchisi yo'q do'konda kerak: u yerda bozor narxi allaqachon topilgan bo'lishi mumkin.
-      found: o.repo.rivals().length > 0 ? 0 : products.slice(0, 500).filter((p) => offersOf(p, []).list.some((x) => x.same && !x.odd && x.inStock)).length,
+      found: o.repo.rivals().length > 0 ? 0 : products.slice(0, 500).filter((p) => found(p, []).list.some((x) => x.same && !x.odd && x.inStock)).length,
       ...shopView({ user: o.user, products, history, changes: [], sales: o.repo.sales(from), read: o.repo.salesRead(from), advices: advices(o.repo, o.user, products, now), rivals: o.repo.rivals() }, now),
     };
   }),
@@ -246,7 +249,7 @@ export const back = {
     const p = isId(id) ? o.repo.product(id) : undefined;
     if (!p) return { item: null, offers: null as OffersView | null };
     const from = statsFrom(new Date());
-    return { offers: offersOf(p, o.repo.rivals(p.id)), item: productProps({ ...o.user, lang: c.lang ?? o.user.lang }, p, o.repo.history(p.id), { rivals: o.repo.rivals(p.id), changes: o.repo.changes(20, p.id), days: (rival) => o.repo.rivalHistory(rival, 60) }, o.repo.variants(p.id), storedMarket(db()), { sales: o.repo.sales(from), read: o.repo.salesRead(from) }) };
+    return { offers: found(p, o.repo.rivals(p.id)), item: productProps({ ...o.user, lang: c.lang ?? o.user.lang }, p, o.repo.history(p.id), { rivals: o.repo.rivals(p.id), changes: o.repo.changes(20, p.id), days: (rival) => o.repo.rivalHistory(rival, 60) }, o.repo.variants(p.id), storedMarket(db()), { sales: o.repo.sales(from), read: o.repo.salesRead(from) }) };
   }),
   costsPage: mine((o) => ({ shops: o.repo.shops().length, asks: missingCosts(o.repo.products()) })),
   statsPage: mine((o, c) => {

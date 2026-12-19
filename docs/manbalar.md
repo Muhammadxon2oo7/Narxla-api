@@ -75,6 +75,10 @@ Qoidalar, hammasi testda:
 | Holatini ko'rish | `npm run yigish -- holat` |
 | To'xtagan manbani qayta yoqish | `npm run yigish -- yoq olcha` |
 
+### Nomi har xil yozilsa
+
+Nomda tanish brend va raqam bo'lsa, o'zi yetarli. Aks holda (masalan "ayfon 15 pro 256") nom Groq xizmatida aniqlanadi va ikkala nom bilan qidiriladi. Kalit `GROQ_API_KEY` da, bo'sh bo'lsa bu qism o'chiq. Bitta so'rovda 12 tagacha nom, kuniga 90 tagacha so'rov. Model nomni tushunadi, topilgan sahifa aynan shu tovar ekanini esa baribir pastdagi qoida hal qiladi.
+
 ### Aynan shu tovarmi
 
 Do'kondagi nom sotuvchi yozgan nomga aynan to'g'ri kelmaydi. Qoida 0 dan 100 gacha ball beradi ([same.ts](../src/core/same.ts)): 80 va undan yuqorisi "aynan shu", 60 dan 79 gacha "o'xshash". Hisobga faqat birinchisi kiradi. "Aynan shu" deyish uchun model belgisi mos kelishi shart, umumiy nom ("ayollar ko'ylagi") hech qachon unga yetmaydi.
