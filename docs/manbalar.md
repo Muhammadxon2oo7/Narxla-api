@@ -43,10 +43,11 @@ Do'kondagi nom sotuvchi yozgan nomga aynan to'g'ri kelmaydi. Qoida 0 dan 100 gac
 
 | O'lchov, 2026-12-19 | Juftlar | "Aynan shu" to'g'ri chiqqani | Bir xil juftlarning topilgani |
 | --- | --- | --- | --- |
-| Ko'r sinov, qoida juftlarni ko'rmagan | 124 | 92,9% | 83,2% |
-| Shu xatolar tuzatilgandan keyin, ikkala to'plam | 462 | 100% | 99% |
+| Birinchi ko'r sinov: qoida bu juftlarni ko'rmagan | 124 | 92,9% | 83,2% |
+| Ikkinchi ko'r sinov, birinchisidagi xatolar tuzatilgach | 138 | 89,3% | 94,3% |
+| Hamma xato tuzatilgach, hamma to'plam birga | 600 | 100% | 98% |
 
-Ikkinchi qator qoidani aynan shu juftlarga qarab tuzatgandan keyin olingan, shuning uchun yangi tovarlarda natija pastroq bo'ladi. Juftlar ochilgan sahifalardan olingan: umuman topilmagan tovarlar bu foizga kirmaydi. 15 ta noaniq juft chiqarib tashlangan. Belgini bitta tekshiruvchi qo'ygan, ikkinchi odam tekshirmagan.
+Oxirgi qator qoidani aynan shu juftlarga qarab tuzatgandan keyin olingan, shuning uchun unga tayanmang. Yangi tovarda kutiladigan natija ko'r sinovlarniki: 100 tadan 90 tasi atrofida. Ikkinchi sinovda nomzodlar qoidadan mustaqil tanlangan. Sahifasi umuman ochilmagan tovarlar bu foizlarga kirmaydi, noaniq juftlar chiqarib tashlangan. Belgini bitta tekshiruvchi qo'ygan, ikkinchi odam tekshirmagan.
 
 Oltin to'plam: [juftlar.json](../tests/gold/juftlar.json). Aniqlik 98 foizdan tushsa, test yiqiladi.
 

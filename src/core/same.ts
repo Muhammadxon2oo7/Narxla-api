@@ -18,7 +18,9 @@ const COMMON = new Set(
   "jeltyy sariq yellow orange oranjevyy midnight starlight titanium titan natural desert graphite cosmic space dark light sky navy mint cream beige bejevyy brown korichnevyy smartfoni telefoni televizori naushniklari gb gigabayt litr kg sm mm sht dona").split(" ").map((w) => words(w)[0] ?? w),
 );
 /** Bir xil raqamli, lekin boshqa tovar ekanini bildiradigan so'zlar: biri bor, ikkinchisida yo'q bo'lsa, bu aynan shu tovar emas. */
-const KIND = new Set(["pro", "max", "plus", "ultra", "mini", "lite", "fe", "air", "se", "play", "active", "slim", "digital", "classic", "premium", "ceramic", "watch", "tab", "buds", "flip", "fold", "book", "music", "prodigy"]);
+const KIND = new Set(["pro", "max", "plus", "ultra", "mini", "lite", "fe", "air", "se", "play", "active", "slim", "digital", "classic", "premium", "ceramic", "watch", "tab", "buds", "flip", "fold", "book", "music", "prodigy", "anc", "smart"]);
+/** Asl tovar emas: narxini solishtirib bo'lmaydi. */
+const FAKE = /\bcopy\b|\bkopiya|\breplik|\bnusxa/;
 /** Qurilma turi: ikkalasi boshqa-boshqa bo'lsa, qolgan so'zlar mos kelsa ham tovar boshqa. */
 const DEVICE = new Set(["iphone", "ipad", "macbook", "imac", "airpods", "playstation", "xbox"]);
 /** Qo'shimcha bilan sotiladigan to'plam narxi boshqa. */
@@ -100,7 +102,8 @@ function brand(title: string): string | null {
   return list.find((w) => BRANDS.has(w)) ?? Object.entries(LINE).find(([, re]) => re.test(list.join(" ")))?.[0] ?? null;
 }
 const uneven = <T,>(a: Set<T>, b: Set<T>) => [...a].some((x) => !b.has(x)) || [...b].some((x) => !a.has(x));
-const kinds = (title: string) => new Set(words(title.replace(/(?<=[a-z])(?=\d)/gi, " ")).flatMap((w) => (KIND.has(w) ? [w] : /^(?:chas[iy]|soat)/.test(w) ? ["watch"] : [])));
+/** "Smart-soat" tovar turi, "X9c Smart" esa model. */
+const kinds = (title: string) => new Set(words(searchLatin(title).replace(/\bsmart[- ]+(?=chas|soat|watch|band|braslet|telefon|tv)/g, "").replace(/(?<=[a-z])(?=\d)/g, " ")).flatMap((w) => (KIND.has(w) ? [w] : /^(?:chas[iy]|soat)/.test(w) ? ["watch"] : [])));
 
 /** Bir xil o'lchovda boshqa son: "40mm" va "44mm", "7 kg" va "8 kg". Bir nomda bir nechta bo'lsa, xulosa qilinmaydi. */
 const MEASURE = /(?<![a-z\d.,-])(\d+(?:[.,]\d+)?)\s*(mm|sm|cm|kg|ml|l|w|vt|mah)(?![a-z\d])/g;
@@ -118,8 +121,12 @@ const otherSize = (a: string, b: string) => {
   return [...sizes(a)].some(([u, v]) => v !== null && theirs.get(u) != null && Math.abs(v - theirs.get(u)!) > v * 0.03);
 };
 
-export function likeness(own: string, offer: string): number {
-  if (doubt(own, offer)) return 0;
+/** "Pro+" va "Pro Plus" bitta model, "Pro" esa boshqa. */
+const spelled = (title: string) => title.replace(/(?<=[\p{L}\d])\+(?=$|[\s,)/])/gu, " plus ");
+
+export function likeness(ownTitle: string, offerTitle: string): number {
+  const [own, offer] = [spelled(ownTitle), spelled(offerTitle)];
+  if (doubt(own, offer) || FAKE.test(searchLatin(own)) !== FAKE.test(searchLatin(offer))) return 0;
   const [m1, m2] = [memory(own), memory(offer)];
   if ((m1.disk && m2.disk && m1.disk !== m2.disk) || (m1.ram && m2.ram && m1.ram !== m2.ram)) return 0;
   const [b1, b2] = [brand(own), brand(offer)];

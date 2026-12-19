@@ -15,7 +15,7 @@ Quyidagilar yurist tasdiqlashi kerak bo'lgan ochiq savollar, xulosa emas.
 
 - **Do'konlarda topilgan narx asosan texnika uchun.** Ulangan olti do'kon telefon, maishiy texnika va aksessuar sotadi. Kiyim, kosmetika, oziq-ovqat deyarli topilmaydi.
 - **Uzumdagi raqobatchi narxi avtomatik topilmaydi.** Uni kengaytma, havola yoki jadval bilan o'zingiz qo'shasiz.
-- **"Aynan shu tovar" qoidasi xato qilishi mumkin.** Ko'r sinovda 100 tadan 93 tasi to'g'ri chiqqan ([manbalar.md](manbalar.md)). Shuning uchun topilgan narx o'zi raqobatchiga aylanmaydi: tugmani siz bosasiz.
+- **"Aynan shu tovar" qoidasi xato qilishi mumkin.** Ko'r sinovda 100 tadan taxminan 90 tasi to'g'ri chiqqan ([manbalar.md](manbalar.md)). Shuning uchun topilgan narx o'zi raqobatchiga aylanmaydi: tugmani siz bosasiz.
 - **Haqiqiy Uzum do'konida uzoq ishlatilmagan.** Mijoz bitta haqiqiy do'konning javoblariga solishtirilgan: tuzilishi, komissiya va yetkazish haqi mos keldi. Dasturning o'zi haqiqiy kalit bilan kunlab ishlagan emas. Javob boshqacha chiqsa, dastur taxmin qilmaydi: "Uzum javobi o'zgargan" deb to'xtaydi va oxirgi ma'lumotni ko'rsatadi.
 - **Boshqa marketlarning haqiqiy hisobot fayllari sinalmagan.** Ustun nomlari o'zbekcha, ruscha va inglizcha jadval namunalarida tekshirilgan. Ustun topilmasa yoki noto'g'ri topilsa, egasi ekranda o'zi ko'rsatadi.
 - **Bot haqiqiy Telegram bilan hali sinalmagan.** Soxta server bilan sinalgan, token kerak.
