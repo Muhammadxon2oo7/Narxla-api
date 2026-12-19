@@ -1,9 +1,12 @@
 import prices from "../../data/demo/narxlar-2026-12-19.json";
 import type { NearOffer } from "@/analysis/types";
 import type { User } from "@/db/repo";
+import type { DemoKin } from "@/server/kin";
 import { tashkentDay } from "@/tariffs";
+import alike from "../../data/demo/oxshash.json";
 import more from "../../data/demo/qoshimcha-2026-12-19.json";
 import { alertsOf, shopOf, type LivePrices, type Seed } from "./build";
+import { DEMO_PAGES } from "./urls";
 
 /**
  * Namuna do'kon. Raqobatchi do'konlarning narxi haqiqiy: shu kuni ochiq sahifalardan o'qilgan, havolasi bilan.
@@ -12,18 +15,20 @@ import { alertsOf, shopOf, type LivePrices, type Seed } from "./build";
 type Good = keyof typeof prices.goods;
 /** Dastur bilan kelgan narxlarning eng oxirgisi shu paytda o'qilgan. */
 export const DEMO_AT = new Date(Math.max(Date.parse(prices.at), ...more.flatMap((m) => m.offers.map((o) => Date.parse(o.seen_at)))));
-const holder = globalThis as typeof globalThis & { __narxlaNamuna?: { live: LivePrices; at: Date } };
+const holder = globalThis as typeof globalThis & { __narxlaNamuna?: { live: LivePrices; kin: DemoKin; at: Date } };
 /** Bazadagi yangi narxlar bo'lsa, namuna shulardan o'qiydi. Ularning eng yangisi namunaning "hozir"i: eskirgan narx yangi bo'lib ko'rinmaydi. */
-export function setLive(live: LivePrices): void {
+export function setLive(live: LivePrices, kin: DemoKin = {}): void {
   const last = Object.values(live).map((x) => x.seen_at).sort().at(-1);
-  holder.__narxlaNamuna = { live, at: last && Date.parse(last) > DEMO_AT.getTime() ? new Date(last) : DEMO_AT };
+  holder.__narxlaNamuna = { live, kin, at: last && Date.parse(last) > DEMO_AT.getTime() ? new Date(last) : DEMO_AT };
 }
 export const demoAt = (): Date => holder.__narxlaNamuna?.at ?? DEMO_AT;
 export const demoDay = (): string => tashkentDay(demoAt());
 export const DEMO_NEAR = prices.near as NearOffer[];
+/** Dastur bilan kelgan o'xshashlar: baza javob bermasa ham namuna bo'sh qolmaydi. */
+const ALIKE = alike as unknown as DemoKin;
 const TABLE = { marketplace: "other", commission: 0, delivery: 25_000 } as const;
 
-const own = (good: Good, s: Omit<Seed, "offers">): Seed => ({ ...s, offers: prices.goods[good] });
+const own = (good: Good, s: Omit<Seed, "offers">): Seed => ({ ...s, page: DEMO_PAGES[good] ?? null, offers: prices.goods[good] });
 const SEEDS: Seed[] = [
   own("tune520", { title: "JBL Tune 520BT quloqchin", ru: "Наушники JBL Tune 520BT", category: 12980, litres: 3, price: 449_000, cost: 365_000, sold: 19, stock: 24, path: [[59, 529_000], [24, 489_000], [9, 449_000]], pace: [0.3, 0.5, 0.8] }),
   own("kettle2", { title: "Xiaomi Electric Kettle 2 choynak", ru: "Электрочайник Xiaomi Electric Kettle 2", variant: "oq", variantRu: "белый", category: 12587, litres: 6, price: 489_000, cost: 290_000, sold: 26, stock: 31, path: [[59, 519_000], [17, 489_000]], pace: [0.6, 0.9] }),
@@ -40,8 +45,8 @@ const SEEDS: Seed[] = [
   own("g102", { title: "Logitech G102 LIGHTSYNC sichqoncha", ru: "Мышь Logitech G102 LIGHTSYNC", category: 12270, litres: 1, price: 259_000, cost: 180_000, sold: 29, stock: 40, path: [[59, 259_000]], pace: [0.95] }),
   own("c200", { title: "Rapoo C200 veb-kamera", ru: "Веб-камера Rapoo C200", variant: "qora", variantRu: "чёрный", category: 0, litres: null, price: 315_000, cost: 210_000, sold: 11, stock: 18, path: [[59, 315_000]], pace: [0.35], table: true }),
   own("lbp6030", { title: "Canon LBP6030 printer", ru: "Принтер Canon LBP6030", variant: "oq", variantRu: "белый", category: 0, litres: null, price: 2_190_000, cost: 1_790_000, sold: 3, stock: 28, path: [[59, 2_190_000]], pace: [0.1], table: true }),
-  ...(more as Seed[]),
+  ...(more as Seed[]).map((s) => ({ ...s, page: DEMO_PAGES[s.title] ?? null })),
 ];
 
-export const demoShop = (lang: User["lang"] = "uz") => shopOf(SEEDS, TABLE, demoAt(), lang, { live: holder.__narxlaNamuna?.live ?? {}, grow: true });
+export const demoShop = (lang: User["lang"] = "uz") => shopOf(SEEDS, TABLE, demoAt(), lang, { live: holder.__narxlaNamuna?.live ?? {}, kin: { ...ALIKE, ...holder.__narxlaNamuna?.kin }, grow: true });
 export const demoAlerts = (lang: User["lang"] = "uz") => alertsOf(demoShop(lang), demoAt());

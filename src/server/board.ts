@@ -165,6 +165,8 @@ export interface GroupView {
   trend?: number[];
   /** Shu bo'limdagi o'xshash tovarlar bilan solishtiruv. Yetarli o'xshash topilmasa yo'q. */
   kin?: KinBrief;
+  /** Tovarning marketdagi birinchi rasmi, manzili. */
+  image?: string;
 }
 /** Bitta tovarning hamma turi bitta qatorda. Tartib `board` dagidek: eng muhimi tepada. */
 export function grouped(view: BoardView): GroupView[] {

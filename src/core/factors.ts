@@ -108,6 +108,22 @@ export function findings(own: Signs, all: Signs[]): Findings {
   };
 }
 
+export type SignId = "price" | "orders" | "week" | "rating" | "reviews" | "photos" | "kinds";
+export interface Pair { id: SignId; you: number | null; them: number | null; who: "you" | "them" | null }
+/** Bitta raqobatchi bilan yonma-yon. Sezilarli farq bo'lmasa, hech kim ustun emas. Ikkalasida ham yo'q son tushib qoladi. */
+export function compare(own: Signs | null, other: Signs): Pair[] {
+  const rule: Record<SignId, Rule> = { ...RULES, orders: { of: (s) => s.orders, apart: (a, b) => a !== b && times(1.2)(a, b) }, week: { of: (s) => s.week, apart: (a, b) => a !== b && times(1.2)(a, b) } };
+  // Sahifa to'liq o'qilgan bo'lsa, yozilmagan sharh va haftalik xaridor nol degani.
+  const full = (s: Signs): Signs => (s.orders === null ? s : { ...s, week: s.week ?? 0, reviews: s.reviews ?? 0 });
+  const [a, b] = [own && full(own), full(other)];
+  return (["price", "orders", "week", "rating", "reviews", "photos", "kinds"] as const).flatMap((id): Pair[] => {
+    const { of, less, apart } = rule[id];
+    const [you, them] = [a && of(a), of(b)];
+    if ((you === null && them === null) || (you === 0 && them === 0)) return [];
+    return [{ id, you, them, who: you === null || them === null || !apart(you, them) ? null : you < them === Boolean(less) ? "you" : "them" }];
+  });
+}
+
 /** Bir nechta guruhdagi xulosa: ko'p sotilganlari qolganlaridan nimada farq qiladi. */
 export function evidence(list: Findings[]): { id: FactorId; groups: number; proven: number }[] {
   return (["price", "rating", "photos", "kinds"] as const).map((id) => {

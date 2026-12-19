@@ -3,6 +3,7 @@ import type { Market } from "@/core/market";
 import type { Alert, PriceChange, PriceDay, Product, Rival, SalesDay, User } from "@/db/repo";
 import { goodInScript, inScript } from "@/i18n";
 import { board, oldPriceOf } from "@/server/board";
+import { kinFrom, type DemoKin } from "@/server/kin";
 import { adviceFor, adviceMap, asPrice } from "@/server/watch";
 import { shopName } from "@/sources/registry";
 import { tashkentDay } from "@/tariffs";
@@ -38,6 +39,8 @@ export interface Seed {
   table?: true;
   /** Raqobatchi narxi ham tarix bilan: [necha kun oldin, narx]. `hours`: oxirgi ko'rilgani. */
   rivals?: { seller: string; path: [number, number][]; hours: number }[];
+  /** Shu tovarning Uzumdagi sahifasi: rasmi va o'xshashlari shundan. */
+  page?: number | null;
   /** Ochiq do'kon sahifasida ko'rilgan haqiqiy narx: bitta o'qish, shuning uchun tarixi yo'q. */
   offers?: { source: string; seller?: string; url: string; title: string; price: number; seen_at: string }[];
 }
@@ -50,7 +53,7 @@ export interface LivePrice { price: number; prev: number | null; changed_at: str
 export type LivePrices = Record<string, LivePrice>;
 
 /** Tovarlar ro'yxatidan butun do'kon: narx tarixi, kunlik sotuv, raqobatchilar va tavsiyalar. Bazaga yozilmaydi. */
-export function shopOf(seeds: Seed[], table: { marketplace: Market; commission: number; delivery: number }, now: Date, lang: User["lang"] = "uz", { live = {}, grow = false }: { live?: LivePrices; /** Savdo oyma-oy o'sib borayotgan do'kon. */ grow?: boolean } = {}) {
+export function shopOf(seeds: Seed[], table: { marketplace: Market; commission: number; delivery: number }, now: Date, lang: User["lang"] = "uz", { live = {}, kin: alike = {}, grow = false }: { live?: LivePrices; kin?: DemoKin; /** Savdo oyma-oy o'sib borayotgan do'kon. */ grow?: boolean } = {}) {
   const at = new Date(now.getTime() - 48 * 60_000).toISOString();
   const products: Product[] = seeds.map((s, i) => ({
     id: i + 1, shop_id: s.table ? 1 : 0, marketplace: s.table ? table.marketplace : "uzum", external_product: 900_000 + (s.group ?? i + 1), external_sku: 910_001 + i, code: null,
@@ -107,7 +110,17 @@ export function shopOf(seeds: Seed[], table: { marketplace: Market; commission: 
   /** Raqobatchi sahifasida yozilgan haqiqiy buyurtma soni. Hali o'qilmagan bo'lsa null. */
   const demand = (r: Pick<Rival, "id">) => pages.get(r.id) ?? null;
   if (grow) for (const p of products) if (p.marketplace === "uzum") p.sold_all = sales.reduce((n, d) => (d.product_id === p.id ? n + d.sold : n), 0);
-  return { user, demand, advices: adviceMap(user, products, rivals, changes, now), products, history: (id: number) => histories.get(id) ?? [], rivalDays: (id: number) => rivalDays.get(id) ?? [], rivals, changes, sales, read, syncedAt: at };
+  // O'xshash tovarlar haqiqiy, namunaning o'z sonlari savdosidan chiqadi: shuncha sotgan tovarda shuncha sharh bo'ladi.
+  const kins = new Map(seeds.flatMap((s, i) => {
+    const p = products[i]!, got = s.page ? alike[s.page] : undefined;
+    if (!got || got.list.length === 0) return [];
+    const orders = p.sold_all ?? p.sold30 ?? 0, recent = dayBack(now, 7);
+    const week = sales.reduce((n, d) => (d.product_id === p.id && d.day >= recent ? n + d.sold : n), 0);
+    const own = { price: p.price, orders, week: week || null, reviews: Math.round(orders / 6), rating: 44 + (i % 5), photos: 3 + (i % 4), kinds: 1, out: 0, image: got.image, url: "", seen_at: at, category: got.category };
+    return [[p.id, kinFrom(own, got.list)] as const];
+  }));
+  const kin = (p: Pick<Product, "id">) => kins.get(p.id) ?? null;
+  return { user, demand, kin, advices: adviceMap(user, products, rivals, changes, now), products, history: (id: number) => histories.get(id) ?? [], rivalDays: (id: number) => rivalDays.get(id) ?? [], rivals, changes, sales, read, syncedAt: at };
 }
 
 /** Xabarlar do'konning o'z hisobidan chiqadi, alohida yozilmaydi. */

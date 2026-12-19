@@ -26,14 +26,14 @@ import { allow } from "./limit";
 import { rivalRows, shopView } from "./overview";
 import { marketTypes } from "./market-view";
 import type { LivePrices } from "@/demo/build";
-import { DEMO_URLS } from "@/demo/urls";
-import { kinBoard, kinReader, kinStanding, type KinView } from "./kin";
+import { DEMO_PAGES, DEMO_URLS } from "@/demo/urls";
+import { demoKinOf, kinBoard, kinReader, kinStanding, type DemoKin, type KinView } from "./kin";
 import { demandOf, nearOffers, offerAtId, offersOf, pricesOf, searchTitle, shopsHealth, type OffersView } from "./offers";
 import { aliasOf } from "@/names";
 import { productProps } from "./product-props";
 import { moveFrom } from "./guest";
 import { askedBy, closeSession, createAsk, createKeepLink, openSession, peekLoginLink, sessionUser, spendAsk, useLoginLink as spendLoginLink } from "./session";
-import { statistics, statsFrom } from "./stats";
+import { statistics, statsFrom, type Stats } from "./stats";
 import { COLUMNS, fileRows, openTable, tableItems, type Column, type ColumnMap, type Table } from "./table";
 import { importRivalRows } from "./rival-file";
 import { advices, recordRival, rivalLink } from "./watch";
@@ -257,6 +257,10 @@ export const back = {
   async sources(_: Caller): Promise<{ shops: Health[]; rates: Rates }> {
     return { shops: shopsHealth(), rates: storedRates(db()) };
   },
+  /** Namuna tovarlarining Uzumdagi rasmi va o'xshashlari. */
+  async demoKin(_: Caller): Promise<DemoKin> {
+    return demoKinOf(Object.values(DEMO_PAGES).filter((x) => x !== null));
+  },
   /** Namuna do'kondagi sahifalarning kuzatuvdagi narxi va tarixi. */
   async demoPrices(_: Caller): Promise<LivePrices> {
     return pricesOf(DEMO_URLS);
@@ -275,8 +279,13 @@ export const back = {
     };
   }),
   marketPage: mine((o, c) => {
-    const products = o.repo.products();
-    return { shops: o.repo.shops().length, rows: rivalRows(products, o.repo.rivals(), new Date(), demandOf()), kin: kinBoard(products, kinReader(products)), products: products.length, market: marketTypes(storedMarket(db()), products, c.lang ?? o.user.lang) };
+    const now = new Date();
+    const [products, rivals] = [o.repo.products(), o.repo.rivals()];
+    const kin = kinReader(products, now);
+    return {
+      shops: o.repo.shops().length, rows: rivalRows(products, rivals, now, demandOf()), kin: kinBoard(products, kin), standing: kinStanding(products, kin),
+      foes: foesOf(products, rivals, historyOnce(o.repo), (id) => o.repo.rivalHistory(id, FOE_DAYS + 1), now), market: marketTypes(storedMarket(db()), products, c.lang ?? o.user.lang),
+    };
   }),
   itemPage: mine((o, c, id: number) => {
     const p = isId(id) ? o.repo.product(id) : undefined;
@@ -285,15 +294,11 @@ export const back = {
     return { offers: found(p, o.repo.rivals(p.id)), kin: kinReader(o.repo.products())(p), item: productProps({ ...o.user, lang: c.lang ?? o.user.lang }, p, o.repo.history(p.id), { rivals: o.repo.rivals(p.id), changes: o.repo.changes(20, p.id), days: (rival) => o.repo.rivalHistory(rival, 60) }, o.repo.variants(p.id), storedMarket(db()), { sales: o.repo.sales(from), read: o.repo.salesRead(from) }) };
   }),
   costsPage: mine((o) => ({ shops: o.repo.shops().length, asks: missingCosts(o.repo.products()) })),
-  statsPage: mine((o, c) => {
-    if (o.repo.shops().length === 0) return { stats: null, market: null, foes: null, kin: null };
+  statsPage: mine((o): Stats | null => {
+    if (o.repo.shops().length === 0) return null;
     const now = new Date();
     const from = statsFrom(now);
-    const products = o.repo.products();
-    const history = historyOnce(o.repo);
-    const kin = kinReader(products, now);
-    const standing = kinStanding(products, kin);
-    return { kin: standing && { standing, shops: kinBoard(products, kin).shops }, market: marketTypes(storedMarket(db()), products, c.lang ?? o.user.lang), foes: foesOf(products, o.repo.rivals(), history, (id) => o.repo.rivalHistory(id, FOE_DAYS + 1), now), stats: statistics({ user: o.user, products, history, changes: o.repo.changes(100, undefined, true), sales: o.repo.sales(from), read: o.repo.salesRead(from) }, now) };
+    return statistics({ user: o.user, products: o.repo.products(), history: historyOnce(o.repo), changes: o.repo.changes(100, undefined, true), sales: o.repo.sales(from), read: o.repo.salesRead(from) }, now);
   }),
   /** Tezkor qidiruv ro'yxati: faqat nom va raqam. Do'koni yo'q odamga null. */
   lookup: mine((o): { goods: Found[]; views: SavedView[] } | null => (o.repo.shops().length === 0 ? null : { goods: foundOf(o.repo.products()), views: o.repo.views() })),

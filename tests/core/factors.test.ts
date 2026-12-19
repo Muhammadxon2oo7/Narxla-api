@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { commonTitle, kindStems, kinship, promise } from "@/collect/peers";
-import { comparable, ENOUGH_PEERS, evidence, findings, middle, type Signs } from "@/core/factors";
+import { compare, comparable, ENOUGH_PEERS, evidence, findings, middle, type Signs } from "@/core/factors";
 
 const s = (v: Partial<Signs>): Signs => ({ price: 50_000, orders: 10, week: null, reviews: 5, rating: 47, photos: 8, kinds: 1, out: 0, ...v });
 
@@ -88,5 +88,15 @@ describe("sotuvga ta'sir qiladigan omillar", () => {
     const none = Array.from({ length: 6 }, () => s({ orders: 0, reviews: null, rating: null }));
     expect(findings(s({}), none)).toMatchObject({ known: 6, leaders: 0, first: null });
     expect(findings(s({ orders: 0 }), [...top, ...none]).leaders).toBe(3);
+  });
+  it("bitta raqobatchi bilan: kim nimada ustun ekani aytiladi, farqi sezilmasa hech kim ustun emas", () => {
+    const you = s({ price: 99_000, orders: 100, week: null, reviews: null, rating: 47, photos: 48, kinds: 13 });
+    const them = s({ price: 84_900, orders: 300, week: 13, reviews: 78, rating: 48, photos: 16, kinds: 13 });
+    const who = Object.fromEntries(compare(you, them).map((x) => [x.id, x.who]));
+    expect(who).toEqual({ price: "them", orders: "them", week: "them", rating: null, reviews: "them", photos: "you", kinds: null });
+    // O'qilgan sahifada yozilmagan sharh nol degani. O'qilmagan sahifada esa o'ylab topilmaydi.
+    expect(compare(you, them).find((x) => x.id === "reviews")).toMatchObject({ you: 0, them: 78 });
+    expect(compare(null, them).every((x) => x.you === null && x.who === null)).toBe(true);
+    expect(compare(s({ week: null }), s({ week: null })).some((x) => x.id === "week")).toBe(false);
   });
 });

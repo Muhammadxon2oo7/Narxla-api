@@ -109,6 +109,7 @@ export function shopView(src: Source & { advices: Map<number, Watched>; rivals: 
     for (const o of seen?.list ?? []) alike.add(o.url!);
     const kin = kinBrief(seen);
     if (kin) g.kin = kin;
+    if (seen?.own?.image) g.image = seen.own.image;
   }
   const { week, daily, series, month, changes } = statistics(src, now);
   // Kichik chizmalar: sotuv 5 kundan jamlanadi. Kam sotiladigan tovarda chiziq yo'nalish emas, tasodifni ko'rsatardi: u chizilmaydi.
@@ -133,7 +134,7 @@ export function shopView(src: Source & { advices: Map<number, Watched>; rivals: 
   if (bare) groups.sort((a, b) => Number(b.state === "loss") - Number(a.state === "loss") || (soldOf.get(b.key) ?? 0) - (soldOf.get(a.key) ?? 0));
   const tops = bare ? most.slice(0, 5).map(({ g, sold }) => ({ id: g.items[0]!.id, title: g.title, kept: 0, sold, share: 0, trend: g.trend ?? [] })) : gain.slice(0, 5).map((i) => ({ id: i.id, title: i.title, kept: i.kept, sold: i.sold, share: Math.round((i.kept * 100) / all), trend: trends.get(groupOf.get(i.id)!) ?? [] }));
   // Sotilayotgan tovarlar ichida kamchiligi ko'ringanlari: avval ko'p sotiladigani, chunki unda tuzatishning foydasi katta.
-  const weak = groups.filter((g) => g.kin?.factor).sort((a, b) => (soldOf.get(b.key) ?? 0) - (soldOf.get(a.key) ?? 0)).slice(0, 6).map((g) => ({ id: g.items[0]!.id, title: g.title, sold: soldOf.get(g.key) ?? 0, place: g.kin!.place, known: g.kin!.known, factor: g.kin!.factor! }));
+  const weak = groups.filter((g) => g.kin?.factor).sort((a, b) => (soldOf.get(b.key) ?? 0) - (soldOf.get(a.key) ?? 0)).slice(0, 6).map((g) => ({ id: g.items[0]!.id, title: g.title, image: g.image ?? null, sold: soldOf.get(g.key) ?? 0, place: g.kin!.place, known: g.kin!.known, factor: g.kin!.factor! }));
   const marks = changes.map((c) => ({ day: c.day, title: c.title, was: c.was, price: c.price }));
   return { series, marks, tops, bare, weak, left30: view.left30, groups, counts: groupCounts(groups), tasks: todo(view, src.advices), overview: overview(view, groups, src.products, src.rivals, now, alike.size), week, daily };
 }
