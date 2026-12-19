@@ -119,6 +119,7 @@ Server [siat.stat.uz](https://siat.stat.uz) dan kuniga bir marta o'zi yangilaydi
 
 ```bash
 npm run bozor
+npm run kurs    # valyuta kursi
 ```
 
 Yangi fayl `data/market` ga tushadi. Uning nomini `src/market/index.ts` da almashtiring va `npm test` ni ishga tushiring.

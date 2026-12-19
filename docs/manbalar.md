@@ -1,6 +1,54 @@
 # Narxlar qayerdan olinadi
 
-Dasturda uch xil narx bor. Shu ma'lumotning sotuvchi uchun yozilgani saytda ham turadi: `/manbalar`.
+Dasturda to'rt xil narx bor: do'konlarda topilgani, siz kuzatadigan raqobatchiniki, o'zingizniki va ochiq davlat ma'lumoti. Shu ma'lumotning sotuvchi uchun yozilgani saytda ham turadi: `/manbalar`.
+
+Har manbaning huquqiy holati bitta joyda: [registry.ts](../src/sources/registry.ts). Sahifa ham, yig'uvchi ham o'sha ro'yxatdan o'qiydi, shuning uchun hujjat bilan kod farq qilib qolmaydi.
+
+| Rang | Ma'nosi | Kod nima qiladi |
+| --- | --- | --- |
+| Yashil | Shartlari o'qilgan, avtomatik o'qishni taqiqlovchi band topilmagan yoki ochiq litsenziya bor | Yoqilgan |
+| Sariq | Shart noaniq yoki o'qib bo'lmadi | O'chiq. Faqat server egasi `SOURCES_ON` ga yozsa ishlaydi |
+| Qizil | Taqiq bor, sayt to'sgan yoki yopilgan | Ulagich yozilmagan, sozlama ham yoqmaydi |
+
+Rang dastur mualliflarining bahosi, yuridik xulosa emas. Yurist tasdiqlashi kerak.
+
+## Do'konlarda topilgan narx
+
+Yig'uvchi alohida jarayon: `npm run yigish`. U olti do'konni o'qiydi: Asaxiy, Olcha, MediaPark, Alif Shop, OpenShop, Brandstore.
+
+1. Haftada bir marta do'kon qidiruv tizimlari uchun chiqargan sayt xaritasi o'qiladi. Undan faqat manzillar olinadi.
+2. Tovar nomi shu manzillar ichidan qidiriladi. Bitta tovar uchun bitta do'konda ko'pi bilan uchta sahifa ochiladi.
+3. Sahifadagi schema.org yozuvidan nom, narx va bor-yo'qligi olinadi. Narx sahifaning ko'rinadigan matnida ham topilsa, "tasdiqlangan" deb belgilanadi.
+4. Topilgan narx kuniga bir marta qayta o'qiladi. O'zgarmagan sahifani sayt qayta yubormaydi (`If-None-Match`, `If-Modified-Since`).
+
+Qoidalar, hammasi testda:
+
+- Faqat GET. Cookie, kalit va kirish belgisi yuborilmaydi. Ro'yxatda yo'q manzilga so'rov chiqmaydi, yo'naltirilsa ham.
+- `robots.txt` har ishga tushishda o'qiladi. U ochilmasa, hamma narsa yopiq deb olinadi.
+- Bitta do'konga so'rovlar orasi kamida 3 soniya, kunlik chegara bor.
+- Sayt 401, 403, 429 yoki odamligini tekshirish sahifasini qaytarsa, manba to'xtaydi. Boshqa yo'l qidirilmaydi, uni faqat odam qayta yoqadi.
+- Ketma-ket beshta sahifa kutilgan shaklda bo'lmasa ham to'xtaydi: sayt tuzilishi o'zgargan.
+- Yig'uvchida asosiy baza, sirlar va foydalanuvchilar yo'q. Unga faqat tovar nomlari va sotuvchi o'zi bergan havolalar o'tadi, kimniki ekani yozilmaydi.
+
+| Nima | Qayerda |
+| --- | --- |
+| Bitta manbani o'chirish | `SOURCES_OFF=olcha` |
+| Hammasini to'xtatish | `docker compose stop yiguvchi` |
+| Holatini ko'rish | `npm run yigish -- holat` |
+| To'xtagan manbani qayta yoqish | `npm run yigish -- yoq olcha` |
+
+### Aynan shu tovarmi
+
+Do'kondagi nom sotuvchi yozgan nomga aynan to'g'ri kelmaydi. Qoida 0 dan 100 gacha ball beradi ([same.ts](../src/core/same.ts)): 80 va undan yuqorisi "aynan shu", 60 dan 79 gacha "o'xshash". Hisobga faqat birinchisi kiradi. "Aynan shu" deyish uchun model belgisi mos kelishi shart, umumiy nom ("ayollar ko'ylagi") hech qachon unga yetmaydi.
+
+| O'lchov, 2026-12-19 | Juftlar | "Aynan shu" to'g'ri chiqqani | Bir xil juftlarning topilgani |
+| --- | --- | --- | --- |
+| Ko'r sinov, qoida juftlarni ko'rmagan | 124 | 92,9% | 83,2% |
+| Shu xatolar tuzatilgandan keyin, ikkala to'plam | 462 | 100% | 99% |
+
+Ikkinchi qator qoidani aynan shu juftlarga qarab tuzatgandan keyin olingan, shuning uchun yangi tovarlarda natija pastroq bo'ladi. Juftlar ochilgan sahifalardan olingan: umuman topilmagan tovarlar bu foizga kirmaydi. 15 ta noaniq juft chiqarib tashlangan. Belgini bitta tekshiruvchi qo'ygan, ikkinchi odam tekshirmagan.
+
+Oltin to'plam: [juftlar.json](../tests/gold/juftlar.json). Aniqlik 98 foizdan tushsa, test yiqiladi.
 
 ## Raqobatchi narxi
 
@@ -24,7 +72,7 @@ Kengaytma qoidalari:
 
 ## O'z narxi
 
-- **Uzum:** sotuvchilar uchun ochilgan rasmiy API. Uchta o'qish manzili: do'konlar, tovarlar, sotuvlar. Yozish yo'li yopiq ([xavfsizlik](xavfsizlik.md)).
+- **Uzum:** sotuvchilar uchun ochilgan rasmiy API. U faqat o'z do'koningizni ko'rsatadi, boshqa sotuvchi narxini bermaydi. Uchta o'qish manzili: do'konlar, tovarlar, sotuvlar. Yozish yo'li yopiq ([xavfsizlik](xavfsizlik.md)).
 - **Boshqa marketlar:** Excel yoki CSV jadval.
 
 ## Bozor narxi: ochiq davlat ma'lumoti
@@ -46,6 +94,10 @@ Dastur bilan kelgan nusxa 2026-12-19 da olingan, oxirgi oy 2026-yil noyabr. Serv
 
 **Manba yiqilsa.** Javob shakli tekshiriladi, qiymat chegarasi bor. Xato bo'lsa, oldingi nusxa qoladi, ekranda o'sha nusxaning oyi yozilgan turadi.
 
+## Valyuta kursi
+
+Markaziy bank, [cbu.uz](https://cbu.uz/ru/arkhiv-kursov-valyut/veb-masteram/). Ishlab chiquvchilar uchun ochilgan manzil, kuniga bir marta so'raladi. Oxirgi 13 oy boshidagi kurslar saqlanadi.
+
 ## Komissiya, yetkazish, soliq
 
 Ochiq tariflar, sanasi va havolasi bilan: [hisob.md](hisob.md#manbalar).
@@ -56,5 +108,7 @@ Ochiq tariflar, sanasi va havolasi bilan: [hisob.md](hisob.md#manbalar).
 | --- | --- |
 | data.egov.uz dagi narx to'plamlari | Anchadan beri yangilanmagan |
 | Kassa cheklari bo'yicha ochiq xizmat | 2022-yil oktabrda to'xtagan |
-| Do'konlarni robot bilan aylanib chiqish | Saytlar buni cheklaydi. Himoyani chetlab o'tmaymiz |
+| Uzum, OLX, Wildberries, Glotr sahifalarini avtomatik o'qish | Shartlari taqiqlaydi yoki sayt to'sadi. Himoyani chetlab o'tmaymiz. Har birining sababi reestrda |
+| narxtahlil.uz | Shartlari avtomatik o'qishni taqiqlaydi |
+| narx.stat.uz ichki manzili | `robots.txt` yopgan. Qo'mitadan yozma ruxsat so'rash kerak |
 | Begona do'konning sotuv soni | Rasmiy manbasi yo'q. Taxminni fakt qilib ko'rsatmaymiz |

@@ -18,15 +18,21 @@ flowchart LR
   sync --> baza
   jadval([Excel yoki CSV]) --> sayt
   vaqt --> bot
+  dokonlar[Ochiq do'kon sahifalari] -->|faqat GET| yig[Narx yig'uvchi, alohida jarayon]
+  yig --> bozor[(Bozor bazasi)]
+  bozor --> sayt
 ```
 
-Hammasi bitta jarayon: sayt, bot va davriy ish. Xohlansa, saytning o'zi alohida turadi (16-qaror). Kod qayerda:
+Sayt, bot va davriy ish bitta jarayon. Narx yig'uvchi alohida: uning bazasi boshqa, sirlarga yo'li yo'q. Xohlansa, saytning o'zi alohida turadi (16-qaror). Kod qayerda:
 
 | Papka | Ichida |
 | --- | --- |
 | `src/core` | Hisob. Tashqi dunyoni bilmaydi: baza, tarmoq, vaqt yo'q |
 | `src/tariffs` | Tariflar va toifa qidiruvi |
 | `src/uzum` | Uzum bilan gaplashadigan yagona joy |
+| `src/sources` | Manbalar reestri: huquqiy holat, usul, yoqilgan-yoqilmagani |
+| `src/collect` | Narx yig'uvchi: tarmoq eshigi, do'konlar, o'z bazasi |
+| `src/market` | Davlat statistikasi va valyuta kursi |
 | `src/sync` | O'qilganini bazaga yozish, ogohlantirish yaratish |
 | `src/bot` | Suhbat mantig'i va Telegram ulanishi alohida |
 | `src/server`, `app` | Sessiya, shifrlash, sahifalar |
@@ -102,6 +108,13 @@ Teskari hisobda faqat "17 700 so'mga oling" deyilsa, odam uni tovarning bozordag
 
 **19. Bosh sahifa forma bilan emas, misol bilan boshlanadi.**
 Avval birinchi ekranda hisob formasi turardi: kirgan odam bu nima va kim uchun ekanini bilmasdan savollarga javob berishi kerak edi. Endi bitta tovarning narx o'qi ko'rsatiladi: bozordagi do'konlar, taxminan qo'yilgan qimmat va arzon narx, tavsiya va zarar hududi. Asosiy va'da bozorga qarab narx qo'yish, foyda hisobi esa tavsiyani zarardan saqlaydi. Hamma son namuna do'konning o'z hisobidan chiqadi, matnga yozib qo'yilmagan. Hisoblash `/kalkulyator` da, eski ulashilgan havolalar o'sha yerga o'tadi. Kirmagan odamning menyusida bo'sh turadigan bo'limlar yo'q.
+
+**20. Narx yig'uvchi alohida jarayon va alohida baza.**
+Tashqi saytlarning javobi ishonchsiz ma'lumot. Yig'uvchi buzilsa yoki aldansa ham sotuvchi kaliti, tannarxi va akkauntiga yo'li yo'q. Ikki tomon faqat bozor bazasi orqali gaplashadi: u yoqqa tovar nomi, bu yoqqa narx o'tadi.
+Muqobil: asosiy dastur ichidagi vazifa. Soddaroq, lekin bitta xato hammasiga tegadi.
+
+**21. Huquqiy holat kodda, hujjatda emas.**
+Manba yashil bo'lmasa, yig'uvchi unga so'rov yubormaydi. Sariq manbani faqat server egasi yoqadi, qizilini hech kim. "Manbalar" sahifasi ham shu ro'yxatdan chiqadi.
 
 ## Tezlik
 

@@ -1,0 +1,92 @@
+import { MAX_SOM, type Som } from "@/core/money";
+import { Halt } from "./http";
+
+/** Do'kon sahifasidan olinadigan hamma narsa: faqat fakt. Rasm, tavsif, sharh va odamlarning ismi olinmaydi. */
+export interface Offer {
+  title: string;
+  brand: string | null;
+  code: string | null;
+  category: string | null;
+  price: Som;
+  /** Chizilgan narx, hozirgisidan baland bo'lsagina. */
+  old: Som | null;
+  inStock: boolean;
+  /** jsonld+text: tuzilgan yozuvdagi narx sahifada ko'rinadigan narx bilan ham bir xil. */
+  method: "jsonld+text" | "jsonld" | "text";
+}
+
+const ENTITY: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", laquo: "«", raquo: "»", rsquo: "'", lsquo: "'" };
+export const plain = (s: string) =>
+  s.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (all, d, x, n) => (d ? String.fromCodePoint(Number(d)) : x ? String.fromCodePoint(parseInt(x, 16)) : (ENTITY[String(n).toLowerCase()] ?? all))).replace(/\s+/g, " ").trim();
+
+type Json = Record<string, unknown>;
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
+const isObject = (v: unknown): v is Json => v !== null && typeof v === "object" && !Array.isArray(v);
+const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? plain(v).slice(0, 300) : typeof v === "number" ? String(v) : null);
+const named = (v: unknown) => (isObject(v) ? text(v.name) : text(v));
+
+export function blocks(html: string): Json[] {
+  return [...html.matchAll(/<script[^>]+type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)].flatMap(([, body]) => {
+    try {
+      return list(JSON.parse(body!.replace(/[\u0000-\u001f]+/g, " "))).flatMap((x) => (isObject(x) && Array.isArray(x["@graph"]) ? x["@graph"] : [x])).filter(isObject);
+    } catch {
+      return [];
+    }
+  });
+}
+const typed = (b: Json, name: string) => list(b["@type"]).includes(name);
+
+/** Butun so'mdagi narx. Tiyinli qiymat yaxlitlanmaydi, nol va juda katta son narx emas. */
+export function asPrice(v: unknown): Som | null {
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v.replace(/[\s\u00a0]/g, "").replace(",", ".")) : NaN;
+  return Number.isSafeInteger(n) && n >= 100 && n <= MAX_SOM ? n : null;
+}
+
+/** Sahifada odam ko'radigan sonlar: kod va uslublar olib tashlanadi. */
+export function seenNumbers(html: string): Set<number> {
+  const body = plain(html.replace(/<(script|style|noscript|template)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/[\u00a0\u202f\u2009]/g, " ");
+  return new Set([...body.matchAll(/\d{1,3}(?:[ .,]\d{3})+|\d{3,}/g)].map(([x]) => Number(x.replace(/[ .,]/g, ""))));
+}
+
+/** schema.org Product yozuvi: do'konlar uni qidiruv tizimlari o'qishi uchun ochiq qo'yadi. */
+export function readProduct(html: string): Offer {
+  const all = blocks(html);
+  const p = all.find((b) => typed(b, "Product"));
+  if (!p) throw new Halt("shape", "Product yo'q");
+  const offers = list(p.offers).filter(isObject);
+  const offer = offers.length === 1 && typed(offers[0]!, "AggregateOffer") ? offers[0]! : offers[0];
+  const title = text(p.name);
+  const currency = text(offer?.priceCurrency);
+  const price = asPrice(offer?.price ?? offer?.lowPrice);
+  if (!title || !offer || (currency !== null && currency !== "UZS")) throw new Halt("shape", "nom yoki valyuta yo'q");
+  // Sotuvda yo'q tovarda narx bo'lmasligi oddiy hol: shakl buzilgani emas.
+  if (price === null) throw new Halt("gone", "narx yo'q");
+  const seen = seenNumbers(html);
+  const crumbs = all.find((b) => typed(b, "BreadcrumbList"));
+  const path = list(crumbs?.itemListElement).filter(isObject).map((x) => named(x) ?? named(x.item)).filter((x) => x !== null);
+  const stock = text(offer.availability)?.split("/").at(-1) ?? "";
+  return {
+    title,
+    brand: named(p.brand),
+    code: text(p.mpn) ?? text(p.sku),
+    category: path.length >= 3 ? path.slice(1, -1).join(" > ") : text(p.category),
+    price,
+    old: null,
+    inStock: !/OutOfStock|SoldOut|Discontinued/i.test(stock),
+    method: seen.has(price) ? "jsonld+text" : "jsonld",
+  };
+}
+
+/** Sayt xaritasidagi manzillar. Ichki xaritalar ham shu ko'rinishda. */
+export const locations = (xml: string): { url: string; changed: string | null }[] =>
+  [...xml.matchAll(/<(?:url|sitemap)>([\s\S]*?)<\/(?:url|sitemap)>/g)].flatMap(([, body]) => {
+    const url = /<loc>\s*([^<\s]+)\s*<\/loc>/.exec(body!)?.[1];
+    return url ? [{ url: plain(url), changed: /<lastmod>\s*([^<\s]+)/.exec(body!)?.[1] ?? null }] : [];
+  });
+/** Manzildagi nom: "smartfon-honor-x9d-12-256gb-64451" dan "smartfon honor x9d 12 256gb". */
+export function nameInUrl(url: string): string {
+  const last = new URL(url).pathname.replace(/\/$/, "").split("/").at(-1) ?? "";
+  let s = last;
+  try { s = decodeURIComponent(last); } catch { /* buzilgan belgi bo'lsa, borligicha */ }
+  return s.replace(/[-_+]+/g, " ").toLowerCase().trim().slice(0, 240);
+}

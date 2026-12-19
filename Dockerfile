@@ -10,7 +10,7 @@ RUN npm run build && npm prune --omit=dev
 FROM node:22-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 DATABASE_PATH=/data/narxla.db REQUIRE_SECRETS=1
-RUN mkdir /data /zaxira && chown node:node /data /zaxira
+RUN mkdir /data /zaxira /bozor && chown node:node /data /zaxira /bozor
 COPY --from=build --chown=node:node /app ./
 USER node
 VOLUME /data

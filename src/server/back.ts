@@ -7,6 +7,8 @@ import { db } from "@/db";
 import { createGuest, ownerRepo, userByTelegram, type Lang, type OwnerRepo, type Shop, type User } from "@/db/repo";
 import { isLang, translator, type MessageKey } from "@/i18n";
 import { storedMarket, type MarketPack } from "@/market";
+import { storedRates, type Rates } from "@/market/cbu";
+import type { Health } from "@/collect/store";
 import { importTable, movePrice } from "@/sync/table";
 import { keyContext, raiseAlerts, syncShop } from "@/sync/shop";
 import { category, tashkentDay } from "@/tariffs";
@@ -20,6 +22,7 @@ import { FOE_DAYS, foesOf } from "./foes";
 import { allow } from "./limit";
 import { rivalRows, shopView } from "./overview";
 import { marketTypes } from "./market-view";
+import { offerAtId, offersOf, shopsHealth, type OffersView } from "./offers";
 import { productProps } from "./product-props";
 import { closeSession, createKeepLink, openSession, peekLoginLink, sessionUser, useLoginLink as spendLoginLink } from "./session";
 import { statistics, statsFrom } from "./stats";
@@ -201,6 +204,10 @@ export const back = {
   async market(_: Caller): Promise<MarketPack> {
     return storedMarket(db());
   },
+  /** Manbalar sahifasi: o'lchangan holat va kurs. Shaxsiy narsa yo'q. */
+  async sources(_: Caller): Promise<{ shops: Health[]; rates: Rates }> {
+    return { shops: shopsHealth(), rates: storedRates(db()) };
+  },
   me: mine((o) => ({ user: { ...o.user, telegram_id: null } as User, unseen: o.repo.unseen(), shops: o.repo.shops().map(info) })),
   shopPage: mine((o) => {
     const now = new Date();
@@ -218,9 +225,9 @@ export const back = {
   }),
   itemPage: mine((o, c, id: number) => {
     const p = isId(id) ? o.repo.product(id) : undefined;
-    if (!p) return { item: null };
+    if (!p) return { item: null, offers: null as OffersView | null };
     const from = statsFrom(new Date());
-    return { item: productProps({ ...o.user, lang: c.lang ?? o.user.lang }, p, o.repo.history(p.id), { rivals: o.repo.rivals(p.id), changes: o.repo.changes(20, p.id), days: (rival) => o.repo.rivalHistory(rival, 60) }, o.repo.variants(p.id), storedMarket(db()), { sales: o.repo.sales(from), read: o.repo.salesRead(from) }) };
+    return { offers: offersOf(p, o.repo.rivals(p.id)), item: productProps({ ...o.user, lang: c.lang ?? o.user.lang }, p, o.repo.history(p.id), { rivals: o.repo.rivals(p.id), changes: o.repo.changes(20, p.id), days: (rival) => o.repo.rivalHistory(rival, 60) }, o.repo.variants(p.id), storedMarket(db()), { sales: o.repo.sales(from), read: o.repo.salesRead(from) }) };
   }),
   costsPage: mine((o) => ({ shops: o.repo.shops().length, asks: missingCosts(o.repo.products()) })),
   statsPage: mine((o, c) => {
@@ -329,6 +336,14 @@ export const back = {
       external_product: found?.product ?? null, external_sku: found?.sku ?? null, url: found?.url ?? null,
       title: found?.name || translator(o.user.lang)("rival.name"), seller: null, price, in_stock: true, source: "hand",
     });
+    return id === null ? fail("rival.full") : OK;
+  }),
+  /** Do'kondan topilgan taklifni raqobatchi qilib qo'shadi. Narx va manzil bazadan olinadi, brauzerdan emas. */
+  watchOffer: mine((o, _, productId: number, offerId: number): Outcome => {
+    if (!calm(o)) return fail("error.busy");
+    const offer = isId(productId) && isId(offerId) ? offerAtId(offerId) : null;
+    if (!offer) return fail("error.save");
+    const id = o.repo.addRival(productId, { external_product: null, external_sku: null, url: offer.url, title: offer.title.slice(0, 200), seller: offer.shop, price: offer.price, in_stock: offer.inStock, source: "market" });
     return id === null ? fail("rival.full") : OK;
   }),
   updateRival: mine((o, _, id: number, price: number): Outcome => {

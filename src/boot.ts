@@ -4,9 +4,11 @@ import { dropOldGuests, ownerRepo } from "@/db/repo";
 import { checkSecrets } from "@/server/crypto";
 import { botState } from "@/server/bot-state";
 import { errorKind, log } from "@/server/log";
+import { trade } from "@/server/offers";
 import { apiUrl, appUrl } from "@/server/url";
 import { dueShops, syncShop } from "@/sync/shop";
 import { refreshMarket } from "@/market";
+import { refreshRates } from "@/market/cbu";
 import { pollService } from "@/watch/service";
 import { installUzumGuard } from "@/uzum/guard";
 
@@ -50,8 +52,12 @@ export function boot() {
         // Kalit yoki chegara muammosida bir soat kutamiz: xabarlar navbati bundan to'xtab qolmasin.
         await pollService(db(), { key, field }).catch(() => { serviceAfter = Date.now() + 60 * MINUTE; });
       }
+      trade(db());
       if (bot) await sendAlerts(bot, db(), appUrl());
-      if (process.env.MARKET !== "0") await refreshMarket(db());
+      if (process.env.MARKET !== "0") {
+        await refreshMarket(db());
+        await refreshRates(db());
+      }
       dropOldGuests(db());
       const old = new Date(Date.now() - 30 * 24 * 60 * MINUTE).toISOString();
       db().prepare("DELETE FROM chats WHERE updated_at < ?").run(old);

@@ -9,7 +9,7 @@ export type Lang = "uz" | "uzc" | "ru";
 export type ShopStatus = "new" | "ok" | "bad_key" | "rate_limited" | "unavailable" | "changed";
 export type AlertKind = "loss" | "attention" | "old_price" | "sync" | "rival" | "rival_floor" | "rival_sharp";
 /** hand: odam yozgan. page: odam brauzerida ochgan Uzum sahifasidan. service: ulangan ma'lumot xizmatidan. */
-export type RivalSource = "hand" | "page" | "service";
+export type RivalSource = "hand" | "page" | "service" | "market";
 
 export interface User {
   id: number;

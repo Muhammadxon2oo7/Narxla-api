@@ -3,9 +3,9 @@ services:
     build: .
     image: narxla
     env_file: .env
-    environment: { PORT: "3000", DATABASE_PATH: /data/narxla.db }
+    environment: { PORT: "3000", DATABASE_PATH: /data/narxla.db, MARKET_DB_PATH: /bozor/bozor.db }
     ports: ["127.0.0.1:${HOST_PORT:-3000}:3000"]
-    volumes: ["malumot:/data"]
+    volumes: ["malumot:/data", "bozor:/bozor"]
     restart: unless-stopped
     init: true
     stop_grace_period: 20s
@@ -24,6 +24,18 @@ services:
     healthcheck: { disable: true }
     depends_on: { narxla: { condition: service_healthy } }
     mem_limit: 256m
+  # Narx yig'uvchi: asosiy baza va sirlar unga berilmaydi, faqat bozor bazasi. To'xtatish: docker compose stop yiguvchi
+  yiguvchi:
+    <<: *narxla
+    env_file: []
+    ports: []
+    environment: { MARKET_DB_PATH: /bozor/bozor.db, COLLECT_AGENT: "${COLLECT_AGENT:-price-collector/1.0}", SOURCES_ON: "${SOURCES_ON:-}", SOURCES_OFF: "${SOURCES_OFF:-}" }
+    volumes: ["bozor:/bozor"]
+    command: ["node", "--import", "tsx", "scripts/yigish.ts"]
+    healthcheck: { disable: true }
+    depends_on: { narxla: { condition: service_healthy } }
+    mem_limit: 512m
 volumes:
   malumot:
   zaxira:
+  bozor:

@@ -342,4 +342,34 @@ export const MIGRATIONS: string[] = [
   -- 1: hali Telegram orqali kirmagan odam. Ma'lumoti shu brauzerdagi kirish belgisi tugaguncha turadi.
   ALTER TABLE users ADD COLUMN guest INTEGER NOT NULL DEFAULT 0;
   `,
+  /* sql */ `
+  -- Raqobatchi narxi ochiq do'kon sahifasidan ham kelishi mumkin (market): uni alohida yig'uvchi o'qiydi.
+  CREATE TABLE rivals_yangi (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    external_product INTEGER,
+    external_sku INTEGER,
+    title TEXT NOT NULL,
+    seller TEXT,
+    url TEXT,
+    price INTEGER NOT NULL CHECK (price > 0),
+    prev INTEGER,
+    changed_at TEXT,
+    in_stock INTEGER NOT NULL DEFAULT 1,
+    source TEXT NOT NULL CHECK (source IN ('hand','page','service','market')),
+    seen_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  ) STRICT;
+  INSERT INTO rivals_yangi (id, product_id, external_product, external_sku, title, seller, url, price, prev, changed_at, in_stock, source, seen_at, created_at) SELECT id, product_id, external_product, external_sku, title, seller, url, price, prev, changed_at, in_stock, source, seen_at, created_at FROM rivals;
+  DELETE FROM sqlite_sequence WHERE name = 'rivals_yangi';
+  INSERT INTO sqlite_sequence (name, seq) SELECT 'rivals_yangi', seq FROM sqlite_sequence WHERE name = 'rivals';
+  DROP TABLE rivals;
+  ALTER TABLE rivals_yangi RENAME TO rivals;
+  CREATE INDEX rivals_product ON rivals (product_id);
+  CREATE INDEX rivals_external ON rivals (external_product);
+
+  -- Markaziy bank kursi: kuniga bitta qator. So'ralgan kun alohida, chunki bank dam olish kunida eski sanani beradi.
+  CREATE TABLE rates (day TEXT PRIMARY KEY, body TEXT NOT NULL) STRICT, WITHOUT ROWID;
+  CREATE TABLE rates_asked (day TEXT PRIMARY KEY) STRICT, WITHOUT ROWID;
+  `,
 ];
