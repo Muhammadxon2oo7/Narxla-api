@@ -3,7 +3,7 @@ import { isFresh } from "@/core/advice";
 import type { Som } from "@/core/money";
 import type { Product, Rival } from "@/db/repo";
 import { resolveInputs } from "@/server/inputs";
-import { rivalShop } from "@/server/rival-shop";
+import { rivalShop, sourceOf } from "@/server/rival-shop";
 import { asPrice } from "@/server/watch";
 import { SOURCES } from "@/sources/registry";
 import type { Context, Impact, Result, Row } from "./types";
@@ -30,7 +30,7 @@ export interface Around { count: number; low: Som; mid: Som; high: Som; cheaper:
 const seen = new WeakMap<Context, Map<number, Around | null>>();
 const sourceId = (shop: string) => SOURCES.find((s) => s.name === shop)?.id;
 /** Raqobatchi narxi qayerdan kelgan: manbalar ro'yxatidagi raqami. */
-export const rivalSource = (r: Pick<Rival, "id" | "url" | "title" | "source" | "seller">) => (r.source === "page" ? "extension" : r.source === "market" ? (sourceId(rivalShop(r).name) ?? "hand") : "hand");
+export const rivalSource = (r: Pick<Rival, "id" | "url" | "title" | "source" | "seller">) => (r.source === "page" ? "extension" : r.source === "market" ? (sourceOf(r.url) ?? sourceId(rivalShop(r).name) ?? "hand") : "hand");
 /**
  * Tovarning bozordagi narxlari: kuzatuvdagi raqobatchilar va do'konlardan topilgan aynan shu tovar.
  * Faqat sotuvda turgani va 72 soat ichida ko'rilgani. Bitta do'kondan bitta, eng arzon narx olinadi.

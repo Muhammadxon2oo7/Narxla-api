@@ -1594,6 +1594,7 @@ export const uz = {
   "light.approved": "Egasi qarori bilan",
   "offer.reviews": "{n} ta sharh",
   "so.why.owner": "Sayt qoidasi tovar sahifalarini o'qishga ruxsat beradi. Foydalanish shartlari to'liq o'rganilmagan, yurist ko'rishi kerak.",
+  "map.span": "{low} dan {high} gacha",
 } as const;
 
 export type MessageKey = keyof typeof uz;

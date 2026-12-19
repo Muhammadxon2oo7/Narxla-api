@@ -102,7 +102,7 @@ describe("topilgan narx tovarga yetib boradi", () => {
     expect(repo.rivals(id)[0]).toMatchObject({ price: 639_000, prev: 720_000, source: "market", seen_at: later.toISOString() });
     expect(repo.alerts().map((a) => a.kind)).toEqual(["rival"]);
     expect(trade(db, market, later)).toBe(0);
-    expect((market.prepare("SELECT url FROM links").all() as { url: string }[]).map((l) => l.url).sort()).toEqual([URL, ...DEMO_URLS].sort());
+    expect((market.prepare("SELECT url FROM links").all() as { url: string }[]).map((l) => l.url).sort()).toEqual([URL, ...DEMO_URLS.map((u) => (u.startsWith("https://uzum.uz/") ? u.split("?")[0]! : u))].sort());
   });
 });
 

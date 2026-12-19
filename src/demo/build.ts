@@ -39,7 +39,7 @@ export interface Seed {
   /** Raqobatchi narxi ham tarix bilan: [necha kun oldin, narx]. `hours`: oxirgi ko'rilgani. */
   rivals?: { seller: string; path: [number, number][]; hours: number }[];
   /** Ochiq do'kon sahifasida ko'rilgan haqiqiy narx: bitta o'qish, shuning uchun tarixi yo'q. */
-  offers?: { source: string; url: string; title: string; price: number; seen_at: string }[];
+  offers?: { source: string; seller?: string; url: string; title: string; price: number; seen_at: string }[];
 }
 
 const dayBack = (now: Date, n: number) => tashkentDay(new Date(now.getTime() - n * 86_400_000));
@@ -69,7 +69,7 @@ export function shopOf(seeds: Seed[], table: { marketplace: Market; commission: 
     ...(s.offers ?? []).map((o, n) => [(i + 1) * 10 + n, [{ day: tashkentDay(new Date(o.seen_at)), low: o.price, high: o.price, last: o.price }] as PriceDay[]] as const),
   ]));
   const rivals = seeds.flatMap((s, i) => [
-    ...(s.offers ?? []).map((o, n): Rival => ({ id: (i + 1) * 10 + n, product_id: i + 1, external_product: null, external_sku: null, url: o.url, title: o.title, seller: shopName(o.source), price: o.price, prev: null, changed_at: null, in_stock: 1, source: "market", seen_at: o.seen_at })),
+    ...(s.offers ?? []).map((o, n): Rival => ({ id: (i + 1) * 10 + n, product_id: i + 1, external_product: null, external_sku: null, url: o.url, title: o.title, seller: o.seller ?? shopName(o.source), price: o.price, prev: null, changed_at: null, in_stock: 1, source: "market", seen_at: o.seen_at })),
     ...(s.rivals ?? []).map((r, n): Rival => {
       const seen = new Date(now.getTime() - r.hours * 3_600_000).toISOString();
       const [from, price] = r.path.at(-1)!;

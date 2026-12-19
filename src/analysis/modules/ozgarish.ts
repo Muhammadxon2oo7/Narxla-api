@@ -1,6 +1,7 @@
 import { isFresh } from "@/core/advice";
 import { gapOf } from "@/core/portfolio";
 import type { Rival } from "@/db/repo";
+import { rivalLabel } from "@/server/rival-shop";
 import { asPrice } from "@/server/watch";
 import { atMost, DAY, latest, none, rivalSource } from "../shared";
 import type { Module } from "../types";
@@ -27,7 +28,7 @@ export const ozgarish: Module = {
       headline: moved.length === 0 ? t("an.ozgarish.calm") : t("an.ozgarish.moved", { a: down, b: moved.length - down, d: DAYS }),
       impact: atMost("risk", [...under.values()].reduce((s, i) => s + Math.max(0, i.result?.profit ?? 0) * (i.sold30 ?? 0), 0)),
       rows: moved.sort((a, b) => (a.at < b.at ? 1 : -1)).map(({ r, i, was, at }) => ({
-        id: String(r.id), product: i.id, url: r.url, title: i.title, note: r.seller ?? r.title, tone: live(r) && r.price < was && r.price < i.price ? "attention" as const : null,
+        id: String(r.id), product: i.id, url: r.url, title: i.title, note: rivalLabel(r), tone: live(r) && r.price < was && r.price < i.price ? "attention" as const : null,
         cells: { was, now: r.price, change: gapOf(r.price, was), price: i.price, gap: gapOf(i.price, r.price), when: at },
       })),
       sources: [...new Set(c.rivals.map(rivalSource))],

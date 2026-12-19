@@ -7,6 +7,7 @@ import { board, groupCounts, grouped, type BoardView, type GroupView } from "./b
 import { statistics, type Source } from "./stats";
 import { todo } from "./todo";
 import { rivalView, type Watched } from "./watch";
+import { rivalLabel } from "./rival-shop";
 
 /** Tovar bozorda qayerda turibdi: bitta qator, bitta o'q. */
 export interface Place {
@@ -60,7 +61,7 @@ export function overview(view: BoardView, groups: GroupView[], products: Product
   const moves = rivals.flatMap((r): Move[] => {
     const p = byId.get(r.product_id);
     if (!p || r.prev === null || r.prev === r.price || r.changed_at === null || now.getTime() - Date.parse(r.changed_at) > NEWS_DAYS * 86_400_000) return [];
-    return [{ id: r.id, product: p.id, title: p.title, seller: r.seller ?? r.title, was: r.prev, now: r.price, at: r.changed_at, yours: p.price }];
+    return [{ id: r.id, product: p.id, title: p.title, seller: rivalLabel(r), was: r.prev, now: r.price, at: r.changed_at, yours: p.price }];
   });
   // Bitta do'kon tovarning hamma turini birga o'zgartirsa, bu bitta yangilik.
   const news = [...new Map(moves.map((m) => [`${m.seller}|${byId.get(m.product)!.external_product}|${m.was}|${m.now}`, m])).values()];
@@ -114,6 +115,6 @@ export function rivalRows(products: Product[], rivals: Rival[], now = new Date()
     const p = byId.get(r.product_id);
     if (!p) return [];
     const v = rivalView(r, now.getTime());
-    return [{ id: r.id, product: p.id, title: p.title, variant: p.variant, yours: p.price, seller: r.seller ?? r.title, price: r.price, was: r.prev === r.price ? null : r.prev, changedAt: r.changed_at, seenAt: r.seen_at, fresh: v.fresh, inStock: v.in_stock, source: r.source, url: r.url }];
+    return [{ id: r.id, product: p.id, title: p.title, variant: p.variant, yours: p.price, seller: rivalLabel(r), price: r.price, was: r.prev === r.price ? null : r.prev, changedAt: r.changed_at, seenAt: r.seen_at, fresh: v.fresh, inStock: v.in_stock, source: r.source, url: r.url }];
   });
 }

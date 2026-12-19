@@ -106,8 +106,8 @@ describe("Uzumning ochiq sahifalari", () => {
     want(db, [searchTitle(title)], new Date("2026-12-19T04:00:00Z"));
     await go([A16, OTHER], "2026-12-19T05:00:00Z").run();
     const view = (p: object = {}) => offersOf({ ...title, ...p }, [], () => db).list.filter((o) => o.same);
-    expect(view().map((o) => o.shop)).toEqual(["Mobile Plus, Uzum Market", "TechnoShop, Uzum Market"]);
-    expect(view({ marketplace: "uzum", external_product: 102 }).map((o) => o.shop)).toEqual(["TechnoShop, Uzum Market"]);
+    expect(view().map((o) => o.shop)).toEqual(["Mobile Plus, Uzum", "TechnoShop, Uzum"]);
+    expect(view({ marketplace: "uzum", external_product: 102 }).map((o) => o.shop)).toEqual(["TechnoShop, Uzum"]);
     const now = new Date("2026-12-19T09:00:00Z");
     const { view: _, ...c } = testContext("uz", SNAPSHOT, RATES, {}, now);
     const p = c.products[0]!;

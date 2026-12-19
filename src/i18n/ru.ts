@@ -1591,4 +1591,5 @@ export const ru: Record<MessageKey, string> = {
   "light.approved": "По решению владельца",
   "offer.reviews": "отзывов: {n}",
   "so.why.owner": "Правила сайта разрешают читать страницы товаров. Условия использования изучены не полностью, нужен юрист.",
+  "map.span": "от {low} до {high}",
 };

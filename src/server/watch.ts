@@ -4,6 +4,7 @@ import type { Db } from "@/db";
 import { ownerRepo, type OwnerRepo, type PriceChange, type PriceDay, type Product, type Rival, type RivalSource, type User } from "@/db/repo";
 import { tashkentDay } from "@/tariffs";
 import { resolveInputs } from "./inputs";
+import { rivalLabel } from "./rival-shop";
 
 export const asPrice = (r: Rival): RivalPrice & { id: number } => ({ id: r.id, price: r.price, prev: r.prev, changed_at: r.changed_at, seen_at: r.seen_at, in_stock: r.in_stock === 1 });
 
@@ -37,7 +38,7 @@ export interface RivalView extends RivalPrice {
   /** Narxi kunma-kun, eskisidan yangisiga. */
   days: { day: string; last: Som }[];
 }
-export const rivalView = (r: Rival, now: number, days: PriceDay[] = []): RivalView => ({ days: days.map(({ day, last }) => ({ day, last })), ...asPrice(r), title: r.title, seller: r.seller, source: r.source, url: r.url, fresh: isFresh(r, now) });
+export const rivalView = (r: Rival, now: number, days: PriceDay[] = []): RivalView => ({ days: days.map(({ day, last }) => ({ day, last })), ...asPrice(r), title: r.title, seller: r.seller === null ? null : rivalLabel(r), source: r.source, url: r.url, fresh: isFresh(r, now) });
 
 /** Tovarning bozordagi o'rni. Faqat yangi ko'rilgan va sotuvda turgan raqobatchilar sanaladi. */
 export interface Spot {

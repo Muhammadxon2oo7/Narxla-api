@@ -1,6 +1,6 @@
 {
   "note": "Ochiq do'kon sahifalaridan o'qilgan narxlar. Har qatorda havola va o'qilgan vaqt bor. Rasm va tavsif olinmagan.",
-  "at": "2026-12-19T12:00:00.000Z",
+  "at": "2026-12-19T16:00:00.000Z",
   "goods": {
     "tune520": [
       {"source":"alifshop","url":"https://alifshop.uz/ru/moderated-offer/naushniki-jbl-tune-520bt-beliy-1790919084","title":"Наушники JBL Tune 520BT, белый","price":456960,"seen_at":"2026-12-19T11:35:40.171Z"},
@@ -10,20 +10,27 @@
     "kettle2": [
       {"source":"alifshop","url":"https://alifshop.uz/ru/moderated-offer/elektrochaynik-xiaomi-electric-kettle-2-eu-beliy-1795770110","title":"Электрочайник Xiaomi Electric Kettle 2 EU, белый","price":445000,"seen_at":"2026-12-19T11:40:00.302Z"},
       {"source":"openshop","url":"https://openshop.uz/shop/product/94098-elektr-choynak-xiaomi-electric-kettle-2-eu?lang=ru","title":"Электрический чайник Xiaomi Electric Kettle 2 EU","price":449000,"seen_at":"2026-12-19T11:34:30.801Z"},
-      {"source":"brandstore","url":"https://brandstore.uz/productPage/elektrochaynik-xiaomi-xiaomi-electric-kettle-2-eu","title":"Электрочайник Xiaomi Xiaomi Electric Kettle 2 EU","price":499000,"seen_at":"2026-12-19T11:33:57.519Z"}
+      {"source":"brandstore","url":"https://brandstore.uz/productPage/elektrochaynik-xiaomi-xiaomi-electric-kettle-2-eu","title":"Электрочайник Xiaomi Xiaomi Electric Kettle 2 EU","price":499000,"seen_at":"2026-12-19T11:33:57.519Z"},
+      {"source":"uzum","seller":"TOSHIBA_STORE","url":"https://uzum.uz/ru/product/elektricheskij-chajnik-xiaomi-electric-kettle-2-3809114?skuId=14323889","title":"Электрический чайник Xiaomi Electric Kettle 2 EU","price":457500,"seen_at":"2026-12-19T15:37:46.087Z"},
+      {"source":"uzum","seller":"SAYYID STORE","url":"https://uzum.uz/ru/product/elektricheskij-chajnik-xiaomi-electric-kettle-2-3819653?skuId=14361387","title":"Электрический чайник Xiaomi Electric Kettle 2 EU","price":457500,"seen_at":"2026-12-19T15:37:48.618Z"},
+      {"source":"uzum","seller":"icd.uz store.","url":"https://uzum.uz/ru/product/elektricheskij-chajnik-xiaomi-electric-kettle-2-3806928?skuId=14314555","title":"Электрический чайник Xiaomi Electric Kettle 2","price":597000,"seen_at":"2026-12-19T15:37:42.678Z"}
     ],
     "buds6play": [
       {"source":"alifshop","url":"https://alifshop.uz/ru/moderated-offer/naushniki-xiaomi-redmi-buds-6-play-beliy-1795868638","title":"Наушники Xiaomi Redmi Buds 6 Play, Белый","price":140000,"seen_at":"2026-12-19T11:35:51.862Z"},
       {"source":"openshop","url":"https://openshop.uz/shop/product/123143-simsiz-quloqchin-xiaomi-redmi-buds-6-play-white?lang=ru","title":"Беспроводные наушники Xiaomi Redmi Buds 6 Play, White","price":189000,"seen_at":"2026-12-19T11:32:39.724Z"},
       {"source":"brandstore","url":"https://brandstore.uz/productPage/besprovodnye-naushniki-redmi-buds-6-play-white","title":"Беспроводные наушники Redmi Buds 6 Play White","price":199000,"seen_at":"2026-12-19T11:32:06.546Z"},
-      {"source":"asaxiy","url":"https://asaxiy.uz/product/besprovodnye-naushniki-redmi-buds-6-play-chyornye","title":"Xiaomi Redmi Buds 6 Play Black simsiz quloqchini","price":199000,"seen_at":"2026-12-19T11:32:07.658Z"}
+      {"source":"asaxiy","url":"https://asaxiy.uz/product/besprovodnye-naushniki-redmi-buds-6-play-chyornye","title":"Xiaomi Redmi Buds 6 Play Black simsiz quloqchini","price":199000,"seen_at":"2026-12-19T11:32:07.658Z"},
+      {"source":"uzum","seller":"Original House","url":"https://uzum.uz/ru/product/redmi-buds-6-3567382?skuId=13350322","title":"Redmi Buds 6 Play беспроводные наушники Bluetooth с микрофоном Черный","price":229500,"seen_at":"2026-12-19T15:38:09.722Z"},
+      {"source":"uzum","seller":"icd.uz store.","url":"https://uzum.uz/ru/product/besprovodnye-naushniki-redmi-buds-6-play-3750572?skuId=14143089","title":"Беспроводные наушники Redmi Buds 6 Play, белый Белый","price":293000,"seen_at":"2026-12-19T15:37:54.631Z"},
+      {"source":"uzum","seller":"TurboTech","url":"https://uzum.uz/ru/product/redmi-buds-6-play-besprovodnye-bluetooth-3246765?skuId=11965740","title":"Redmi Buds 6 Play беспроводные Bluetooth наушники","price":396000,"seen_at":"2026-12-19T15:37:51.727Z"}
     ],
     "m185": [
       {"source":"asaxiy","url":"https://asaxiy.uz/product/mysh-logitech-wireless-mouse-m185-usb-gray-red","title":"Logitech Wireless Mouse M185 USB Gray, Red sichqonchasi","price":129000,"seen_at":"2026-12-19T11:32:37.592Z"},
       {"source":"alifshop","url":"https://alifshop.uz/ru/moderated-offer/mishj-logitech-m185-seriy-1770028378","title":"Мышь Logitech M185, серый","price":159000,"seen_at":"2026-12-19T11:36:51.788Z"},
       {"source":"brandstore","url":"https://brandstore.uz/productPage/besprovodnaya-mysh-logitech-m185-blue","title":"Беспроводная мышь Logitech M185 Blue","price":179000,"seen_at":"2026-12-19T11:33:03.665Z"},
       {"source":"openshop","url":"https://openshop.uz/shop/product/11007-sichqoncha-logitech-m185-grey?lang=ru","title":"Мышка Logitech M185 GREY","price":183000,"seen_at":"2026-12-19T11:33:40.152Z"},
-      {"source":"olcha","url":"https://olcha.uz/ru/product/view/logitech-m185","title":"Мышь Logitech M185, Black","price":252000,"seen_at":"2026-12-19T11:33:09.375Z"}
+      {"source":"olcha","url":"https://olcha.uz/ru/product/view/logitech-m185","title":"Мышь Logitech M185, Black","price":252000,"seen_at":"2026-12-19T11:33:09.375Z"},
+      {"source":"uzum","seller":"agebaza","url":"https://uzum.uz/ru/product/besprovodnaya-mysh-logitech-m185-seryj-cvet-1543636?skuId=5074156","title":"Беспроводная мышь Logitech M185, серый цвет","price":184990,"seen_at":"2026-12-19T15:38:19.151Z"}
     ],
     "k380": [
       {"source":"alifshop","url":"https://alifshop.uz/ru/moderated-offer/klaviatura-logitech-k380-dark-grey-1768825822","title":"Клавиатура Logitech K380, Dark Grey","price":548000,"seen_at":"2026-12-19T11:37:01.072Z"},
@@ -34,50 +41,69 @@
       {"source":"olcha","url":"https://olcha.uz/ru/product/view/besprovodnye-nakladnye-naushniki-sony-wh-1000xm5","title":"Беспроводные накладные наушники Sony WH-1000XM5","price":2904000,"seen_at":"2026-12-19T11:40:12.948Z"},
       {"source":"openshop","url":"https://openshop.uz/shop/product/54286-quloqchin-sony-wh-1000xm5-qora?lang=ru","title":"Наушник Sony WH-1000XM5 Черный","price":3069000,"seen_at":"2026-12-19T11:40:30.522Z"},
       {"source":"alifshop","url":"https://alifshop.uz/ru/moderated-offer/naushniki-sony-wh-1000xm5-beliy-1795246918","title":"Наушники Sony WH-1000XM5, белый","price":3590000,"seen_at":"2026-12-19T11:41:03.325Z"},
-      {"source":"mediapark","url":"https://mediapark.uz/products/view/besprovodnye-naushniki-sony-wh-1000xm5-black-18401","title":"Беспроводные наушники Sony WH-1000XM5 Black","price":4305000,"seen_at":"2026-12-19T11:41:51.591Z"}
+      {"source":"mediapark","url":"https://mediapark.uz/products/view/besprovodnye-naushniki-sony-wh-1000xm5-black-18401","title":"Беспроводные наушники Sony WH-1000XM5 Black","price":4305000,"seen_at":"2026-12-19T11:41:51.591Z"},
+      {"source":"uzum","seller":"TheTechnoWorld","url":"https://uzum.uz/ru/product/naushniki-sony-wh1000xm5-3285592?skuId=12128084","title":"Наушники SONY WH-1000XM5","price":3450000,"seen_at":"2026-12-19T15:46:58.438Z"},
+      {"source":"uzum","seller":"Techlife.uz","url":"https://uzum.uz/ru/product/sony-wh1000xm5-flagmanskie-2164561?skuId=7757209","title":"Sony WH-1000XM5 — флагманские беспроводные наушники с лидирующим шумоподавлением Бежевый меланж","price":4207500,"seen_at":"2026-12-19T15:46:57.373Z"}
     ],
     "major5": [
       {"source":"openshop","url":"https://openshop.uz/shop/product/137750-simsiz-quloqchin-marshall-major-v-qora?lang=ru","title":"Беспроводной наушник Marshall Major V Черный","price":1269000,"seen_at":"2026-12-19T11:40:21.606Z"},
       {"source":"asaxiy","url":"https://asaxiy.uz/product/besprovodnye-naushniki-marshall-major-v-white","title":"Marshall Major 5 White simsiz naushnigi, White","price":1349000,"seen_at":"2026-12-19T11:40:00.378Z"},
       {"source":"alifshop","url":"https://alifshop.uz/ru/moderated-offer/naushniki-marshall-major-v-cream-1796363534","title":"Наушники Marshall Major V, Cream","price":1490000,"seen_at":"2026-12-19T11:40:55.878Z"},
-      {"source":"mediapark","url":"https://mediapark.uz/products/view/besprovodnye-naushniki-marshall-major-5-62723","title":"Беспроводные наушники Marshall Major 5","price":1880000,"seen_at":"2026-12-19T11:41:42.428Z"}
+      {"source":"mediapark","url":"https://mediapark.uz/products/view/besprovodnye-naushniki-marshall-major-5-62723","title":"Беспроводные наушники Marshall Major 5","price":1880000,"seen_at":"2026-12-19T11:41:42.428Z"},
+      {"source":"uzum","seller":"OazizMegaPlaza","url":"https://uzum.uz/ru/product/marshall-major-v-3026610?skuId=11111448","title":"Marshall Major V","price":1450000,"seen_at":"2026-12-19T15:47:20.787Z"},
+      {"source":"uzum","seller":"Device.uzz","url":"https://uzum.uz/ru/product/naushniki-marshall-major-5-besprovodnye-3151922?skuId=11592608","title":"Наушники Marshall Major 5, беспроводные Черный","price":2266110,"seen_at":"2026-12-19T15:47:25.292Z"}
     ],
     "wd3": [
       {"source":"olcha","url":"https://olcha.uz/ru/product/view/pylesos-wd-3","title":"Пылесос Karcher WD 3","price":1750000,"seen_at":"2026-12-19T11:39:48.598Z"},
       {"source":"alifshop","url":"https://alifshop.uz/ru/moderated-offer/pilesos-karcher-wd-3-v-17-4-20-zheltiy-1741941484","title":"Пылесос Karcher wd 3 v-17/4/20, желтый","price":1799000,"seen_at":"2026-12-19T11:37:21.830Z"},
-      {"source":"asaxiy","url":"https://asaxiy.uz/product/hozyaystvennyy-pylesos-karcher-wd-3-v-17420","title":"Karcher WD 3 V-17/4/20 changyutgichi","price":2319000,"seen_at":"2026-12-19T11:32:52.581Z"}
+      {"source":"asaxiy","url":"https://asaxiy.uz/product/hozyaystvennyy-pylesos-karcher-wd-3-v-17420","title":"Karcher WD 3 V-17/4/20 changyutgichi","price":2319000,"seen_at":"2026-12-19T11:32:52.581Z"},
+      {"source":"uzum","seller":"KARCHER","url":"https://uzum.uz/ru/product/karcher-wd-3-1366626?skuId=4417903","title":"Karcher WD 3 V-19/6/20 1.628-123.0 – мощный хозяйственный пылесос с баком 19 л","price":2376000,"seen_at":"2026-12-19T15:47:32.070Z"}
     ],
     "band10": [
       {"source":"alifshop","url":"https://alifshop.uz/ru/moderated-offer/fitnes-braslet-xiaomi-smart-band-10-midnight-black-1753419516","title":"Фитнес-браслет Xiaomi Smart Band 10 , Midnight Black","price":649000,"seen_at":"2026-12-19T11:36:06.934Z"},
       {"source":"asaxiy","url":"https://asaxiy.uz/product/smart-braslet-xiaomi-mi-band-10-glacier-silver","title":"Smart-braslet Xiaomi Mi Smart Band 10, Silver. Global!","price":659000,"seen_at":"2026-12-19T11:32:16.663Z"},
-      {"source":"mediapark","url":"https://mediapark.uz/products/view/fitnes-braslet-xiaomi-smart-band-10-silver-62240","title":"Фитнес-браслет Xiaomi Smart Band 10 Silver","price":858000,"seen_at":"2026-12-19T11:33:18.893Z"}
+      {"source":"mediapark","url":"https://mediapark.uz/products/view/fitnes-braslet-xiaomi-smart-band-10-silver-62240","title":"Фитнес-браслет Xiaomi Smart Band 10 Silver","price":858000,"seen_at":"2026-12-19T11:33:18.893Z"},
+      {"source":"uzum","seller":"Sputnik_Electronika","url":"https://uzum.uz/ru/product/fitnesbraslet-xiaomi-smart-band-10-belyj-3829906?skuId=14392264","title":"Фитнес-браслет Xiaomi Smart Band 10, белый","price":699970,"seen_at":"2026-12-19T15:47:49.291Z"},
+      {"source":"uzum","seller":"OazizMegaPlaza","url":"https://uzum.uz/ru/product/xiaomi-smart-band-10-2571188?skuId=11746859","title":"Xiaomi Smart Band 10 Белый","price":799000,"seen_at":"2026-12-19T15:47:44.118Z"}
     ],
     "c6u": [
       {"source":"asaxiy","url":"https://asaxiy.uz/product/wi-fi-router-tp-link-archer-c6u","title":"TP-LINK Archer C6U Wi-Fi routeri","price":619000,"seen_at":"2026-12-19T11:32:34.566Z"},
       {"source":"olcha","url":"https://olcha.uz/ru/product/view/wi-fi-router-tp-link-archer-c6u","title":"Wi-Fi роутер TP-LINK Archer C6U","price":634150,"seen_at":"2026-12-19T11:33:03.346Z"},
       {"source":"mediapark","url":"https://mediapark.uz/products/view/router-tp-link-archer-c6u-34401","title":"Роутер TP-LINK Archer C6U","price":678000,"seen_at":"2026-12-19T11:34:19.326Z"},
-      {"source":"brandstore","url":"https://brandstore.uz/productPage/wi-fi-router-tp-link-archer-c6u-ac1200","title":"Wi-Fi роутер TP-Link Archer C6U /AC1200","price":769000,"seen_at":"2026-12-19T11:33:00.620Z"}
+      {"source":"brandstore","url":"https://brandstore.uz/productPage/wi-fi-router-tp-link-archer-c6u-ac1200","title":"Wi-Fi роутер TP-Link Archer C6U /AC1200","price":769000,"seen_at":"2026-12-19T11:33:00.620Z"},
+      {"source":"uzum","seller":"GIGANA","url":"https://uzum.uz/ru/product/wifi-router-tplink-archer-c6u-255670?skuId=387236","title":"Wi-Fi Роутер TP-Link Archer C6U","price":525000,"seen_at":"2026-12-19T15:47:54.023Z"},
+      {"source":"uzum","seller":"tр-link","url":"https://uzum.uz/ru/product/tplink-archer-c6u-373307?skuId=661569","title":"TP-Link Archer C6U Двухдиапазонный гигабитный Wi-Fi роутер","price":742000,"seen_at":"2026-12-19T15:47:55.199Z"}
     ],
     "me83": [
       {"source":"openshop","url":"https://openshop.uz/shop/product/129340-mikroto-lqinli-pech-samsung-me83krw-1-uz?lang=ru","title":"Микроволновая печь Samsung ME83KRW-1/UZ","price":1745000,"seen_at":"2026-12-19T11:40:54.434Z"},
       {"source":"olcha","url":"https://olcha.uz/ru/product/view/mikrovolnovaya-pech-samsung-me83krw-1","title":"Микроволновая печь Samsung ME83KRW-1","price":1912000,"seen_at":"2026-12-19T11:40:39.343Z"},
-      {"source":"alifshop","url":"https://alifshop.uz/ru/moderated-offer/mikrovolnovaya-pechj-samsung-me83krw-uz1-beliy-1780658712","title":"Микроволновая печь Samsung ME83KRW/UZ1, белый","price":2125000,"seen_at":"2026-12-19T11:41:39.312Z"}
+      {"source":"alifshop","url":"https://alifshop.uz/ru/moderated-offer/mikrovolnovaya-pechj-samsung-me83krw-uz1-beliy-1780658712","title":"Микроволновая печь Samsung ME83KRW/UZ1, белый","price":2125000,"seen_at":"2026-12-19T11:41:39.312Z"},
+      {"source":"uzum","seller":"MaX-tech","url":"https://uzum.uz/ru/product/mikrovolnovaya-pech-samsung-me83krw1uz-3436670?skuId=12827788","title":"Микроволновая печь Samsung ME83KRW-1/UZ","price":2350000,"seen_at":"2026-12-19T15:47:58.568Z"}
     ],
     "g102": [
       {"source":"alifshop","url":"https://alifshop.uz/ru/moderated-offer/mishj-logitech-g102-lightsync-beliy-1751287604","title":"Мышь Logitech G102 LIGHTSYNC, белый","price":269000,"seen_at":"2026-12-19T11:41:24.182Z"},
       {"source":"openshop","url":"https://openshop.uz/shop/product/108850-sichqoncha-logitech-g102-oq?lang=ru","title":"Мышка Logitech G102, Белый","price":329000,"seen_at":"2026-12-19T11:40:51.416Z"},
       {"source":"brandstore","url":"https://brandstore.uz/productPage/mysh-logitech-g102-lightsync-white","title":"Мышь Logitech G102 LIGHTSYNC White","price":339000,"seen_at":"2026-12-19T11:40:06.816Z"},
-      {"source":"mediapark","url":"https://mediapark.uz/products/view/kompyuternaya-mysh-logitech-g102-lightsync-k-17311","title":"Компьютерная мышь Logitech G102 LIGHTSYNC/K","price":414000,"seen_at":"2026-12-19T11:42:09.444Z"}
+      {"source":"mediapark","url":"https://mediapark.uz/products/view/kompyuternaya-mysh-logitech-g102-lightsync-k-17311","title":"Компьютерная мышь Logitech G102 LIGHTSYNC/K","price":414000,"seen_at":"2026-12-19T11:42:09.444Z"},
+      {"source":"uzum","seller":"UPG - Home for Gamers","url":"https://uzum.uz/ru/product/igrovaya-mysh-logitech-g102-lightsync-3289118?skuId=12142920","title":"Игровая мышь Logitech G102 LightSync Белый","price":265000,"seen_at":"2026-12-19T15:48:19.150Z"},
+      {"source":"uzum","seller":"GIGANA","url":"https://uzum.uz/ru/product/igrovaya-mysh-logitech-g-g102-lightsync-343540?skuId=575976","title":"Игровая мышь Logitech G G102 Lightsync, черный","price":280000,"seen_at":"2026-12-19T15:48:23.007Z"},
+      {"source":"uzum","seller":"Device.uzz","url":"https://uzum.uz/ru/product/logitech-g102-lightsync-2137679?skuId=7657682","title":"Logitech G102 LIGHTSYNC — игровая мышь с RGB, 8000 DPI и 6 программируемыми кнопками Лазурный","price":311850,"seen_at":"2026-12-19T15:48:09.536Z"},
+      {"source":"uzum","seller":"Techlife.uz","url":"https://uzum.uz/ru/product/logitech-g102-lightsync-2144109?skuId=7676850","title":"Logitech G102 LIGHTSYNC — мышь 8000 игровая DPI с RGB-подсветкой и 6 кнопками Белый","price":311850,"seen_at":"2026-12-19T15:48:10.879Z"},
+      {"source":"uzum","seller":"GadgetZone Uz","url":"https://uzum.uz/ru/product/igrovaya-mysh-logitech-g102-lightsync-2387896?skuId=8567696","title":"Игровая мышь Logitech G102 Lightsync Синий","price":449000,"seen_at":"2026-12-19T15:48:17.314Z"},
+      {"source":"uzum","seller":"Casanova","url":"https://uzum.uz/ru/product/myshka-logitech-g102-979774?skuId=2737517","title":"Мышка Logitech G102 Белый","price":495000,"seen_at":"2026-12-19T15:48:28.656Z"}
     ],
     "c200": [
       {"source":"openshop","url":"https://openshop.uz/shop/product/141953-veb-kamera-rapoo-c200?lang=ru","title":"Веб-камера Rapoo C200","price":299000,"seen_at":"2026-12-19T11:40:48.677Z"},
       {"source":"brandstore","url":"https://brandstore.uz/productPage/veb-kamera-rapoo-c200","title":"Веб-камера Rapoo C200","price":323000,"seen_at":"2026-12-19T11:39:57.921Z"},
-      {"source":"olcha","url":"https://olcha.uz/ru/product/view/veb-kamera-rapoo-c200","title":"Веб-Камера Rapoo C200","price":350100,"seen_at":"2026-12-19T11:40:18.271Z"}
+      {"source":"olcha","url":"https://olcha.uz/ru/product/view/veb-kamera-rapoo-c200","title":"Веб-Камера Rapoo C200","price":350100,"seen_at":"2026-12-19T11:40:18.271Z"},
+      {"source":"uzum","seller":"UPG - Home for Gamers","url":"https://uzum.uz/ru/product/vebkamera-rapoo-c200-2464563?skuId=8883289","title":"Веб-камера Rapoo C200","price":302000,"seen_at":"2026-12-19T15:48:35.540Z"}
     ],
     "lbp6030": [
       {"source":"alifshop","url":"https://alifshop.uz/ru/moderated-offer/printer-canon-lbp6030-beliy-1776854286","title":"Принтер Canon LBP6030, белый","price":2199000,"seen_at":"2026-12-19T11:36:39.687Z"},
       {"source":"olcha","url":"https://olcha.uz/ru/product/view/printer-canon-imageclass-lbp6030","title":"Принтер Canon ImageCLASS LBP6030 White","price":2220650,"seen_at":"2026-12-19T11:39:42.267Z"},
-      {"source":"brandstore","url":"https://brandstore.uz/productPage/printer-canon-imageclass-lbp6030","title":"Принтер Canon ImageClass LBP6030","price":2820000,"seen_at":"2026-12-19T11:32:51.611Z"}
+      {"source":"brandstore","url":"https://brandstore.uz/productPage/printer-canon-imageclass-lbp6030","title":"Принтер Canon ImageClass LBP6030","price":2820000,"seen_at":"2026-12-19T11:32:51.611Z"},
+      {"source":"uzum","seller":"КансПарк","url":"https://uzum.uz/ru/product/printer-canon-lbp6030b-1882982?skuId=6617291","title":"Принтер Canon LBP6030b Черный","price":2250000,"seen_at":"2026-12-19T15:48:43.718Z"},
+      {"source":"uzum","seller":"Texnika Bozori","url":"https://uzum.uz/ru/product/printer-canon-isensys-lbp6030b-2205782?skuId=7903239","title":"Принтер: Canon i-sensys LBP6030B","price":3000000,"seen_at":"2026-12-19T15:48:46.527Z"}
     ]
   },
   "near": [

@@ -10,6 +10,7 @@ import type { Product, Rival } from "@/db/repo";
 import { DEMO_URLS } from "@/demo/urls";
 import { enabled, shopName } from "@/sources/registry";
 import { errorKind, log } from "./log";
+import { inMarket } from "./rival-shop";
 import { readLink, recordRival } from "./watch";
 
 /** Do'kon sahifasidan topilgan narx. Ekranda har doim manzili va o'qilgan vaqti bilan turadi. */
@@ -43,8 +44,8 @@ export interface OffersView {
 export const searchTitle = (p: { title: string; variant: string | null }) => `${p.title}${p.variant ? ` ${p.variant}` : ""}`.trim().slice(0, 200);
 const openShops = () => SHOPS.filter((s) => enabled(s.id)).length;
 
-/** "AVANGARD, Uzum Market": ko'p sotuvchili marketda kimniki ekani ham aytiladi. */
-const placeOf = (o: { source: string; seller: string | null }) => (o.seller ? `${o.seller}, ${shopName(o.source)}` : shopName(o.source));
+/** "AVANGARD, Uzum": ko'p sotuvchili marketda kimniki ekani ham aytiladi. */
+const placeOf = (o: { source: string; seller: string | null }) => (o.seller ? inMarket(o.seller) : shopName(o.source));
 
 /** Bozor bazasi ochilmasa ham tovar sahifasi ishlayveradi. */
 export function offersOf(p: { title: string; variant: string | null; price: Som } & Partial<Pick<Product, "marketplace" | "external_product">>, rivals: Pick<Rival, "url">[], market: () => MarketDb = marketDb): OffersView {

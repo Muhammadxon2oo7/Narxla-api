@@ -25,7 +25,8 @@ describe("namuna do'kon", () => {
   });
   it("har havola ruxsat berilgan do'konning tovar sahifasiga olib boradi va namuna vaqtidan keyin emas", () => {
     for (const o of [...real, ...prices.near]) {
-      expect(SOURCES.find((s) => s.id === o.source)?.light, o.source).toBe("green");
+      const s = SOURCES.find((x) => x.id === o.source)!;
+      expect(s.light === "green" || s.approved, o.source).toBe(true);
       expect(SHOPS.find((s) => s.id === o.source)!.goods.test(o.url), o.url).toBe(true);
       expect(Date.parse(o.seen_at)).toBeLessThanOrEqual(DEMO_AT.getTime());
       expect(DEMO_AT.getTime() - Date.parse(o.seen_at)).toBeLessThan(86_400_000);
