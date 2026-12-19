@@ -84,9 +84,10 @@ export function board(user: User, products: Product[], historyOf: (id: number) =
     const w = watched?.get(p.id);
     // Ergashib bo'lmaydigan raqobatchida chegaraning o'zi tavsiya emas. Faqat zarardagi tovarga undan chiqish narxi sifatida aytiladi.
     const suggested = r.inputs ? suggest(r.inputs, user.margin) : null;
+    // Zarardan chiqish uchun narxni birdan 30 foizdan ko'p ko'tarish kerak bo'lsa, avval zararsiz narx aytiladi.
     // Raqobatchisi yo'q tovarda tavsiya faqat xohlagan foydadan chiqadi: tovar sahifasidagi son bilan bir xil.
     const alone = w?.watched === 0 && w.advice.kind === "move" && suggested !== null;
-    const to = !w || (w.advice.kind === "below_floor" && j.state !== "loss") ? null : alone ? suggested.price : advisedPrice(w.advice);
+    const to = !w || (w.advice.kind === "below_floor" && j.state !== "loss") ? null : alone ? (j.state === "loss" && j.floor !== null && suggested.price * 10 > p.price * 13 ? j.floor : suggested.price) : advisedPrice(w.advice);
     return {
       id: p.id,
       group: `${p.shop_id}:${p.external_product}`,

@@ -53,17 +53,21 @@ export function todo(view: BoardView, advices: Map<number, { advice: Advice }>):
 
   const groups = Map.groupBy(view.items, (i) => i.group);
   const count = (test: (i: ItemView) => boolean) => [...groups.values()].filter((g) => g.some(test)).length;
+  const thin = (i: ItemView) => i.promo!.result !== null && i.result !== null && (effort({ profit: i.result.profit, gain: i.promo!.result.profit }) ?? 0) >= FAR;
   const offered = (i: ItemView) => i.promo !== null && !i.promo.joined;
-  const promo = count(offered);
-  const bad = count((i) => offered(i) && i.promo!.state === "loss");
-  const unknown = count((i) => offered(i) && i.promo!.state === null);
-  const weak = count((i) => offered(i) && i.promo!.state !== "loss" && i.promo!.result !== null && i.result !== null && (effort({ profit: i.result.profit, gain: i.promo!.result.profit }) ?? 0) >= FAR);
+  // Har tovar bitta guruhga tushadi, turlari har xil bo'lsa eng yomoni olinadi: sonlar yig'indisi taklif soniga teng.
+  const worst = [...groups.values()].flatMap((g) => {
+    const list = g.filter(offered);
+    if (list.length === 0) return [];
+    return [list.some((i) => i.promo!.state === "loss") ? "bad" : list.some(thin) ? "weak" : list.some((i) => i.promo!.state === null) ? "unknown" : "good"] as const;
+  });
+  const deals = (k: (typeof worst)[number]) => worst.filter((x) => x === k).length;
   const bare = (i: ItemView) => i.missing.includes("cost");
   const cost = count(bare);
   const whole = [...groups.values()].filter((g) => g.every(bare)).length;
   const part = [...groups.values()].filter((g) => !g.every(bare)).flat().filter(bare).length;
   const out: Task[] = [...tasks];
-  if (promo > 0) out.push({ kind: "promo", good: promo - bad - unknown - weak, weak, bad, unknown });
+  if (worst.length > 0) out.push({ kind: "promo", good: deals("good"), weak: deals("weak"), bad: deals("bad"), unknown: deals("unknown") });
   // Tannarxlar asosan yozilmagan do'konda qolgan maslahatlar ham ishlamaydi, shuning uchun u birinchi turadi.
   if (cost > 0) out.splice(cost * 2 > groups.size ? 0 : out.length, 0, { kind: "cost", count: whole, part });
   return out;

@@ -83,7 +83,9 @@ export function advise(s: Situation): Advice {
     if (!rival) return { kind: "no_rival", stale: s.rivals.some((r) => !isFresh(r, s.now)) };
     const sharp = isSharp(rival, s.now);
     if (sharp || (rival.price > s.price && isFarPrice(s.price, rival.price))) {
-      if (s.price < floor.price && rival.price >= floor.price) return { kind: "move", price: floor.price, profit: breakdown(s.inputs, floor.price).profit, rival: rival.price, limited: false, doubt: true };
+      // Narxi shubhali arzon raqobatchiga ergashilmaydi, lekin zarardan chiqish narxi baribir kerak.
+      if (s.price < floor.price && rival.price < floor.price) return { kind: "below_floor", price: floor.price, rival: rival.price };
+      if (s.price < floor.price) return { kind: "move", price: floor.price, profit: breakdown(s.inputs, floor.price).profit, rival: rival.price, limited: false, doubt: true };
       return { kind: "ask", rival: rival.price, prev: sharp ? rival.prev : null };
     }
     const cut = s.rule === "cheaper" ? CUT : 0;

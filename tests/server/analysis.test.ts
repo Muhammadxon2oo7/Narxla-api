@@ -73,6 +73,8 @@ describe("chegara holatlari", () => {
   it("nomsiz raqobatchilar qo'shilib ketmaydi, bitta do'kon ikki marta sanalmaydi", () => {
     const three = again(c, { rivals: [80_000, 120_000, 130_000].map((price, i) => rival(900 + i, { price })), offers: () => [] });
     expect(around(three, own)).toMatchObject({ count: 3, mid: 120_000 });
+    const social = again(c, { rivals: [80_000, 130_000].map((price, i) => rival(900 + i, { price, title: "instagram.com", url: `https://instagram.com/p/${i}` })), offers: () => [] });
+    expect(around(social, own)).toMatchObject({ count: 2, mid: 105_000 });
     const twice = again(c, { rivals: [rival(900, { price: 90_000, title: "olcha.uz", url: "https://olcha.uz/ru/product/view/a" })], offers: () => [offer({ price: 95_000 })] });
     expect(around(twice, own)).toMatchObject({ count: 1, low: 90_000 });
   });

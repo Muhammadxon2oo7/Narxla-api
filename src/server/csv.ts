@@ -4,9 +4,10 @@ import type { Product, Rival } from "@/db/repo";
 import { LANGS, translator, type Lang } from "@/i18n";
 
 /** Excel formula deb o'qiydigan boshlanishlar: tovar nomi orqali formula ishga tushmasin. */
-const cell = (v: string | number | null) => {
-  if (v === null) return "";
-  if (typeof v === "number") return String(v);
+const cell = (raw: string | number | null) => {
+  if (raw === null) return "";
+  if (typeof raw === "number") return String(raw);
+  const v = raw.replace(/[\r\n]+/g, " ");
   // Vergul bilan ajratadigan dastur katakni o'rtasidan bo'lishi mumkin: undan keyingi belgi ham yopiladi.
   // Havolada esa belgi kodlanadi: havola ishlashda davom etadi.
   const safe = /^https:\/\/\S+$/.test(v) ? v.replace(/[,;](?="*[=+\-@])/g, encodeURIComponent)

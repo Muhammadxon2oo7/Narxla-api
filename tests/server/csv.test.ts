@@ -33,6 +33,7 @@ describe("tannarx jadvali", () => {
   it("matn doim qo'shtirnoqda: vergulda bo'linadigan Excel'da ham formula chiqmaydi", () => {
     expect(exportCsv("uz", [{ ...items[0]!, title: "Termos,=HYPERLINK(1)" }], demo.products)).toContain(`"Termos,'=HYPERLINK(1)"`);
     expect(exportCsv("uz", [{ ...items[0]!, title: 'Nice,"=HYPERLINK(1)"' }], demo.products)).toContain(`Nice,""'=HYPERLINK(1)`);
+    expect(sheet([["Nice\n=HYPERLINK(1)"]])).toContain('"Nice =HYPERLINK(1)"');
     expect(sheet([["https://x.uz/a,-b"]])).toContain('"https://x.uz/a%2C-b"');
   });
   it("begona fayl qabul qilinmaydi va hech qaysi matn yiqitmaydi", () => {

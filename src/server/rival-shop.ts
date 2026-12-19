@@ -4,7 +4,7 @@ import { shopName } from "@/sources/registry";
 
 const hostOf = (url: string | null) => (url && URL.canParse(url) ? new URL(url).hostname.replace(/^(?:www|m)\./, "") : null);
 /** Bu saytlarda bitta manzil ichida ko'p sotuvchi bor: har sahifa alohida raqobatchi. */
-const MANY = /(?:^|\.)(?:uzum\.uz|wildberries\.\w+|ozon\.\w+|olx\.uz|yandex\.\w+)$/;
+const MANY = /(?:^|\.)(?:uzum\.uz|wildberries\.\w+|ozon\.\w+|olx\.uz|birbir\.uz|instagram\.com|facebook\.com|tiktok\.com|youtube\.com|t\.me|telegram\.me|yandex\.\w+)$/;
 const known = (host: string | null) => {
   const shop = SHOPS.find((s) => host !== null && s.hosts.includes(host));
   return shop ? shopName(shop.id) : null;

@@ -29,6 +29,9 @@ export class Collector {
   private readonly now: () => Date;
   private strange = 0;
   private down = 0;
+  /** Shu navbatda oldin o'qilgan sahifalardan nechtasi so'raldi va umuman nechta sahifa javob berdi. */
+  private old = 0;
+  private answered = 0;
   constructor(private readonly r: Run) {
     this.now = r.now ?? (() => new Date());
     this.reader = new Reader(r.shop, r.agent, r.transport, r.wait);
@@ -53,8 +56,10 @@ export class Collector {
       await this.list();
       await this.look();
       await this.refresh();
-      this.r.db.prepare("UPDATE sources SET failed = 0, stop = NULL, detail = NULL WHERE id = ?").run(this.r.shop.id);
-      return "done";
+      // Tanish sahifalarning birortasi ham ochilmagan bo'lsa, navbat tugagan bo'lsa ham "o'qildi" deyilmaydi.
+      const silent = this.old > 0 && this.answered === 0;
+      this.r.db.prepare("UPDATE sources SET failed = 0, stop = ?, detail = NULL WHERE id = ?").run(silent ? "down" : null, this.r.shop.id);
+      return silent ? "down" : "done";
     } catch (e) {
       if (!(e instanceof Halt)) throw e;
       if (e.why !== "budget") this.stop(e.why, e.message);
@@ -140,9 +145,11 @@ export class Collector {
     const known = offerAt(db, url);
     // Sayt qoidasi o'qilmasa, bu bitta sahifaning emas, butun saytning uzilishi: navbat shu yerda tugaydi.
     await this.reader.about();
+    if (known) this.old++;
     try {
       this.count("asked");
       const got = await this.reader.get(url, { tag: known?.tag, changed: known?.modified });
+      this.answered++;
       if (got.text === null) {
         this.down = 0;
         if (known) touchOffer(db, known, this.now());
@@ -158,6 +165,7 @@ export class Collector {
     } catch (e) {
       if (!(e instanceof Halt) || e.why === "budget" || e.why === "blocked") throw e;
       this.count("failed");
+      if (e.why === "gone") this.answered++;
       if (e.why === "gone") { db.prepare("UPDATE offers SET gone_at = ? WHERE url = ?").run(this.now().toISOString(), url); return null; }
       if (known) db.prepare("UPDATE offers SET failed_at = ? WHERE id = ?").run(this.now().toISOString(), known.id);
       // Odam bergan havola tovar sahifasi bo'lmasligi mumkin, avval ham ochilmagan sahifa esa o'lgan bo'lishi mumkin: ikkalasi ham manbani to'xtatmaydi.
