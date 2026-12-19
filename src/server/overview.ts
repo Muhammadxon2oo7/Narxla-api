@@ -1,0 +1,105 @@
+import { inFilter } from "@/core/portfolio";
+import type { Som } from "@/core/money";
+import type { Product, Rival, RivalSource } from "@/db/repo";
+import { board, groupCounts, grouped, type BoardView, type GroupView } from "./board";
+import { statistics, type Source } from "./stats";
+import { todo } from "./todo";
+import { rivalView, type Watched } from "./watch";
+
+/** Tovar bozorda qayerda turibdi: bitta qator, bitta o'q. */
+export interface Place {
+  id: number;
+  title: string;
+  variant: string | null;
+  price: Som;
+  low: Som;
+  high: Som;
+  live: number;
+  floor: Som | null;
+  to: Som | null;
+}
+/** Raqobatchi narxining oxirgi o'zgarishi. */
+export interface Move {
+  id: number;
+  product: number;
+  title: string;
+  seller: string;
+  was: Som;
+  now: Som;
+  at: string;
+  yours: Som;
+}
+export interface Overview {
+  /** Har biri jadvaldagi shu nomli saralash soniga teng. */
+  dear: number;
+  raise: number;
+  loss: number;
+  bare: number;
+  groups: number;
+  /** Kuzatuvdagi raqobatchilar va ulardan hozir sotayotganlari. */
+  rivals: { all: number; live: number };
+  left30: Som | null;
+  places: Place[];
+  moves: Move[];
+}
+/** Bundan eski o'zgarish yangilik emas. */
+const NEWS_DAYS = 14;
+
+export function overview(view: BoardView, groups: GroupView[], products: Product[], rivals: Rival[], now = new Date()): Overview {
+  const count = (f: "dear" | "raise" | "loss" | "bare") => groups.filter((g) => inFilter(g, f)).length;
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const places = view.items.flatMap((i): Place[] =>
+    i.rival === null ? [] : [{ id: i.id, title: i.title, variant: i.variant, price: i.price, low: i.rival, high: i.high!, live: i.live, floor: i.floor, to: i.to }],
+  );
+  const moves = rivals.flatMap((r): Move[] => {
+    const p = byId.get(r.product_id);
+    if (!p || r.prev === null || r.prev === r.price || r.changed_at === null || now.getTime() - Date.parse(r.changed_at) > NEWS_DAYS * 86_400_000) return [];
+    return [{ id: r.id, product: p.id, title: p.title, seller: r.seller ?? r.title, was: r.prev, now: r.price, at: r.changed_at, yours: p.price }];
+  });
+  // Bitta do'kon tovarning hamma turini birga o'zgartirsa, bu bitta yangilik.
+  const news = [...new Map(moves.map((m) => [`${m.seller}|${byId.get(m.product)!.external_product}|${m.was}|${m.now}`, m])).values()];
+  return {
+    dear: count("dear"), raise: count("raise"), loss: count("loss"), bare: count("bare"), groups: groups.length,
+    rivals: { all: rivals.length, live: view.items.reduce((s, i) => s + i.live, 0) },
+    left30: view.left30,
+    // Tepada bozordan eng qimmat turgani: xaridorni birinchi o'sha yo'qotadi.
+    places: places.sort((a, b) => b.price / b.low - a.price / a.low || a.id - b.id),
+    moves: news.sort((a, b) => (a.at < b.at ? 1 : -1)),
+  };
+}
+
+/** Panel va jadval uchun hammasi. Namuna do'kon ham, haqiqiysi ham shu bitta yo'ldan o'tadi. */
+export function shopView(src: Source & { advices: Map<number, Watched>; rivals: Rival[] }, now = new Date()) {
+  const view = board(src.user, src.products, src.history, src.advices);
+  const groups = grouped(view);
+  const { week, daily } = statistics(src, now);
+  return { left30: view.left30, groups, counts: groupCounts(groups), tasks: todo(view, src.advices), overview: overview(view, groups, src.products, src.rivals, now), week, daily };
+}
+export type ShopView = ReturnType<typeof shopView>;
+
+/** Bozor jadvalining qatori: bitta raqobatchi, yonida sizning narxingiz. */
+export interface RivalRow {
+  id: number;
+  product: number;
+  title: string;
+  variant: string | null;
+  yours: Som;
+  seller: string;
+  price: Som;
+  was: Som | null;
+  changedAt: string | null;
+  seenAt: string;
+  fresh: boolean;
+  inStock: boolean;
+  source: RivalSource;
+  url: string | null;
+}
+export function rivalRows(products: Product[], rivals: Rival[], now = new Date()): RivalRow[] {
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return rivals.flatMap((r): RivalRow[] => {
+    const p = byId.get(r.product_id);
+    if (!p) return [];
+    const v = rivalView(r, now.getTime());
+    return [{ id: r.id, product: p.id, title: p.title, variant: p.variant, yours: p.price, seller: r.seller ?? r.title, price: r.price, was: r.prev === r.price ? null : r.prev, changedAt: r.changed_at, seenAt: r.seen_at, fresh: v.fresh, inStock: v.in_stock, source: r.source, url: r.url }];
+  });
+}

@@ -11,18 +11,18 @@ import { importTable } from "@/sync/table";
 import { keyContext, raiseAlerts, syncShop } from "@/sync/shop";
 import { category, tashkentDay } from "@/tariffs";
 import { createUzumReader, UzumError } from "@/uzum/client";
-import { board, groupCounts, grouped } from "./board";
+import { board } from "./board";
 import { missingCosts } from "./costs";
 import { seal, verifyInitData } from "./crypto";
 import { exportCsv, exportRivals, readCosts, readRivals } from "./csv";
 import { createDevice, devices, removeDevice } from "./devices";
 import { allow } from "./limit";
+import { rivalRows, shopView } from "./overview";
 import { marketTypes } from "./market-view";
 import { productProps } from "./product-props";
 import { closeSession, openSession, peekLoginLink, sessionUser, useLoginLink as spendLoginLink } from "./session";
 import { statistics, statsFrom } from "./stats";
 import { COLUMNS, fileRows, openTable, tableItems, type Column, type ColumnMap, type Table } from "./table";
-import { todo } from "./todo";
 import { importRivalRows } from "./rival-file";
 import { advices, recordRival, rivalLink } from "./watch";
 
@@ -77,6 +77,11 @@ const mine = <A extends unknown[], R>(job: (o: Owner, c: Caller, ...args: A) => 
     const o = who(c.token);
     return o ? await job(o, c, ...args) : null;
   };
+/** Bitta so'rov ichida narx tarixi ikki marta o'qilmaydi. */
+function historyOnce(repo: OwnerRepo) {
+  const seen = new Map<number, ReturnType<OwnerRepo["history"]>>();
+  return (id: number) => seen.get(id) ?? seen.set(id, repo.history(id)).get(id)!;
+}
 /** Odam qo'lda bunchalik tez saqlay olmaydi. */
 const calm = (o: Owner) => allow(`do:${o.user.id}`, 120);
 /** Egasi raqamni o'zgartirgach holatlar qayta hisoblanadi, lekin xabar yuborilmaydi. */
@@ -176,16 +181,24 @@ export const back = {
   },
   me: mine((o) => ({ user: { ...o.user, telegram_id: null } as User, unseen: o.repo.unseen(), shops: o.repo.shops().map(info) })),
   shopPage: mine((o) => {
+    const now = new Date();
+    const from = statsFrom(now);
     const products = o.repo.products();
-    const advice = advices(o.repo, o.user, products);
-    const view = board(o.user, products, (id) => o.repo.history(id), advice);
-    const groups = grouped(view);
-    return { shops: o.repo.shops().map(info), left30: view.left30, groups, counts: groupCounts(groups), tasks: todo(view, advice), resting: o.repo.resting() };
+    const history = historyOnce(o.repo);
+    return {
+      shops: o.repo.shops().map(info), resting: o.repo.resting(),
+      ...shopView({ user: o.user, products, history, changes: [], sales: o.repo.sales(from), read: o.repo.salesRead(from), advices: advices(o.repo, o.user, products, now), rivals: o.repo.rivals() }, now),
+    };
+  }),
+  marketPage: mine((o, c) => {
+    const products = o.repo.products();
+    return { shops: o.repo.shops().length, rows: rivalRows(products, o.repo.rivals()), products: products.length, market: marketTypes(storedMarket(db()), products, c.lang ?? o.user.lang) };
   }),
   itemPage: mine((o, c, id: number) => {
     const p = isId(id) ? o.repo.product(id) : undefined;
     if (!p) return { item: null };
-    return { item: productProps({ ...o.user, lang: c.lang ?? o.user.lang }, p, o.repo.history(p.id), { rivals: o.repo.rivals(p.id), changes: o.repo.changes(20, p.id) }, o.repo.variants(p.id), storedMarket(db())) };
+    const from = statsFrom(new Date());
+    return { item: productProps({ ...o.user, lang: c.lang ?? o.user.lang }, p, o.repo.history(p.id), { rivals: o.repo.rivals(p.id), changes: o.repo.changes(20, p.id), days: (rival) => o.repo.rivalHistory(rival, 60) }, o.repo.variants(p.id), storedMarket(db()), { sales: o.repo.sales(from), read: o.repo.salesRead(from) }) };
   }),
   costsPage: mine((o) => ({ shops: o.repo.shops().length, asks: missingCosts(o.repo.products()) })),
   statsPage: mine((o, c) => {

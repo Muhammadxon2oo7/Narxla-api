@@ -3,10 +3,10 @@ import { checkOldPrice, guessDiscountStart, type OldPriceCheck } from "@/core/ol
 import { summarize, type ItemState } from "@/core/portfolio";
 import { breakdown, type CostInputs, type Breakdown } from "@/core/calc";
 import type { Market } from "@/core/market";
-import type { Advice, Rule } from "@/core/advice";
+import { advisedPrice, type Advice, type Rule } from "@/core/advice";
 import type { PriceChange, PriceDay, Product, Rival, User } from "@/db/repo";
 import { resolveInputs, sizeMissing, type Resolved } from "./inputs";
-import { adviceFor, rivalView, today, type RivalView } from "./watch";
+import { adviceFor, rivalView, today, type RivalView, type Watched } from "./watch";
 
 export interface PromoView {
   /** null: tovar aksiyada qatnashyapti, narxini Uzum bermagan. */
@@ -39,8 +39,15 @@ export interface ItemView {
   promo: PromoView | null;
   /** Kabinetda qadoq o'lchami yozilmagan: eng yuqori yetkazish haqi ketadi. */
   noSize: boolean;
-  /** Shu tovardan arzon sotayotgan eng arzon raqobatchi. */
+  /** Eng arzon va eng qimmat raqobatchi narxi, hozir sotayotganlari soni va kuzatuvdagilarning hammasi. */
   rival: number | null;
+  high: number | null;
+  live: number;
+  watched: number;
+  advice: Advice["kind"];
+  /** Tavsiya narx va shunda bittasidan qoladigani. */
+  to: number | null;
+  gain: number | null;
 }
 export interface BoardView {
   items: ItemView[];
@@ -63,7 +70,7 @@ function promoView(p: Product, inputs: CostInputs | null): PromoView | null {
   return { price: p.promo_price, name: p.promo_name, until: p.promo_until, joined: p.promo_in === 1, result, state: result && verdictOf(result) };
 }
 
-export function board(user: User, products: Product[], historyOf: (id: number) => PriceDay[], rivals?: Map<number, { rival: number | null }>): BoardView {
+export function board(user: User, products: Product[], historyOf: (id: number) => PriceDay[], watched?: Map<number, Watched>): BoardView {
   const resolved = new Map(products.map((p) => [p.id, resolveInputs(p, user)]));
   const summary = summarize(products.map((p) => ({ id: String(p.id), price: p.price, inputs: resolved.get(p.id)!.inputs, sold30: p.sold30 })));
   const byId = new Map(products.map((p) => [String(p.id), p]));
@@ -74,6 +81,9 @@ export function board(user: User, products: Product[], historyOf: (id: number) =
     const history = historyOf(p.id);
     const oldPrice = oldPriceOf(p, history).status;
     if (oldPrice === "too_high") risks++;
+    const w = watched?.get(p.id);
+    // Ergashib bo'lmaydigan raqobatchida chegaraning o'zi tavsiya emas. Faqat zarardagi tovarga undan chiqish narxi sifatida aytiladi.
+    const to = !w || (w.advice.kind === "below_floor" && j.state !== "loss") ? null : advisedPrice(w.advice);
     return {
       id: p.id,
       group: `${p.shop_id}:${p.external_product}`,
@@ -93,7 +103,13 @@ export function board(user: User, products: Product[], historyOf: (id: number) =
       oldPrice,
       promo: promoView(p, r.inputs),
       noSize: sizeMissing(p),
-      rival: rivals?.get(p.id)?.rival ?? null,
+      rival: w?.low ?? null,
+      high: w?.high ?? null,
+      live: w?.live ?? 0,
+      watched: w?.watched ?? 0,
+      advice: w?.advice.kind ?? "no_rival",
+      to,
+      gain: to !== null && r.inputs ? breakdown(r.inputs, to).profit : null,
     };
   });
   return { items, counts: summary.counts, left30: summary.left30, covered: summary.coveredItems, oldPriceRisks: risks };
@@ -110,7 +126,16 @@ export interface RowView {
   profit: number | null;
   approximate: boolean;
   need: "cost" | "commission" | null;
+  /** Faqat sizdan arzon bo'lsa. */
   rival: number | null;
+  floor: number | null;
+  low: number | null;
+  high: number | null;
+  live: number;
+  watched: number;
+  advice: Advice["kind"];
+  to: number | null;
+  gain: number | null;
   oldRisk: boolean;
   noSize: boolean;
   promo: { price: number | null; profit: number | null; state: Verdict | null } | null;
@@ -132,7 +157,8 @@ export function grouped(view: BoardView): GroupView[] {
     state: items[0]!.state,
     items: items.map((i) => ({
       id: i.id, variant: i.variant, price: i.price, stock: i.stock, sold30: i.sold30, state: i.state, profit: i.result?.profit ?? null, approximate: i.approximate,
-      need: i.missing[0] ?? null, rival: i.rival !== null && i.rival < i.price ? i.rival : null, oldRisk: i.oldPrice === "too_high", noSize: i.noSize,
+      need: i.missing[0] ?? null, rival: i.rival !== null && i.rival < i.price ? i.rival : null,
+      floor: i.floor, low: i.rival, high: i.high, live: i.live, watched: i.watched, advice: i.advice, to: i.to, gain: i.gain, oldRisk: i.oldPrice === "too_high", noSize: i.noSize,
       promo: i.promo && { price: i.promo.price, profit: i.promo.result?.profit ?? null, state: i.promo.state },
     })),
   }));
@@ -143,7 +169,7 @@ export const groupCounts = (groups: GroupView[]): Record<ItemState, number> => {
   return { loss: n("loss"), attention: n("attention"), unknown: n("unknown"), ok: n("ok") };
 };
 
-export interface ProductView extends ItemView {
+export interface ProductView extends Omit<ItemView, "advice"> {
   shopId: number;
   /** Shu tovarning hamma turi, o'zi bilan. Bitta turi bo'lsa bo'sh. */
   siblings: { id: number; variant: string | null; price: number; state: ItemState; /** Yozilgan yoki Uzumdan o'qilgan tannarx. */ cost: number | null }[];
@@ -170,6 +196,8 @@ export interface ProductView extends ItemView {
 export interface Watch {
   rivals: Rival[];
   changes: PriceChange[];
+  /** Raqobatchi narxi tarixi. */
+  days?: (rivalId: number) => PriceDay[];
 }
 
 export function productView(user: User, p: Product, history: PriceDay[], watch: Watch = { rivals: [], changes: [] }, now = new Date(), variants: Product[] = []): ProductView {
@@ -191,7 +219,7 @@ export function productView(user: User, p: Product, history: PriceDay[], watch: 
     categoryId: p.category_id,
     categoryName: p.category_name,
     rule: p.rule,
-    rivals: watch.rivals.map((r) => rivalView(r, now.getTime())),
+    rivals: watch.rivals.map((r) => rivalView(r, now.getTime(), watch.days?.(r.id))),
     ...today(p, watch.changes, now),
     now: now.getTime(),
     advice: adviceFor(user, p, watch.rivals, watch.changes, now),

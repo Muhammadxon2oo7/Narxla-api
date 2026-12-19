@@ -106,6 +106,16 @@ export function month(products: Product[], user: User): Month | null {
   return { revenue, left, sold, missed, items: list, main, mainShare: gain === 0 ? 0 : Math.floor((sum * 100) / gain), markets: [...markets.values()].sort((a, b) => b.left - a.left), parts: [...parts].filter(([, v]) => v !== 0).map(([key, v]) => ({ key, sum: v })).sort((a, b) => b.sum - a.sum) };
 }
 
+/** Bitta tovarning sinalgani: oxirgi narx o'zgarishi nima bergani va qaysi narxda ko'proq foyda qolgani. */
+export interface Proof {
+  last: ChangeStat | null;
+  best: Stats["best"][number] | null;
+}
+export function proofOf(src: Source, now = new Date()): Proof {
+  const { changes, best } = statistics(src, now);
+  return { last: changes[0] ?? null, best: best[0] ?? null };
+}
+
 export function statistics(src: Source, now = new Date()): Stats {
   const all = Array.from({ length: STATS_DAYS }, (_, i) => back(now, STATS_DAYS - i));
   const readBy = Map.groupBy(src.read, (r) => r.shop_id);
@@ -151,7 +161,8 @@ export function statistics(src: Source, now = new Date()): Stats {
     }),
     best: rows.flatMap((r) => {
       const found = r.inputs && bestPrice(r.inputs, r.days, r.p.price);
-      return found?.kind === "best" ? [{ id: r.p.id, title: r.p.title, variant: r.p.variant, price: r.p.price, found }] : [];
+      // Zarar bergan narx eng yaxshisi bo'lsa ham tavsiya qilinmaydi.
+      return found?.kind === "best" && found.best.perDay > 0 ? [{ id: r.p.id, title: r.p.title, variant: r.p.variant, price: r.p.price, found }] : [];
     }).sort((a, b) => (b.found.best.perDay - (b.found.current?.perDay ?? b.found.best.perDay)) - (a.found.best.perDay - (a.found.current?.perDay ?? a.found.best.perDay))).slice(0, 10),
   };
 }

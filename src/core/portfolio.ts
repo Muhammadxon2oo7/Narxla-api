@@ -56,6 +56,24 @@ export function summarize(list: PortfolioItem[]): Summary {
   return { items: items.map((x) => x.j), counts, left30: covered > 0 ? left : null, coveredItems: covered };
 }
 
-/** Ro'yxat saralanadigan holatlar; manzildagi ?f= ham shundan. */
-export const FILTERS = ["loss", "attention", "unknown", "ok", "promo"] as const;
+/** Boshqa narxdan necha foiz farq qiladi, o'ndan bir foizgacha yaxlitlangan (bp). */
+export const gapOf = (price: Som, than: Som): number => Math.round(((price - than) * 1_000) / than) * 10;
+
+/** Ro'yxat saralanadigan holatlar; manzildagi ?f= ham shundan. Avval bozordagi o'rni, keyin foydasi. */
+export const FILTERS = ["dear", "raise", "bare", "loss", "attention", "unknown", "ok", "promo"] as const;
 export type Filter = (typeof FILTERS)[number];
+
+/** Ro'yxat qatori haqida saralashga yetadigan narsa. */
+export interface Sortable {
+  state: ItemState;
+  items: { price: Som; low: Som | null; to: Som | null; promo: unknown }[];
+}
+/** Paneldagi son ham, jadvaldagi ro'yxat ham shu bitta qoidadan chiqadi: bosilganda boshqa son ko'rinmaydi. */
+export function inFilter(g: Sortable, f: Filter | null): boolean {
+  if (f === null) return true;
+  if (f === "dear") return g.items.some((i) => i.low !== null && i.price > i.low);
+  if (f === "raise") return g.items.some((i) => i.low !== null && i.to !== null && i.to > i.price);
+  if (f === "bare") return g.items.every((i) => i.low === null);
+  if (f === "promo") return g.items.some((i) => i.promo !== null);
+  return g.state === f;
+}

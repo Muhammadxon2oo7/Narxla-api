@@ -1,7 +1,7 @@
 import { advise, advisedPrice, cheapest, isFresh, type Advice, type RivalPrice } from "@/core/advice";
 import type { Som } from "@/core/money";
 import type { Db } from "@/db";
-import { ownerRepo, type OwnerRepo, type PriceChange, type Product, type Rival, type RivalSource, type User } from "@/db/repo";
+import { ownerRepo, type OwnerRepo, type PriceChange, type PriceDay, type Product, type Rival, type RivalSource, type User } from "@/db/repo";
 import { tashkentDay } from "@/tariffs";
 import { resolveInputs } from "./inputs";
 
@@ -34,19 +34,38 @@ export interface RivalView extends RivalPrice {
   source: RivalSource;
   url: string | null;
   fresh: boolean;
+  /** Narxi kunma-kun, eskisidan yangisiga. */
+  days: { day: string; last: Som }[];
 }
-export const rivalView = (r: Rival, now: number): RivalView => ({ ...asPrice(r), title: r.title, seller: r.seller, source: r.source, url: r.url, fresh: isFresh(r, now) });
+export const rivalView = (r: Rival, now: number, days: PriceDay[] = []): RivalView => ({ days: days.map(({ day, last }) => ({ day, last })), ...asPrice(r), title: r.title, seller: r.seller, source: r.source, url: r.url, fresh: isFresh(r, now) });
+
+/** Tovarning bozordagi o'rni. Faqat yangi ko'rilgan va sotuvda turgan raqobatchilar sanaladi. */
+export interface Spot {
+  low: Som | null;
+  high: Som | null;
+  live: number;
+  watched: number;
+}
+export interface Watched extends Spot {
+  advice: Advice;
+  rival: Som | null;
+}
+export function spotOf(rivals: Rival[], now: number): Spot {
+  const live = rivals.filter((r) => r.in_stock === 1 && isFresh(r, now)).map((r) => r.price);
+  return { low: live.length > 0 ? Math.min(...live) : null, high: live.length > 0 ? Math.max(...live) : null, live: live.length, watched: rivals.length };
+}
 
 /** Hamma tovar uchun tavsiya: bitta so'rovda o'qilib, tovar bo'yicha ajratiladi. */
 export const advices = (repo: OwnerRepo, user: User, products: Product[], now = new Date()) => adviceMap(user, products, repo.rivals(), repo.changes(10_000), now);
-export function adviceMap(user: User, products: Product[], allRivals: Rival[], allChanges: PriceChange[], now = new Date()): Map<number, { advice: Advice; rival: Som | null; watched: number }> {
+export function adviceMap(user: User, products: Product[], allRivals: Rival[], allChanges: PriceChange[], now = new Date()): Map<number, Watched> {
   const group = <T extends { product_id: number }>(list: T[]) => Map.groupBy(list, (x) => x.product_id);
   const rivals = group(allRivals);
   const changes = group(allChanges);
   return new Map(
     products.map((p) => {
       const mine = rivals.get(p.id) ?? [];
-      return [p.id, { advice: adviceFor(user, p, mine, changes.get(p.id) ?? [], now), rival: cheapest(mine.map(asPrice), now.getTime())?.price ?? null, watched: mine.length }];
+      const spot = spotOf(mine, now.getTime());
+      return [p.id, { ...spot, advice: adviceFor(user, p, mine, changes.get(p.id) ?? [], now), rival: spot.low }];
     }),
   );
 }
