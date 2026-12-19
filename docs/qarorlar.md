@@ -173,6 +173,9 @@ Sharf, paypoq yoki krossovkada model raqami yo'q, aynan shu tovarni topib bo'lma
 **39. Kabinetdagi shubhali xarid narxi hisobga kirmaydi.**
 Uzum kabinetidagi xarid narxi ko'pincha tasodifiy son: sotuv narxidan baland yoki 1 so'm. Undan chiqqan "zarar" yolg'on bo'ladi. Bunday son ekranda ko'rsatiladi, sotuvchi tasdiqlasa yoki o'zi yozsa, hisob boshlanadi.
 
+**40. Tannarx yozilmasa ham savdo ko'rinadi.**
+Sotuvning yarmidan ko'pida tannarx bo'lmasa, "Savdo" bo'limi foydani emas, tushumni ko'rsatadi: qaysi tovardan kelyapti, jami qancha sotilgan, nechtasi qaytgan. Ishonchsiz tannarx bilan avval chiqqan "zarar" xabari bazada qoladi, lekin ko'rsatilmaydi va yuborilmaydi.
+
 ## Tezlik
 
 2026-12-19, ishlab chiqish kompyuterida, yig'ilgan (production) holatda o'lchangan.

@@ -12,7 +12,7 @@ import { ownerRepo, userByTelegram } from "@/db/repo";
 import { translator } from "@/i18n";
 import { SNAPSHOT } from "@/market";
 import { RATES } from "@/market/cbu";
-import { kinBoard, kinReader } from "@/server/kin";
+import { kinBoard, kinReader, kinStanding } from "@/server/kin";
 import { demandOf, offersOf, searchTitle, trade } from "@/server/offers";
 import { importTable } from "@/sync/table";
 import { testContext } from "../fixtures/shop";
@@ -224,6 +224,12 @@ describe("Uzumning ochiq sahifalari", () => {
       const b = kinBoard([{ ...p, active: 1 }], kin);
       expect(b.goods[0]).toMatchObject({ shop: "Birinchi", orders: 300, week: 24, price: 80_000, gap: 1_750, yours: { price: 94_000, orders: 50 } });
       expect(b.shops.map((x) => [x.name, x.orders, x.goods])).toEqual([["Birinchi", 300, 1], ["Ikkinchi", 200, 1], ["Uchinchi", 9, 1], ["To'rtinchi", 5, 1]]);
+      const all = kinStanding([{ ...p, active: 1 }], kin)!;
+      expect(all).toMatchObject({ goods: 1, leads: 0, peers: 4 });
+      // Har omilda orqada, teng va oldindagilar yig'indisi solishtirilgan tovarlardan oshmaydi.
+      for (const f of all.factors) expect(f.behind + f.even + f.ahead, f.id).toBe(1);
+      expect(all.factors.find((f) => f.id === "price")).toMatchObject({ behind: 1, ahead: 0 });
+      expect(kinStanding([], kin)).toBeNull();
       // Bir haftadan eskisi solishtirilmaydi.
       expect(kinReader([p], new Date("2026-12-30T06:00:00Z"), () => server)(p)!.list).toEqual([]);
     });

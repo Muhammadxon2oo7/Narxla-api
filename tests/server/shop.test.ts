@@ -137,6 +137,10 @@ describe("yig'ish", () => {
     const [a, b, c] = [11, 21, 31].map((id) => repo.products().find((p) => p.external_sku === id)!);
     expect([a, b, c].map((p) => [doubtfulCost(p!), knownCost(p!), resolveInputs(p!, user).missing])).toEqual([[99_000, null, ["cost"]], [1, null, ["cost"]], [null, 40_000, []]]);
     expect(missingCosts(repo.products()).map((x) => x.cabinet).sort()).toEqual([1, 99_000]);
+    // Avval shu son bilan chiqqan "zarar" xabari ham ko'rsatilmaydi, yuborilmaydi va sanalmaydi.
+    for (const p of [a!, c!]) db.prepare("INSERT INTO alerts (user_id, shop_id, product_id, kind, price, floor, profit, created_at) VALUES (?, ?, ?, 'loss', 99000, 150000, -5000, ?)").run(alice, shop.id, p.id, new Date().toISOString());
+    expect(repo.alerts().map((x) => x.product_id)).toEqual([c!.id]);
+    expect(repo.unseen()).toBe(1);
     // Egasi o'zi tasdiqlasa, zarar ham hisoblanadi.
     repo.setCost(a!.id, 99_000, "hand");
     expect(resolveInputs(repo.product(a!.id)!, user).inputs!.cost).toBe(99_000);

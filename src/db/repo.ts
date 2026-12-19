@@ -180,6 +180,9 @@ const rivalDay = (db: Db, id: number, price: Som, at: string) =>
  * Obyekt bitta foydalanuvchiga bog'lanadi va har so'rov `user_id` bilan cheklanadi:
  * boshqa sotuvchining raqamini bilgan odam ham uning ma'lumotini ko'ra olmaydi.
  */
+/** Tannarxiga endi ishonilmaydigan tovarning eski "zarar" xabari: u o'sha songa suyangan edi, shuning uchun ko'rsatilmaydi ham, yuborilmaydi ham. */
+export const STANDS = "NOT (a.kind IN ('loss', 'attention') AND coalesce(p.state, '') LIKE 'unknown%')";
+
 export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOString()) {
   const owns = (productId: number) =>
     db.prepare("SELECT 1 FROM products p JOIN shops s ON s.id = p.shop_id WHERE p.id = ? AND s.user_id = ?").get(productId, userId) !== undefined;
@@ -324,7 +327,7 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
 
     alerts: (limit = 50) =>
       db
-        .prepare("SELECT a.*, p.title, p.variant FROM alerts a LEFT JOIN products p ON p.id = a.product_id WHERE a.user_id = ? ORDER BY a.id DESC LIMIT ?")
+        .prepare(`SELECT a.*, p.title, p.variant FROM alerts a LEFT JOIN products p ON p.id = a.product_id WHERE a.user_id = ? AND ${STANDS} ORDER BY a.id DESC LIMIT ?`)
         .all(userId, limit) as Alert[],
     views: () => db.prepare("SELECT id, name, path FROM views WHERE user_id = ? ORDER BY id").all(userId) as SavedView[],
     /** Shu manzil saqlangan bo'lsa, nomi yangilanadi. null: joy qolmagan. */
@@ -334,7 +337,7 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
       return db.prepare("INSERT INTO views (user_id, name, path, created_at) VALUES (?, ?, ?, ?)").run(userId, name, path, now()).changes > 0;
     },
     dropView: (id: number) => db.prepare("DELETE FROM views WHERE id = ? AND user_id = ?").run(id, userId).changes > 0,
-    unseen: () => (db.prepare("SELECT count(*) n FROM alerts WHERE user_id = ? AND seen_at IS NULL").get(userId) as { n: number }).n,
+    unseen: () => (db.prepare(`SELECT count(*) n FROM alerts a LEFT JOIN products p ON p.id = a.product_id WHERE a.user_id = ? AND a.seen_at IS NULL AND ${STANDS}`).get(userId) as { n: number }).n,
     markSeen: () => void db.prepare("UPDATE alerts SET seen_at = ? WHERE user_id = ? AND seen_at IS NULL").run(now(), userId),
   };
 }

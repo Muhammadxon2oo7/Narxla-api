@@ -1,6 +1,6 @@
 import { commonTitle } from "@/collect/peers";
 import { offersAt, marketDb, peersFor, type MarketDb, type OfferRow } from "@/collect/store";
-import { comparable, findings, middle, type Factor, type Findings, type Signs } from "@/core/factors";
+import { comparable, evidence, findings, FACTORS, middle, type Factor, type FactorId, type Findings, type Signs } from "@/core/factors";
 import { isFarPrice } from "@/core/match";
 import { gapOf } from "@/core/portfolio";
 import type { Product } from "@/db/repo";
@@ -63,12 +63,14 @@ export function kinReader(products: Pick<Product, "marketplace" | "external_prod
 }
 export type KinReader = ReturnType<typeof kinReader>;
 
-/** Ro'yxat va bosh sahifa uchun qisqasi: solishtirishga yetarli o'xshash bo'lsagina. */
-export interface KinBrief { price: number; known: number; place: number | null; orders: number | null; factor: Factor | null; seen: string }
+/** Ro'yxat va bosh sahifa uchun qisqasi. `few`: o'xshashi kam, o'rtadagi narxi ko'rsatiladi, lekin xulosa chiqarilmaydi. */
+export interface KinBrief { price: number; few: number | null; known: number; place: number | null; orders: number | null; factor: Factor | null; seen: string }
 export function kinBrief(v: KinView | null): KinBrief | null {
   const price = v?.found.factors.find((f) => f.id === "price")?.top;
-  if (!v || price == null) return null;
-  return { price, known: v.found.known, place: v.found.place, orders: v.own?.orders ?? null, factor: v.found.factors.find((f) => f.id === v.found.first) ?? null, seen: v.list.map((o) => o.seen_at).sort().at(-1)! };
+  if (!v || v.list.length === 0) return null;
+  const seen = v.list.map((o) => o.seen_at).sort().at(-1)!;
+  if (price == null) return { price: Math.round(middle(v.list.map((o) => o.price))!), few: v.list.length, known: v.found.known, place: null, orders: v.own?.orders ?? null, factor: null, seen };
+  return { price, few: null, known: v.found.known, place: v.found.place, orders: v.own?.orders ?? null, factor: v.found.factors.find((f) => f.id === v.found.first) ?? null, seen };
 }
 
 /** Raqobatchilar sahifasi uchun: o'xshash tovarlar buyurtma soni bilan va ularni sotayotgan do'konlar. */
@@ -93,4 +95,30 @@ export function kinBoard(products: Product[], kin: KinReader, most = 100): KinBo
     return { key, name: l[0]!.o.shop.replace(/, Uzum$/, ""), orders: once.reduce((s, o) => s + o.orders!, 0), week: once.reduce((s, o) => s + (o.week ?? 0), 0), goods: new Set(l.map((x) => x.p.external_product)).size, gap: Math.round(middle(l.map((x) => gapOf(x.own?.price ?? x.p.price, x.o.price)))!) };
   }).sort((a, b) => b.orders - a.orders || b.goods - a.goods);
   return { goods: goods.slice(0, most), shops: shops.slice(0, most), seen: pairs.map((x) => x.o.seen_at).sort().at(-1) ?? null };
+}
+
+/** Hamma tovar bo'yicha bitta xulosa: qaysi omilda nechta tovar orqada, teng yoki oldinda. */
+export interface KinStanding {
+  /** Solishtirilgan tovarlar va ulardan o'zi ham ko'p sotilganlar qatoridagilari. */
+  goods: number;
+  leads: number;
+  peers: number;
+  /** Shu hafta o'xshashlarni olgan xaridorlar. */
+  week: number;
+  factors: { id: FactorId; behind: number; even: number; ahead: number; /** Ko'p sotilganlari shu omilda qolganlaridan ustun chiqqan guruhlar. */ proven: number; groups: number }[];
+}
+export function kinStanding(products: Product[], kin: KinReader): KinStanding | null {
+  const views = [...new Map(products.filter((p) => p.active === 1 && p.marketplace === "uzum").map((p) => [p.external_product, p])).values()].flatMap((p) => kin(p) ?? []);
+  const list = views.map((v) => v.found).filter((f) => f.leaders > 0);
+  if (list.length === 0) return null;
+  const peers = [...new Map(views.flatMap((v) => v.list).map((o) => [o.url, o])).values()];
+  const proof = new Map(evidence(list).map((e) => [e.id, e]));
+  return {
+    goods: list.length, leads: list.filter((f) => f.leads).length, peers: peers.length, week: peers.reduce((s, o) => s + (o.week ?? 0), 0),
+    factors: FACTORS.filter((id) => id !== "stock").map((id) => {
+      const states = list.flatMap((f) => f.factors.filter((x) => x.id === id).map((x) => x.state));
+      const n = (s: Factor["state"]) => states.filter((x) => x === s).length;
+      return { id, behind: n("behind"), even: n("even"), ahead: n("ahead"), proven: proof.get(id)?.proven ?? 0, groups: proof.get(id)?.groups ?? 0 };
+    }).filter((f) => f.behind + f.even + f.ahead > 0),
+  };
 }

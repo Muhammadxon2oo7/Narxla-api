@@ -1,5 +1,5 @@
 import type { Db } from "@/db";
-import type { Alert, User } from "@/db/repo";
+import { STANDS, type Alert, type User } from "@/db/repo";
 import { translator } from "@/i18n";
 import { alertText } from "@/i18n/alert";
 import { bold, esc, type Button, type Reply } from "./flow";
@@ -33,7 +33,7 @@ export function outgoing(db: Db, now = new Date()): Outgoing[] {
   const list = db
     .prepare(
       `SELECT a.*, p.title, p.variant, u.telegram_id, u.lang, u.digest, u.quiet_from, u.quiet_to FROM alerts a JOIN users u ON u.id = a.user_id LEFT JOIN products p ON p.id = a.product_id
-       WHERE a.sent_at IS NULL AND coalesce(p.muted, 0) = 0 AND u.notify = 1 AND u.telegram_id IS NOT NULL ORDER BY a.user_id, a.id`,
+       WHERE a.sent_at IS NULL AND ${STANDS} AND coalesce(p.muted, 0) = 0 AND u.notify = 1 AND u.telegram_id IS NOT NULL ORDER BY a.user_id, a.id`,
     )
     .all() as Waiting[];
   const byUser = new Map<number, Waiting[]>();

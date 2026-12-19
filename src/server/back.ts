@@ -27,7 +27,7 @@ import { rivalRows, shopView } from "./overview";
 import { marketTypes } from "./market-view";
 import type { LivePrices } from "@/demo/build";
 import { DEMO_URLS } from "@/demo/urls";
-import { kinBoard, kinReader, type KinView } from "./kin";
+import { kinBoard, kinReader, kinStanding, type KinView } from "./kin";
 import { demandOf, nearOffers, offerAtId, offersOf, pricesOf, searchTitle, shopsHealth, type OffersView } from "./offers";
 import { aliasOf } from "@/names";
 import { productProps } from "./product-props";
@@ -286,12 +286,14 @@ export const back = {
   }),
   costsPage: mine((o) => ({ shops: o.repo.shops().length, asks: missingCosts(o.repo.products()) })),
   statsPage: mine((o, c) => {
-    if (o.repo.shops().length === 0) return { stats: null, market: null, foes: null };
+    if (o.repo.shops().length === 0) return { stats: null, market: null, foes: null, kin: null };
     const now = new Date();
     const from = statsFrom(now);
     const products = o.repo.products();
     const history = historyOnce(o.repo);
-    return { market: marketTypes(storedMarket(db()), products, c.lang ?? o.user.lang), foes: foesOf(products, o.repo.rivals(), history, (id) => o.repo.rivalHistory(id, FOE_DAYS + 1), now), stats: statistics({ user: o.user, products, history, changes: o.repo.changes(100, undefined, true), sales: o.repo.sales(from), read: o.repo.salesRead(from) }, now) };
+    const kin = kinReader(products, now);
+    const standing = kinStanding(products, kin);
+    return { kin: standing && { standing, shops: kinBoard(products, kin).shops }, market: marketTypes(storedMarket(db()), products, c.lang ?? o.user.lang), foes: foesOf(products, o.repo.rivals(), history, (id) => o.repo.rivalHistory(id, FOE_DAYS + 1), now), stats: statistics({ user: o.user, products, history, changes: o.repo.changes(100, undefined, true), sales: o.repo.sales(from), read: o.repo.salesRead(from) }, now) };
   }),
   /** Tezkor qidiruv ro'yxati: faqat nom va raqam. Do'koni yo'q odamga null. */
   lookup: mine((o): { goods: Found[]; views: SavedView[] } | null => (o.repo.shops().length === 0 ? null : { goods: foundOf(o.repo.products()), views: o.repo.views() })),

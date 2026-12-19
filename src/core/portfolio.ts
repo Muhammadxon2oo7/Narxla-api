@@ -67,7 +67,7 @@ export type Filter = (typeof FILTERS)[number];
 export interface Sortable {
   state: ItemState;
   items: { price: Som; low: Som | null; to: Som | null; promo: unknown; stock?: number | null; sold30?: number | null }[];
-  kin?: { price: Som } | undefined;
+  kin?: { price: Som; few?: number | null } | undefined;
 }
 /** Hozirgi sotuvda qoldiq shuncha kunga yetmasa, tugayapti. */
 export const ENDING_DAYS = 7;
@@ -79,7 +79,7 @@ export function inFilter(g: Sortable, f: Filter | null): boolean {
   if (f === "raise") return g.items.some((i) => i.low !== null && i.to !== null && i.to > i.price);
   if (f === "bare") return g.items.every((i) => i.low === null);
   // O'ndan bir farq oddiy hol: undan qimmatrog'i ajratiladi.
-  if (f === "above") return g.kin !== undefined && Math.min(...g.items.map((i) => i.price)) * 10 > g.kin.price * 11;
+  if (f === "above") return g.kin !== undefined && !g.kin.few && Math.min(...g.items.map((i) => i.price)) * 10 > g.kin.price * 11;
   if (f === "ending") return g.items.some(isEnding);
   if (f === "promo") return g.items.some((i) => i.promo !== null);
   return g.state === f;

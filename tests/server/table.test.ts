@@ -180,6 +180,9 @@ describe("boshqa marketdagi do'kon", () => {
     expect(m.parts.reduce((a, p) => a + p.sum, m.left)).toBe(m.revenue);
     expect(m.items.map((i) => [i.title, i.kept > 0])).toEqual([["Daftar", true], ["Chiroq", false]]);
     expect(m.markets).toEqual([{ market: "yandex", revenue: m.revenue, left: m.left, sold: 12 }]);
+    // Savdoning o'zida tannarxsizi ham bor: tushumi kattasi tepada.
+    expect(m.all).toMatchObject({ revenue: 780_000, sold: 32 });
+    expect(m.all.sellers.map((x) => [x.title, x.revenue, x.soldAll])).toEqual([["Daftar", 480_000, null], ["Qalam", 180_000, null], ["Chiroq", 120_000, null]]);
   });
   it("nima qilish kerak: sotilmagan tovar va tannarxsiz turlar alohida aytiladi", () => {
     load(open(), "Nomi;Turi;Narx;Tannarx;Sotildi\nChiroq;;60000;58000;0\nDaftar;katta;48000;21000;3\nDaftar;kichik;30000;;4\nQalam;;9000;;20", "10");

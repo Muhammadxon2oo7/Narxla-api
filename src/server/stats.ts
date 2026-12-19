@@ -23,6 +23,8 @@ export interface ItemStat {
   kept: Som;
   sold: number;
 }
+/** Bitta tovarning savdosi. Jami soni va qaytgani marketning o'zida yozilgan, yozilmagan bo'lsa null. */
+export interface Seller { id: number; title: string; sold: number; revenue: Som; soldAll: number | null; returned: number | null }
 export interface ChangeStat extends PriceChange {
   title: string;
   variant: string | null;
@@ -41,6 +43,8 @@ export interface Month {
   missed: number;
   parts: { key: CostKey; sum: Som }[];
   items: ItemStat[];
+  /** Tannarxidan qat'i nazar hamma sotuv: foyda hisoblanmasa ham savdo ko'rinadi. */
+  all: { revenue: Som; sold: number; sellers: Seller[] };
   /** Bir nechta marketda sotilsa, har birida qancha qolishi. */
   markets: { market: Market; revenue: Som; left: Som; sold: number }[];
   /** Foydaning kamida 80 foizini beradigan eng kam tovar soni va ularning haqiqiy ulushi, foizda. */
@@ -84,10 +88,14 @@ export function month(products: Product[], user: User): Month | null {
   const parts = new Map<CostKey, Som>(COST_KEYS.map((k) => [k, 0]));
   const items = new Map<string, ItemStat>();
   const markets = new Map<Market, Month["markets"][number]>();
+  const sellers = new Map<string, Seller>();
   let revenue = 0, left = 0, sold = 0, missed = 0;
   for (const p of known) {
     const n = p.sold30!;
     const inputs = resolveInputs(p, user).inputs;
+    const key = `${p.shop_id}:${p.external_product}`;
+    const s = sellers.get(key) ?? { id: p.id, title: p.title, sold: 0, revenue: 0, soldAll: null, returned: null };
+    sellers.set(key, { ...s, sold: s.sold + n, revenue: s.revenue + p.price * n, soldAll: p.sold_all == null ? s.soldAll : (s.soldAll ?? 0) + p.sold_all, returned: p.returned_all == null ? s.returned : (s.returned ?? 0) + p.returned_all });
     if (n === 0) continue;
     if (!inputs) { missed += n; continue; }
     const b = breakdown(inputs, p.price);
@@ -97,7 +105,6 @@ export function month(products: Product[], user: User): Month | null {
     sold += n;
     const m = markets.get(p.marketplace) ?? { market: p.marketplace, revenue: 0, left: 0, sold: 0 };
     markets.set(p.marketplace, { ...m, revenue: m.revenue + p.price * n, left: m.left + b.profit * n, sold: m.sold + n });
-    const key = `${p.shop_id}:${p.external_product}`;
     const item = items.get(key) ?? { id: p.id, title: p.title, variants: 0, kept: 0, sold: 0 };
     items.set(key, { ...item, variants: item.variants + 1, kept: item.kept + b.profit * n, sold: item.sold + n });
   }
@@ -109,7 +116,9 @@ export function month(products: Product[], user: User): Month | null {
     sum += i.kept;
     main++;
   }
-  return { revenue, left, sold, missed, items: list, main, mainShare: gain === 0 ? 0 : Math.floor((sum * 100) / gain), markets: [...markets.values()].sort((a, b) => b.left - a.left), parts: [...parts].filter(([, v]) => v !== 0).map(([key, v]) => ({ key, sum: v })).sort((a, b) => b.sum - a.sum) };
+  const moving = [...sellers.values()].filter((s) => s.sold > 0).sort((a, b) => b.revenue - a.revenue || a.id - b.id);
+  const all = { revenue: moving.reduce((s, x) => s + x.revenue, 0), sold: moving.reduce((s, x) => s + x.sold, 0), sellers: moving };
+  return { revenue, left, sold, missed, all, items: list, main, mainShare: gain === 0 ? 0 : Math.floor((sum * 100) / gain), markets: [...markets.values()].sort((a, b) => b.left - a.left), parts: [...parts].filter(([, v]) => v !== 0).map(([key, v]) => ({ key, sum: v })).sort((a, b) => b.sum - a.sum) };
 }
 
 /** Bitta tovarning sinalgani: oxirgi narx o'zgarishi nima bergani va qaysi narxda ko'proq foyda qolgani. */

@@ -35,6 +35,8 @@ Hisob `src/core/factors.ts` da, internetga va bazaga tegmaydi.
 
 To'rttadan kam o'xshash yoki ikkitadan kam buyurtma olgani bo'lsa, xulosa chiqarilmaydi. Beshtadan kam sharhli reyting solishtirilmaydi. O'zingiz ko'p sotilganlar qatorida bo'lsangiz, faqat tugagan turlar aytiladi.
 
+Hamma tovar bo'yicha yig'indisi "Raqobatchilar" bo'limida: har omilda nechta tovaringiz orqada, teng va oldinda (`kinStanding`). O'xshashi bor, lekin xulosaga yetmasa, tovarlar jadvalida ularning o'rtadagi narxi va nechta ekani yoziladi.
+
 Bu bog'liqlik, sababning isboti emas. Reklama, qidiruvdagi o'rin va rasm sifati ochiq sahifada ko'rinmaydi.
 
 ## Har javobda nima bor
