@@ -45,7 +45,7 @@ export const SOURCES: readonly Source[] = [
   shop("brandstore", "Brandstore", "so.why.content", "https://brandstore.uz/rules"),
   shop("idea", "Idea", "so.why.nomap", "https://idea.uz/page/6-oferta", { wired: false, via: null, every: null }),
   // 2026-12-19: egasi yoqishga qaror qildi. Sayt xaritasi va undagi tovar sahifalari ochiq, qidiruv va ichki manzillar yopiq: ular so'ralmaydi.
-  { ...no("uzum", "Uzum Market", "yellow", "so.why.uzum", "https://legal.uzum.uz/user-agreement.html"), wired: true, approved: true, via: "map", every: "day" },
+  { ...no("uzum", "Uzum Market", "yellow", "so.why.uzum", "https://legal.uzum.uz/user-agreement.html"), wired: true, approved: true, via: "map", every: "day", gives: "so.gives.uzum" },
   ...([["radius", "Radius", "https://radius.uz/robots.txt"], ["gopharm", "GoPharm", "https://gopharm.uz/robots.txt"], ["creditasia", "CreditAsia", "https://castore.uz/robots.txt"]] as const).map(([id, name, terms]): Source => ({ ...no(id, name, "yellow", "so.why.owner", terms), wired: true, approved: true, via: "map", every: "day" })),
   { ...no("maxcom", "Maxcom", "yellow", "so.why.maxcom", "https://maxcom.uz/robots.txt"), wired: true, approved: true, via: "map", every: "day" },
   no("texnomart", "Texnomart", "yellow", "so.why.texnomart", "https://texnomart.uz/ru/page/publicnaia-oferta/"),

@@ -8,15 +8,16 @@ import { board, productView } from "@/server/board";
 import { resolveInputs, sizeMissing } from "@/server/inputs";
 import { closeSession, createLoginLink, openSession, sessionUser, useLoginLink } from "@/server/session";
 import { testShop } from "../fixtures/shop";
-import { dueShops, raiseAlerts, syncShop } from "@/sync/shop";
+import { categoryByName, dueShops, raiseAlerts, readShop, syncShop } from "@/sync/shop";
+import { categories } from "@/tariffs";
 import { UzumError, type UzumReader } from "@/uzum/client";
 import type { UzumProduct, UzumSku, UzumSoldSku } from "@/uzum/schema";
 
 const sku = (skuId: number, price: number, o: Partial<UzumSku> = {}): UzumSku => ({
   skuId, skuTitle: null, skuFullTitle: null, characteristics: "ko'k", price, purchasePrice: null, commission: 25.5, dimensionalGroup: null,
-  returnedPercentage: null, quantityActive: 3, quantityFbs: 1, quantitySold: 0, archived: false, blocked: false, skuDimension: null, specialOffer: null, ...o,
+  returnedPercentage: null, quantityActive: 3, quantityFbs: 1, quantitySold: 0, quantityReturned: 0, archived: false, blocked: false, skuDimension: null, specialOffer: null, ...o,
 });
-const product = (id: number, ...skuList: UzumSku[]): UzumProduct => ({ productId: id, title: `Tovar ${id}`, category: "Термосы", commission: null, status: null, skuList });
+const product = (id: number, ...skuList: UzumSku[]): UzumProduct => ({ productId: id, title: `Tovar ${id}`, category: "Термосы", commission: null, rating: null, status: null, skuList });
 const sold = (skuId: number, o: Partial<UzumSoldSku> = {}): UzumSoldSku => ({ skuId, amount: 4, amountReturns: 0, sellPrice: 400_000, commission: 102_000, logisticDeliveryFee: 24_000, purchasePrice: null, ...o });
 const reader = (products: UzumProduct[] | UzumError, sales: UzumSoldSku[] | UzumError = []): UzumReader => ({
   shops: async () => [],
@@ -50,6 +51,35 @@ describe("yig'ish", () => {
     expect(repo.history(list[0]!.id)).toHaveLength(1);
     expect(list[0]).toMatchObject({ price: 100_000, stock: 4, sold30: 4, fact_commission: 2_550, fact_logistics: 6_000, uzum_commission: 2_550 });
     expect(list[1]).toMatchObject({ sold30: 0, fact_commission: null });
+  });
+  it("bir vaqtda kelgan ikki navbat do'konni bir marta o'qiydi", async () => {
+    const shop = shopOf(alice);
+    let asked = 0;
+    const r = reader([product(1, sku(11, 100_000))]);
+    const slow: UzumReader = { ...r, products: async (id) => { asked++; await new Promise((x) => setTimeout(x, 5)); return r.products(id); } };
+    const since = new Date();
+    const [a, b] = await Promise.all([readShop(db, alice, shop.id, since, { reader: slow }), readShop(db, alice, shop.id, since, { reader: slow })]);
+    expect([a?.status, b]).toEqual(["ok", null]);
+    expect(await readShop(db, alice, shop.id, since, { reader: slow })).toBeNull();
+    expect(asked).toBe(1);
+    expect(await readShop(db, bob, shop.id, new Date(Date.now() + 1_000), { reader: slow })).toBeNull();
+    expect((await readShop(db, alice, shop.id, new Date(Date.now() + 1_000), { reader: slow }))?.status).toBe("ok");
+    expect(asked).toBe(2);
+  });
+  it("Uzum yozgan jami sotuv, qaytgani va reyting saqlanadi, baholanmagani noma'lum", async () => {
+    const shop = shopOf(alice);
+    await syncShop(db, shop, { reader: reader([{ ...product(1, sku(11, 100_000, { quantitySold: 312, quantityReturned: 5 })), rating: "4.8" }, { ...product(2, sku(21, 5_000, { quantitySold: null })), rating: "0.0" }]) });
+    const [a, b] = ownerRepo(db, alice).products();
+    expect(a).toMatchObject({ sold_all: 312, returned_all: 5, rating: 48 });
+    expect(b).toMatchObject({ sold_all: null, returned_all: 0, rating: null });
+  });
+  it("bir xil nomli toifa komissiyasi bilan ajratiladi, bittaga tushmasa tanlanmaydi", () => {
+    const groups = [...Map.groupBy(categories(), (c) => c.path.at(-1)!).values()];
+    const same = groups.find((g) => g.length > 1 && g.some((c) => c.rates.fbo !== null && g.filter((x) => Object.values(x.rates).includes(c.rates.fbo)).length === 1))!;
+    const one = same.find((c) => c.rates.fbo !== null && same.filter((x) => Object.values(x.rates).includes(c.rates.fbo)).length === 1)!;
+    expect(categoryByName(one.path.at(-1)!)).toBeNull();
+    expect(categoryByName(`  ${one.path.at(-1)!.toUpperCase()} `, one.rates.fbo)).toBe(one.id);
+    expect(categoryByName(one.path.at(-1)!, 1)).toBeNull();
   });
   it("tugagan, to'xtatilgan va arxivdagi turlar ro'yxatni to'ldirmaydi", async () => {
     const shop = shopOf(alice);

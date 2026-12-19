@@ -46,7 +46,7 @@ const pick = (l: LivePrice) => ({ price: l.price, prev: l.prev, changed_at: l.ch
 const dayBack = (now: Date, n: number) => tashkentDay(new Date(now.getTime() - n * 86_400_000));
 
 /** Bazada kuzatilayotgan sahifaning hozirgi narxi va kunma-kun tarixi. */
-export interface LivePrice { price: number; prev: number | null; changed_at: string | null; in_stock: boolean; seen_at: string; days: { day: string; low: number; high: number; last: number }[] }
+export interface LivePrice { price: number; prev: number | null; changed_at: string | null; in_stock: boolean; seen_at: string; orders?: number | null; week?: number | null; rating?: number | null; reviews?: number | null; days: { day: string; low: number; high: number; last: number }[] }
 export type LivePrices = Record<string, LivePrice>;
 
 /** Tovarlar ro'yxatidan butun do'kon: narx tarixi, kunlik sotuv, raqobatchilar va tavsiyalar. Bazaga yozilmaydi. */
@@ -103,7 +103,11 @@ export function shopOf(seeds: Seed[], table: { marketplace: Market; commission: 
   if (grow) for (const p of products) if (p.marketplace === "uzum") p.sold30 = sales.reduce((n, d) => (d.product_id === p.id && d.day >= dayBack(now, 30) ? n + d.sold : n), 0);
   const read = Array.from({ length: 59 }, (_, k) => ({ shop_id: 0, day: dayBack(now, 59 - k) }));
   const user = { ...DEMO_USER, lang };
-  return { user, advices: adviceMap(user, products, rivals, changes, now), products, history: (id: number) => histories.get(id) ?? [], rivalDays: (id: number) => rivalDays.get(id) ?? [], rivals, changes, sales, read, syncedAt: at };
+  const pages = new Map(seeds.flatMap((s, i) => (s.offers ?? []).map((o, n) => [(i + 1) * 10 + n, live[o.url] ?? null] as const)));
+  /** Raqobatchi sahifasida yozilgan haqiqiy buyurtma soni. Hali o'qilmagan bo'lsa null. */
+  const demand = (r: Pick<Rival, "id">) => pages.get(r.id) ?? null;
+  if (grow) for (const p of products) if (p.marketplace === "uzum") p.sold_all = sales.reduce((n, d) => (d.product_id === p.id ? n + d.sold : n), 0);
+  return { user, demand, advices: adviceMap(user, products, rivals, changes, now), products, history: (id: number) => histories.get(id) ?? [], rivalDays: (id: number) => rivalDays.get(id) ?? [], rivals, changes, sales, read, syncedAt: at };
 }
 
 /** Xabarlar do'konning o'z hisobidan chiqadi, alohida yozilmaydi. */

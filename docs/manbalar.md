@@ -27,6 +27,7 @@ Manba sariq: foydalanish shartlarida avtomatik o'qish haqida aniq gap yo'q. Yoqi
 
 1. Sayt xaritasidagi tovar manzillari, haftada bir marta. Bitta tovarning turlari bitta sahifa hisoblanadi.
 2. Nomi mos kelgan tovar sahifasi, kuniga bir martadan ko'p emas. Sahifada hamma turi, narxi, sotuvchisi, sotuvda borligi va sharhlar soni bor, har turi alohida saqlanadi.
+3. O'sha sahifada xaridorga ko'rinadigan talab: jami buyurtma, shu hafta olganlar soni va reyting. Uzum 10 tadan keyin aniq son yozmaydi: "900+" kamida 900 deb saqlanadi va ekranda ham "900+" bo'lib turadi. Haftalik son hamma tovarda yo'q, yozilmagani nol emas, noma'lum. Sonlar kunma-kun ham yoziladi.
 
 Sayt sahifani ko'rsatishdan oldin har mehmonga cookie beradi. U faqat shu yurishda xotirada turadi, bazaga yozilmaydi. Akkaunt, token va kirish talab qilinmaydi, yig'uvchi o'zini o'z nomi bilan tanishtiradi.
 

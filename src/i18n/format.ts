@@ -29,6 +29,8 @@ export const pct = (bp: number) => {
 };
 /** Foiz belgisisiz: "89 foizini" kabi gaplar uchun. */
 export const pctNum = (bp: number) => pct(bp).slice(0, -1);
+/** Uzum 10 tadan keyin aniq son yozmaydi: "900+" kamida 900 degani. */
+export const atLeast = (n: number) => (n >= 10 ? `${num(n)}+` : num(n));
 export const times10 = (t: number) => (t % 10 === 0 ? String(t / 10) : `${Math.trunc(t / 10)},${t % 10}`);
 
 const MONTHS: Record<"uz" | "ru", string[]> = {

@@ -48,7 +48,7 @@ export interface Month {
   mainShare: number;
 }
 /** Bitta kun: qolgan foyda, savdo va sotilgan son. */
-export interface SeriesDay { day: string; sum: Som; revenue: Som; sold: number }
+export interface SeriesDay { day: string; sum: Som; revenue: Som; sold: number; /** Tannarxi yozilmagani uchun foydaga kirmagan sotuvlar. */ missed: number }
 export interface Stats {
   month: Month | null;
   /** Kunlik sotuvi o'qiladigan do'kon bor (hozircha Uzum). */
@@ -156,7 +156,7 @@ export function statistics(src: Source, now = new Date()): Stats {
   const week = ready(last7) ? { sum: now7.sum, missed: now7.missed, before: ready(prev7) && was7.missed === 0 && now7.missed === 0 ? was7.sum : null } : null;
 
   const byId = new Map(rows.map((r) => [r.p.id, r]));
-  const series = full.map((day): SeriesDay => { const { sum, revenue, sold } = total([day]); return { day, sum, revenue, sold }; });
+  const series = full.map((day): SeriesDay => { const { sum, revenue, sold, missed } = total([day]); return { day, sum, revenue, sold, missed }; });
   return {
     month: month(src.products, src.user),
     live: shops.length > 0,

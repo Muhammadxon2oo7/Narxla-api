@@ -1,16 +1,18 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { context, run } from "@/analysis";
+import { show } from "@/analysis/arrange";
 import { around } from "@/analysis/shared";
 import { Halt, Reader, type Transport } from "@/collect/http";
-import { readVariants } from "@/collect/page";
+import { readDemand, readVariants } from "@/collect/page";
 import { Collector, follow, want } from "@/collect/run";
 import { SHOPS } from "@/collect/shops";
 import { haulOf, health, offersFor, offersOn, openMarket, queueOf, takeHaul, type MarketDb } from "@/collect/store";
 import { openDb } from "@/db";
 import { ownerRepo, userByTelegram } from "@/db/repo";
+import { translator } from "@/i18n";
 import { SNAPSHOT } from "@/market";
 import { RATES } from "@/market/cbu";
-import { offersOf, searchTitle, trade } from "@/server/offers";
+import { demandOf, offersOf, searchTitle, trade } from "@/server/offers";
 import { importTable } from "@/sync/table";
 import { testContext } from "../fixtures/shop";
 
@@ -26,6 +28,7 @@ const page = (id: number, slug: string, seller: string, kinds: Kind[], reviews =
 const A16 = page(101, "smartfon-samsung-galaxy-a16", "TechnoShop", [[1, "Смартфон Samsung Galaxy A16 4/128 ГБ", 2_100_000], [2, "Смартфон Samsung Galaxy A16 8/256 ГБ", 2_990_000]], 57);
 const OTHER = page(102, "samsung-galaxy-a16-8-256gb-qora", "Mobile Plus", [[5, "Samsung Galaxy A16 8/256 ГБ чёрный", 2_950_000]]);
 const CASE = page(103, "chehol-dlya-samsung-galaxy-a16", "Chexol", [[9, "Чехол для Samsung Galaxy A16", 30_000]]);
+const withDemand = (p: { url: string; html: string }, orders: string, rating: unknown) => ({ url: p.url, html: p.html.replace('"reviewCount"', `"ratingValue":${JSON.stringify(rating)},"reviewCount"`).replace("<body>", `<body><span data-test-id="text__product-orders">${orders}</span><p data-test-id="text__product-banner">24 человека купили на этой неделе</p>`) });
 const urls = (list: { url: string }[]) => `<urlset>${list.map((p) => `<url><loc>${p.url}?skuId=1</loc></url><url><loc>${p.url}?skuId=2</loc></url>`).join("")}</urlset>`;
 
 /** Mehmon cookie'si bo'lmasa, sayt avval uni beradigan manzilga yuboradi. */
@@ -56,6 +59,37 @@ describe("Uzumning ochiq sahifalari", () => {
     expect(() => readVariants(A16.html.replaceAll("UZS", "USD"))).toThrow(Halt);
     expect(() => readVariants("<html>yangi dizayn</html>")).toThrow(/shape/);
   });
+  it("buyurtma soni, haftalik xaridor va reyting sahifada yozilganidek olinadi, yozilmagani nol emas, noma'lum", () => {
+    const at = (orders: string, ...banners: string[]) => readDemand(`<span data-test-id="text__product-orders" class="a"><!--[-->${orders}<!--]--></span>${banners.map((b) => `<p class="x" data-test-id="text__product-banner">${b}</p>`).join("")}`);
+    expect(at("1 заказ")).toEqual({ orders: 1, week: null });
+    expect(at("6 заказов", "В корзине у 366 человек", "24 человека купили на этой неделе")).toEqual({ orders: 6, week: 24 });
+    expect(at("900+ заказов", "Остался последний").orders).toBe(900);
+    expect(at("1\u00A0000+ заказов", "6 человек купили на этой неделе")).toEqual({ orders: 1_000, week: 6 });
+    expect(at("Нет заказов")).toEqual({ orders: null, week: null });
+    expect(readDemand(A16.html)).toEqual({ orders: null, week: null });
+    const rated = (v: unknown) => readVariants(withDemand(A16, "900+ заказов", v).html)[0]!.offer;
+    expect(rated("4.7")).toMatchObject({ orders: 900, rating: 47 });
+    expect([rated("0").rating, rated("99").rating, rated("x").rating]).toEqual([null, null, null]);
+  });
+  it("talab kunma-kun yoziladi, serverga o'tadi va tahlilda kimdan ko'p olinayotgani chiqadi", async () => {
+    const title = "Samsung Galaxy A16 8/256 GB";
+    want(db, [title], new Date("2026-12-19T04:00:00Z"));
+    await go([withDemand(A16, "900+ заказов", "4.7"), withDemand(OTHER, "6 заказов", "5")], "2026-12-19T05:00:00Z").run();
+    const server = openMarket(":memory:");
+    want(server, [title], new Date("2026-12-19T04:00:00Z"));
+    takeHaul(server, JSON.parse(JSON.stringify(haulOf(db, ["uzum"], "2026-12-19T00:00:00Z"))));
+    expect(server.prepare("SELECT orders, week, reviews FROM offer_days ORDER BY orders DESC LIMIT 1").get()).toEqual({ orders: 900, week: 24, reviews: 57 });
+    expect(demandOf(() => server)({ url: `${A16.url}?skuId=2`, external_product: 101, external_sku: 2 })).toEqual({ orders: 900, week: 24, rating: 47, reviews: 57 });
+    const base = testContext("uz", SNAPSHOT, RATES, {}, new Date("2026-12-19T09:00:00Z"));
+    const p = { ...base.products[0]!, title, variant: null, price: 2_960_000, sold_all: 41 };
+    const { view: _, ...rest } = base;
+    const r = run("talab", context({ ...rest, products: [p], rivals: [], offers: (x) => offersOf(x, [], () => server).list }));
+    expect(r.rows).toHaveLength(1);
+    expect(r.rows[0]).toMatchObject({ tone: "ok", cells: { leader: "TechnoShop, Uzum", orders: 900, week: 24, stars: 47, leaderPrice: 2_990_000, soldAll: 41 } });
+    expect(r.sources).toEqual(["uzum"]);
+    expect(show(translator("uz"), "orders", 900)).toBe("900+");
+    expect(show(translator("uz"), "orders", 6)).toBe("6");
+  });
   it("o'zini yashirmaydi: faqat GET, o'z nomi, mehmon cookie'si bir marta olinadi, yopiq manzil so'ralmaydi", async () => {
     const s = site([A16, OTHER]);
     const r = new Reader(uzum, "price-collector/1.0", s.transport, nowait);
@@ -80,7 +114,10 @@ describe("Uzumning ochiq sahifalari", () => {
     want(db, ["Samsung Galaxy A16 8/256 GB"], new Date("2026-12-19T04:00:00Z"));
     await go([A16], "2026-12-19T05:00:00Z").run();
     const less = page(101, "smartfon-samsung-galaxy-a16", "TechnoShop", [[2, "Смартфон Samsung Galaxy A16 8/256 ГБ", 2_800_000]]);
-    const second = go([less], "2026-12-20T05:00:00Z");
+    const same = go([less], "2026-12-19T18:59:00Z");
+    await same.run();
+    expect(same.calls.filter((c) => c.url.startsWith(A16.url))).toHaveLength(0);
+    const second = go([less], "2026-12-19T19:01:00Z");
     expect(await second.run()).toBe("done");
     expect(second.calls.filter((c) => c.url.startsWith(A16.url)).length).toBeLessThanOrEqual(2);
     expect(offersOn(db, "uzum", A16.url).map((o) => [o.sku, o.price, o.prev])).toEqual([[2, 2_800_000, 2_990_000]]);

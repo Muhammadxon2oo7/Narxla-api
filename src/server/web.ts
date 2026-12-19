@@ -4,7 +4,7 @@ import type { Lang, User } from "@/db/repo";
 import { isLang } from "@/i18n";
 import { api, visitorIp } from "./api";
 import { allow } from "./limit";
-import { LANG, SESSION, THEME } from "./names";
+import { ASK, LANG, SESSION, THEME } from "./names";
 import { appUrl } from "./url";
 
 export { THEME } from "./names";
@@ -35,6 +35,18 @@ export const accountName = (u: Pick<User, "id" | "name">) => u.name ?? `#${u.id}
 
 export async function dropSession() {
   (await cookies()).delete({ name: SESSION, ...cookieBase() });
+}
+
+/** Kirish so'rovining siri kod o'qiy olmaydigan cookie'da turadi: sahifa yangilansa ham so'rov davom etadi. */
+export async function keepAskCookie(ask: string, secret: string) {
+  (await cookies()).set(ASK, `${ask}.${secret}`, { ...cookieBase(), httpOnly: true, maxAge: 300 });
+}
+export async function askCookie(): Promise<{ ask: string; secret: string } | null> {
+  const m = /^([\w-]{20,60})\.([\w-]{20,60})$/.exec((await cookies()).get(ASK)?.value ?? "");
+  return m ? { ask: m[1]!, secret: m[2]! } : null;
+}
+export async function dropAskCookie() {
+  (await cookies()).delete({ name: ASK, ...cookieBase() });
 }
 
 /** POST faqat shu saytning o'z sahifasidan. */

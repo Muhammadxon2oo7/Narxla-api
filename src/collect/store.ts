@@ -123,6 +123,16 @@ const MIGRATIONS = [
   -- Boshqa kompyuterda yig'ilgan bo'lsa, u yerdagi ro'yxat hajmi.
   ALTER TABLE sources ADD COLUMN listed INTEGER;
   `,
+  /* sql */ `
+  -- Sahifada hammaga ko'rinadigan talab: jami buyurtma (10 dan keyin quyi chegara), shu hafta olganlar, reyting (47 = 4,7).
+  ALTER TABLE offers ADD COLUMN orders INTEGER;
+  ALTER TABLE offers ADD COLUMN week INTEGER;
+  ALTER TABLE offers ADD COLUMN rating INTEGER;
+  -- Shularning kunma-kun izi: buyurtma qanday o'sayotgani shundan ko'rinadi.
+  ALTER TABLE offer_days ADD COLUMN orders INTEGER;
+  ALTER TABLE offer_days ADD COLUMN week INTEGER;
+  ALTER TABLE offer_days ADD COLUMN reviews INTEGER;
+  `,
 ];
 
 export function openMarket(file: string): MarketDb {
@@ -156,13 +166,16 @@ export interface OfferRow extends Offer {
   failed_at: string | null;
   seller: string | null;
   reviews: number | null;
+  orders: number | null;
+  week: number | null;
+  rating: number | null;
   /** Marketdagi tovar va tur raqami, manzildan olinadi. */
   product: number | null;
   sku: number | null;
 }
 type Raw = Omit<OfferRow, "inStock"> & { in_stock: number };
 const shaped = ({ in_stock, ...r }: Raw): OfferRow => ({ ...r, inStock: in_stock === 1 });
-const FIELDS = "o.id, o.source, o.url, o.title, o.brand, o.code, o.category, o.price, o.old, o.in_stock, o.method, o.seen_at, o.changed_at, o.prev, o.tag, o.modified, o.failed_at, o.seller, o.reviews, o.product, o.sku";
+const FIELDS = "o.id, o.source, o.url, o.title, o.brand, o.code, o.category, o.price, o.old, o.in_stock, o.method, o.seen_at, o.changed_at, o.prev, o.tag, o.modified, o.failed_at, o.seller, o.reviews, o.orders, o.week, o.rating, o.product, o.sku";
 /** "...-123?skuId=45": faqat ko'p sotuvchili saytda. */
 const numbers = (url: string) => { const m = /-(\d+)(?:\?skuId=(\d+))?$/.exec(url); return { product: m ? Number(m[1]) : null, sku: m?.[2] ? Number(m[2]) : null }; };
 
@@ -173,19 +186,19 @@ export function saveOffer(db: MarketDb, source: string, url: string, o: Offer, a
   const now = at.toISOString();
   return db.transaction(() => {
     const old = db.prepare("SELECT id, price FROM offers WHERE url = ?").get(url) as { id: number; price: number } | undefined;
-    const row = { source, url, title: o.title, brand: o.brand, code: o.code, category: o.category, price: o.price, old: o.old, stock: Number(o.inStock), method: o.method, now, tag: http.tag, modified: http.changed, seller: o.seller ?? null, reviews: o.reviews ?? null, ...(o.seller === undefined ? { product: null, sku: null } : numbers(url)) };
+    const row = { source, url, title: o.title, brand: o.brand, code: o.code, category: o.category, price: o.price, old: o.old, stock: Number(o.inStock), method: o.method, now, tag: http.tag, modified: http.changed, seller: o.seller ?? null, reviews: o.reviews ?? null, orders: o.orders ?? null, week: o.week ?? null, rating: o.rating ?? null, ...(o.seller === undefined ? { product: null, sku: null } : numbers(url)) };
     const { id } = db.prepare(
-      `INSERT INTO offers (source, url, title, brand, code, category, price, old, in_stock, method, seen_at, tag, modified, seller, reviews, product, sku) VALUES (@source, @url, @title, @brand, @code, @category, @price, @old, @stock, @method, @now, @tag, @modified, @seller, @reviews, @product, @sku)
-       ON CONFLICT (url) DO UPDATE SET title = excluded.title, brand = excluded.brand, code = excluded.code, category = excluded.category, old = excluded.old, in_stock = excluded.in_stock, method = excluded.method, seen_at = excluded.seen_at, tag = excluded.tag, modified = excluded.modified, seller = excluded.seller, reviews = excluded.reviews, product = excluded.product, sku = excluded.sku, gone_at = NULL,
+      `INSERT INTO offers (source, url, title, brand, code, category, price, old, in_stock, method, seen_at, tag, modified, seller, reviews, orders, week, rating, product, sku) VALUES (@source, @url, @title, @brand, @code, @category, @price, @old, @stock, @method, @now, @tag, @modified, @seller, @reviews, @orders, @week, @rating, @product, @sku)
+       ON CONFLICT (url) DO UPDATE SET title = excluded.title, brand = excluded.brand, code = excluded.code, category = excluded.category, old = excluded.old, in_stock = excluded.in_stock, method = excluded.method, seen_at = excluded.seen_at, tag = excluded.tag, modified = excluded.modified, seller = excluded.seller, reviews = excluded.reviews, orders = excluded.orders, week = excluded.week, rating = excluded.rating, product = excluded.product, sku = excluded.sku, gone_at = NULL,
          prev = CASE WHEN offers.price <> excluded.price THEN offers.price ELSE offers.prev END, changed_at = CASE WHEN offers.price <> excluded.price THEN excluded.seen_at ELSE offers.changed_at END, price = excluded.price
        RETURNING id`,
     ).get(row) as { id: number };
-    markDay(db, id, o.price, at);
+    markDay(db, id, o.price, at, o);
     return old?.id ?? id;
   })();
 }
-function markDay(db: MarketDb, offer: number, price: number, at: Date) {
-  db.prepare("INSERT INTO offer_days (offer, day, low, high, last) VALUES (@offer, @day, @price, @price, @price) ON CONFLICT (offer, day) DO UPDATE SET low = min(low, @price), high = max(high, @price), last = @price").run({ offer, day: dayOf(at), price });
+function markDay(db: MarketDb, offer: number, price: number, at: Date, d: Pick<Offer, "orders" | "week" | "reviews"> = {}) {
+  db.prepare("INSERT INTO offer_days (offer, day, low, high, last, orders, week, reviews) VALUES (@offer, @day, @price, @price, @price, @orders, @week, @reviews) ON CONFLICT (offer, day) DO UPDATE SET low = min(low, @price), high = max(high, @price), last = @price, orders = coalesce(@orders, orders), week = coalesce(@week, week), reviews = coalesce(@reviews, reviews)").run({ offer, day: dayOf(at), price, orders: d.orders ?? null, week: d.week ?? null, reviews: d.reviews ?? null });
 }
 /** 304: sahifa o'zgarmagan, demak narx ham shu. */
 export function touchOffer(db: MarketDb, o: { id: number; price: number }, at: Date) {
@@ -236,7 +249,7 @@ export interface Haul {
 export function haulOf(db: MarketDb, sources: string[], since: string): Haul {
   const mark = sources.map(() => "?").join(",");
   const offers = (db.prepare(`SELECT ${FIELDS} FROM offers o WHERE o.source IN (${mark}) AND o.gone_at IS NULL AND o.seen_at >= ? AND (EXISTS (SELECT 1 FROM matches m WHERE m.offer = o.id) OR EXISTS (SELECT 1 FROM links l WHERE o.url = l.url OR (o.url >= l.url || '?' AND o.url < l.url || '@')))`).all(...sources, since) as Raw[]).map(shaped)
-    .map(({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, seller, reviews, product }) => ({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, ...(product !== null && { seller, reviews }) }));
+    .map(({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, seller, reviews, orders, week, rating, product }) => ({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, ...(product !== null && { seller, reviews, orders, week, rating }) }));
   return {
     sources: db.prepare(`SELECT s.id, s.listed_at, s.read_at, (SELECT count(*) FROM pages p WHERE p.source = s.id) listed FROM sources s WHERE s.id IN (${mark}) AND s.read_at IS NOT NULL AND s.stopped_at IS NULL`).all(...sources) as Haul["sources"],
     offers,

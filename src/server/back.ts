@@ -10,7 +10,7 @@ import { storedMarket, type MarketPack } from "@/market";
 import { storedRates, type Rates } from "@/market/cbu";
 import type { Health } from "@/collect/store";
 import { importTable, movePrice } from "@/sync/table";
-import { keyContext, raiseAlerts, syncShop } from "@/sync/shop";
+import { keyContext, raiseAlerts, readShop } from "@/sync/shop";
 import { category, tashkentDay } from "@/tariffs";
 import { createUzumReader, UzumError } from "@/uzum/client";
 import { briefs, context, isModule, run, type Brief, type Context, type Result } from "@/analysis";
@@ -27,10 +27,11 @@ import { rivalRows, shopView } from "./overview";
 import { marketTypes } from "./market-view";
 import type { LivePrices } from "@/demo/build";
 import { DEMO_URLS } from "@/demo/urls";
-import { nearOffers, offerAtId, offersOf, pricesOf, searchTitle, shopsHealth, type OffersView } from "./offers";
+import { demandOf, nearOffers, offerAtId, offersOf, pricesOf, searchTitle, shopsHealth, type OffersView } from "./offers";
 import { aliasOf } from "@/names";
 import { productProps } from "./product-props";
-import { closeSession, createKeepLink, openSession, peekLoginLink, sessionUser, useLoginLink as spendLoginLink } from "./session";
+import { moveFrom } from "./guest";
+import { askedBy, closeSession, createAsk, createKeepLink, openSession, peekLoginLink, sessionUser, spendAsk, useLoginLink as spendLoginLink } from "./session";
 import { statistics, statsFrom } from "./stats";
 import { COLUMNS, fileRows, openTable, tableItems, type Column, type ColumnMap, type Table } from "./table";
 import { importRivalRows } from "./rival-file";
@@ -67,6 +68,8 @@ export interface Sent {
 /** Shifrlangan kalit sahifalarga berilmaydi. */
 export type ShopInfo = Pick<Shop, "id" | "marketplace" | "name" | "commission" | "delivery" | "status" | "synced_at"> & { /** Kalitsiz: tovarlarini egasi kiritadi. */ byHand: boolean };
 export type Entered = { state: "in"; session: string; lang: Lang } | { state: "other"; from: string; to: string } | { state: "no" } | { state: "busy" };
+/** Saytdan boshlangan kirish: botda hali tasdiqlanmagan (`wait`) yoki yozgan tovarlari akkauntga sig'maydi (`full`). */
+export type Asked = Entered | { state: "wait"; code: number } | { state: "full" };
 
 interface Owner {
   user: User;
@@ -175,7 +178,7 @@ function analysisOf(o: Owner, c: Caller, params: Record<string, string>): Contex
   const own = Map.groupBy(rivals, (r) => r.product_id);
   return context({
     user: o.user, products: o.repo.products(), history: historyOnce(o.repo), changes: o.repo.changes(10_000), sales: o.repo.sales(from), read: o.repo.salesRead(from), rivals,
-    offers: (p) => found(p, own.get(p.id) ?? []).list, near: (brands) => nearOffers(brands, now),
+    offers: (p) => found(p, own.get(p.id) ?? []).list, demand: demandOf(), near: (brands) => nearOffers(brands, now),
     market: storedMarket(db()), rates: storedRates(db()), now, params, t: translator(c.lang ?? o.user.lang),
   });
 }
@@ -208,6 +211,29 @@ export const back = {
     if (!tg) return { state: "no" };
     const user = userByTelegram(db(), tg.id, tg.language_code === "ru" ? "ru" : "uz", typeof tg.first_name === "string" ? tg.first_name : undefined);
     return (agree ? null : otherAccount(c, user.id)) ?? enter(user.id);
+  },
+  /** Saytning o'zidan kirish: botga beriladigan belgi, brauzerda qoladigan sir va ikkalasida bir xil ko'rinadigan raqam. */
+  async askEnter(c: Caller): Promise<{ ask: string; secret: string; code: number } | null> {
+    return allowVisitor(c, "kirish-sorov", 20) ? createAsk(db()) : null;
+  },
+  /** Brauzer o'z sirini ko'rsatib so'raydi: botda tasdiqlandimi. */
+  async askedEnter(c: Caller, secret: string, agree: boolean): Promise<Asked> {
+    // Bitta manzil ortida ko'p odam bo'lishi mumkin. Sirni taxmin qilib bo'lmaydi, shuning uchun chegara keng.
+    if (!allowVisitor(c, "kirish-kutish", 300)) return { state: "busy" };
+    const got = typeof secret === "string" && secret.length <= 100 ? askedBy(db(), secret) : undefined;
+    if (!got) return { state: "no" };
+    if (got.user_id === null) return { state: "wait", code: got.code };
+    const now = who(c.token);
+    if (now?.user.guest) {
+      // So'ragan ham, tasdiqlagan ham shu odam: kirmasdan yozganlari akkauntiga o'tadi.
+      const user = ownerRepo(db(), got.user_id).user();
+      if (user && moveFrom(db(), now.user.id, user) === "full") return { state: "full" };
+    } else if (!agree) {
+      const other = otherAccount(c, got.user_id);
+      if (other) return other;
+    }
+    spendAsk(db(), secret);
+    return enter(got.user_id);
   },
   /** Kirmagan odam tovar saqlamoqchi: unga shu brauzerga bog'langan vaqtinchalik joy ochiladi. */
   async begin(c: Caller): Promise<Entered> {
@@ -249,7 +275,7 @@ export const back = {
   }),
   marketPage: mine((o, c) => {
     const products = o.repo.products();
-    return { shops: o.repo.shops().length, rows: rivalRows(products, o.repo.rivals()), products: products.length, market: marketTypes(storedMarket(db()), products, c.lang ?? o.user.lang) };
+    return { shops: o.repo.shops().length, rows: rivalRows(products, o.repo.rivals(), new Date(), demandOf()), products: products.length, market: marketTypes(storedMarket(db()), products, c.lang ?? o.user.lang) };
   }),
   itemPage: mine((o, c, id: number) => {
     const p = isId(id) ? o.repo.product(id) : undefined;
@@ -311,12 +337,8 @@ export const back = {
     }
     if (shops.length === 0) return fail("connect.noshops");
     const ids = shops.map((s) => o.repo.saveShop(s.id, s.name.slice(0, 200), seal(key, keyContext(o.user.id, s.id))));
-    after(async () => {
-      for (const id of ids) {
-        const shop = o.repo.shop(id);
-        if (shop) await syncShop(db(), shop);
-      }
-    });
+    const since = new Date();
+    after(async () => { for (const id of ids) await readShop(db(), o.user.id, id, since); });
     return OK;
   }),
   unplugShop: mine((o, _, id: number) => (isId(id) && o.repo.removeShop(id) ? OK : fail("error.save"))),

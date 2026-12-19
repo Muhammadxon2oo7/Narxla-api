@@ -80,6 +80,10 @@ export interface Product {
   promo_in: number;
   fact_returns: Bp | null;
   sold30: number | null;
+  /** Uzum shu tovarda ko'rsatadigan jami sotuv, qaytgani va reytingi (48 = 4,8). Kalitsiz do'konda yo'q. */
+  sold_all?: number | null;
+  returned_all?: number | null;
+  rating?: number | null;
   old_price: Som | null;
   discount_start: string | null;
   state: string | null;

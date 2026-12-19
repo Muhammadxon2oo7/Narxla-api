@@ -28,6 +28,10 @@ export interface ItemView {
   price: number;
   stock: number | null;
   sold30: number | null;
+  /** Uzumda yozilgan jami sotuv, qaytgani va reyting. */
+  soldAll: number | null;
+  returnedAll: number | null;
+  rating: number | null;
   state: ItemState;
   result: Breakdown | null;
   floor: number | null;
@@ -97,6 +101,9 @@ export function board(user: User, products: Product[], historyOf: (id: number) =
       price: p.price,
       stock: p.stock,
       sold30: p.sold30,
+      soldAll: p.sold_all ?? null,
+      returnedAll: p.returned_all ?? null,
+      rating: p.rating ?? null,
       state: j.state,
       result: j.result,
       floor: j.floor,
@@ -126,6 +133,7 @@ export interface RowView {
   price: number;
   stock: number | null;
   sold30: number | null;
+  soldAll: number | null;
   state: ItemState;
   profit: number | null;
   approximate: boolean;
@@ -148,6 +156,7 @@ export interface GroupView {
   key: string;
   title: string;
   market: Market;
+  rating: number | null;
   /** Turlarining eng yomon holati. */
   state: ItemState;
   items: RowView[];
@@ -160,9 +169,10 @@ export function grouped(view: BoardView): GroupView[] {
     key,
     title: items[0]!.title,
     market: items[0]!.market,
+    rating: items[0]!.rating,
     state: items[0]!.state,
     items: items.map((i) => ({
-      id: i.id, variant: i.variant, price: i.price, stock: i.stock, sold30: i.sold30, state: i.state, profit: i.result?.profit ?? null, approximate: i.approximate,
+      id: i.id, variant: i.variant, price: i.price, stock: i.stock, sold30: i.sold30, soldAll: i.soldAll, state: i.state, profit: i.result?.profit ?? null, approximate: i.approximate,
       need: i.missing[0] ?? null, rival: i.rival !== null && i.rival < i.price ? i.rival : null,
       floor: i.floor, low: i.rival, high: i.high, live: i.live, watched: i.watched, advice: i.advice, to: i.to, gain: i.gain, oldRisk: i.oldPrice === "too_high", noSize: i.noSize,
       promo: i.promo && { price: i.promo.price, profit: i.promo.result?.profit ?? null, state: i.promo.state },

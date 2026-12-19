@@ -63,3 +63,9 @@ export function promoOf(s: Pick<UzumSku, "specialOffer">, now: Date): PromoOffer
   const joined = o.inOffer === true;
   return joined || price ? { price, name: o.promoName?.slice(0, 120) ?? null, until: new Date(o.endDate).toISOString(), joined } : null;
 }
+
+/** Uzum reytingi o'ndan bir aniqlikda: "4.8" 48 bo'ladi. Baholanmagan bo'lsa null. */
+export function starsOf(value: string | number | null | undefined): number | null {
+  const n = Math.round(Number(String(value ?? "").replace(",", ".")) * 10);
+  return n >= 10 && n <= 50 ? n : null;
+}

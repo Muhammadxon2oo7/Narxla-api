@@ -8,8 +8,6 @@ import { markPage, offersOn, saveOffer, touchOffer, type MarketDb } from "./stor
 
 const HOUR = 3_600_000;
 const LIST_DAYS = 7;
-/** Narx shuncha soatda qayta o'qiladi: kuniga bir marta, biroz zaxira bilan. */
-const STALE_HOURS = 20;
 /** Har do'konda bitta tovar uchun eng ko'pi shuncha sahifa ochiladi. */
 const TRIES = 3;
 const FOUND_DAYS = 3;
@@ -144,7 +142,8 @@ export class Collector {
   }
 
   async refresh(): Promise<void> {
-    const before = new Date(this.now().getTime() - STALE_HOURS * HOUR).toISOString();
+    // Kuniga bir marta: bugun (Toshkent vaqti) o'qilgan sahifa qayta so'ralmaydi.
+    const before = new Date(`${day(this.now())}T00:00:00+05:00`).toISOString();
     const due = this.r.db.prepare("SELECT DISTINCT o.url, o.seen_at, o.failed_at FROM offers o JOIN matches m ON m.offer = o.id WHERE o.source = ? AND o.gone_at IS NULL AND o.seen_at < ? AND (o.failed_at IS NULL OR o.failed_at < ?) ORDER BY o.failed_at IS NOT NULL AND o.failed_at > o.seen_at, o.seen_at").all(this.r.shop.id, before, before) as { url: string }[];
     const links = (this.r.db.prepare("SELECT l.url FROM links l LEFT JOIN offers o ON o.url = l.url WHERE (o.url IS NULL OR o.seen_at < ?) AND (l.tried_at IS NULL OR l.tried_at < ?)").all(before, before) as { url: string }[]).filter((l) => this.r.shop.goods.test(l.url));
     const tried = this.r.db.prepare("UPDATE links SET tried_at = ? WHERE url = ?");

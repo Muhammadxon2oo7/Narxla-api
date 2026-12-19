@@ -1,4 +1,4 @@
-import { momentName, num, pct, signed, times10, type Translator } from "@/i18n/format";
+import { atLeast, momentName, num, pct, signed, times10, type Translator } from "@/i18n/format";
 import { METRICS, type MetricId } from "./metrics";
 import type { Cell, Impact, ModuleId, Row, Tone } from "./types";
 
@@ -41,6 +41,7 @@ export function show(t: Translator, id: MetricId, v: Cell | undefined): string |
   switch (METRICS[id]) {
     case "bp": return SIGNED.has(id) || v < 0 ? signed(v) : pct(v);
     case "n10": case "times10": return times10(v);
+    case "least": return atLeast(v);
     default: return num(v);
   }
 }
@@ -53,5 +54,5 @@ export function toneText(t: Translator, id: ModuleId, tone: Tone): string {
   const own = `${id}.${tone}`;
   return t(OWN_TONES.has(own) ? (`an.tone.${own}` as "an.tone.orin.ok") : `an.tone.${tone}`);
 }
-const OWN_TONES: ReadonlySet<string> = new Set(["orin.attention", "orin.ok", "ozgarish.attention", "aksiya.loss", "aksiya.attention", "aksiya.ok", "eski-narx.loss", "eski-narx.attention", "eski-narx.ok", "xarid.attention", "qoldiq.loss", "qoldiq.attention"]);
+const OWN_TONES: ReadonlySet<string> = new Set(["orin.attention", "orin.ok", "talab.attention", "talab.ok", "ozgarish.attention", "aksiya.loss", "aksiya.attention", "aksiya.ok", "eski-narx.loss", "eski-narx.attention", "eski-narx.ok", "xarid.attention", "qoldiq.loss", "qoldiq.attention"]);
 export const impactText = (t: Translator, i: Impact): string => (i.low >= i.high * 0.95 ? t.som(i.high) : i.low === 0 ? t("an.upto", { high: t.som(i.high) }) : t("an.range", { low: num(i.low), high: t.som(i.high) }));

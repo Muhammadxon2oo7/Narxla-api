@@ -4,6 +4,7 @@ import { inFilter } from "@/core/portfolio";
 import type { Som } from "@/core/money";
 import type { Product, Rival, RivalSource } from "@/db/repo";
 import { board, groupCounts, grouped, type BoardView, type GroupView } from "./board";
+import type { Demand } from "./offers";
 import { statistics, type Source } from "./stats";
 import { todo } from "./todo";
 import { rivalView, type Watched } from "./watch";
@@ -103,9 +104,14 @@ export function shopView(src: Source & { advices: Map<number, Watched>; rivals: 
   for (const g of groups) { const trend = trends.get(g.key); if (trend) g.trend = trend; }
   const gain = (month?.items ?? []).filter((i) => i.kept > 0);
   const all = gain.reduce((s, i) => s + i.kept, 0);
-  const tops = gain.slice(0, 5).map((i) => ({ id: i.id, title: i.title, kept: i.kept, sold: i.sold, share: Math.round((i.kept * 100) / all), trend: trends.get(groupOf.get(i.id)!) ?? [] }));
+  // Tannarxi yozilmagan sotuv ko'proq bo'lsa, foyda ro'yxati yarim bo'lardi: o'shanda eng ko'p sotilgani ko'rsatiladi.
+  const bare = month !== null && month.missed > month.sold;
+  const most = groups.map((g) => ({ g, sold: g.items.reduce((s, i) => s + (i.sold30 ?? 0), 0) })).filter((x) => x.sold > 0).sort((a, b) => b.sold - a.sold);
+  const soldOf = new Map(most.map((x) => [x.g.key, x.sold]));
+  if (bare) groups.sort((a, b) => Number(b.state === "loss") - Number(a.state === "loss") || (soldOf.get(b.key) ?? 0) - (soldOf.get(a.key) ?? 0));
+  const tops = bare ? most.slice(0, 5).map(({ g, sold }) => ({ id: g.items[0]!.id, title: g.title, kept: 0, sold, share: 0, trend: g.trend ?? [] })) : gain.slice(0, 5).map((i) => ({ id: i.id, title: i.title, kept: i.kept, sold: i.sold, share: Math.round((i.kept * 100) / all), trend: trends.get(groupOf.get(i.id)!) ?? [] }));
   const marks = changes.map((c) => ({ day: c.day, title: c.title, was: c.was, price: c.price }));
-  return { series, marks, tops, left30: view.left30, groups, counts: groupCounts(groups), tasks: todo(view, src.advices), overview: overview(view, groups, src.products, src.rivals, now), week, daily };
+  return { series, marks, tops, bare, left30: view.left30, groups, counts: groupCounts(groups), tasks: todo(view, src.advices), overview: overview(view, groups, src.products, src.rivals, now), week, daily };
 }
 export type ShopView = ReturnType<typeof shopView>;
 
@@ -125,13 +131,18 @@ export interface RivalRow {
   inStock: boolean;
   source: RivalSource;
   url: string | null;
+  /** Market sahifasida yozilgan talab. Noma'lum bo'lsa null. */
+  orders: number | null;
+  week: number | null;
+  rating: number | null;
 }
-export function rivalRows(products: Product[], rivals: Rival[], now = new Date()): RivalRow[] {
+export function rivalRows(products: Product[], rivals: Rival[], now = new Date(), demand: (r: Rival) => Demand | null = () => null): RivalRow[] {
   const byId = new Map(products.map((p) => [p.id, p]));
   return rivals.flatMap((r): RivalRow[] => {
     const p = byId.get(r.product_id);
     if (!p) return [];
     const v = rivalView(r, now.getTime());
-    return [{ id: r.id, product: p.id, title: p.title, variant: p.variant, yours: p.price, seller: rivalLabel(r), price: r.price, was: r.prev === r.price ? null : r.prev, changedAt: r.changed_at, seenAt: r.seen_at, fresh: v.fresh, inStock: v.in_stock, source: r.source, url: r.url }];
+    const d = demand(r);
+    return [{ orders: d?.orders ?? null, week: d?.week ?? null, rating: d?.rating ?? null, id: r.id, product: p.id, title: p.title, variant: p.variant, yours: p.price, seller: rivalLabel(r), price: r.price, was: r.prev === r.price ? null : r.prev, changedAt: r.changed_at, seenAt: r.seen_at, fresh: v.fresh, inStock: v.in_stock, source: r.source, url: r.url }];
   });
 }

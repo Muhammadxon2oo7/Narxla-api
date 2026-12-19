@@ -24,6 +24,10 @@ export interface OfferView {
   key?: string;
   /** Marketda hammaga ko'rinadigan sharhlar soni. */
   reviews?: number | null;
+  /** Jami buyurtma, shu hafta olganlar va reyting (47 = 4,7): market sahifasida yozilgani. */
+  orders?: number | null;
+  week?: number | null;
+  rating?: number | null;
   title: string;
   url: string;
   price: Som;
@@ -63,7 +67,7 @@ export function offersOf(p: { title: string; variant: string | null; price: Som 
     const list = [...both.values()].sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price).filter((o) => enabled(o.source) && (o.product === null || o.product !== own)).flatMap((o): OfferView[] => {
       // Ball saqlanganidan emas, hozirgi qoidadan: qoida tuzatilsa, eski topilmalar ham darrov to'g'rilanadi.
       const score = o.score;
-      return score < ALIKE ? [] : [{ id: o.id, shop: placeOf(o), source: o.source, key: (o.seller ?? shopName(o.source)).toLowerCase(), reviews: o.reviews, title: o.title, url: o.url, price: o.price, inStock: o.inStock, seen_at: o.seen_at, score, same: score >= SAME, odd: isFarPrice(p.price, o.price), watched: watched.has(o.url) || (o.product !== null && sellers.has(o.product)) }];
+      return score < ALIKE ? [] : [{ id: o.id, shop: placeOf(o), source: o.source, key: (o.seller ?? shopName(o.source)).toLowerCase(), reviews: o.reviews, orders: o.orders, week: o.week, rating: o.rating, title: o.title, url: o.url, price: o.price, inStock: o.inStock, seen_at: o.seen_at, score, same: score >= SAME, odd: isFarPrice(p.price, o.price), watched: watched.has(o.url) || (o.product !== null && sellers.has(o.product)) }];
     });
     // Ishonchlisi oldin: ko'p sotuvchili marketda o'xshashlari aynan shusini ro'yxatdan siqib chiqarmasin.
     // Bitta sotuvchining bitta sahifasidagi ranglar bir qator: narxi boshqa turi alohida qoladi.
@@ -98,12 +102,26 @@ export function pricesOf(urls: string[], market: () => MarketDb = marketDb): Liv
     const days = db.prepare("SELECT day, low, high, last FROM offer_days WHERE offer = ? ORDER BY day");
     return Object.fromEntries(urls.flatMap((url) => {
       const o = offerAt(db, url);
-      return o && enabled(o.source) ? [[url, { price: o.price, prev: o.prev, changed_at: o.changed_at, in_stock: o.inStock, seen_at: o.seen_at, days: days.all(o.id) as LivePrices[string]["days"] }]] : [];
+      return o && enabled(o.source) ? [[url, { price: o.price, prev: o.prev, changed_at: o.changed_at, in_stock: o.inStock, seen_at: o.seen_at, orders: o.orders, week: o.week, rating: o.rating, reviews: o.reviews, days: days.all(o.id) as LivePrices[string]["days"] }]] : [];
     }));
   } catch (e) {
     log("job_failed", { job: "offers", kind: errorKind(e) });
     return {};
   }
+}
+export type Demand = Pick<OfferView, "orders" | "week" | "rating" | "reviews">;
+/** Kuzatuvdagi raqobatchi sahifasida yozilgan buyurtma, haftalik xaridor va reyting. */
+export function demandOf(market: () => MarketDb = marketDb): (r: Pick<Rival, "url" | "external_product" | "external_sku">) => Demand | null {
+  return (r) => {
+    try {
+      const link = r.url ? readLink(r.url) : null;
+      const product = r.external_product ?? link?.product ?? null;
+      const o = product !== null ? offerOf(market(), "uzum", product, r.external_sku ?? link?.sku ?? null) : r.url ? offerAt(market(), r.url) : null;
+      return o && enabled(o.source) ? { orders: o.orders, week: o.week, rating: o.rating, reviews: o.reviews } : null;
+    } catch {
+      return null;
+    }
+  };
 }
 export function shopsHealth(market: () => MarketDb = marketDb): Health[] {
   try {

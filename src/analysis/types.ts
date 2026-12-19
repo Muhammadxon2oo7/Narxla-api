@@ -4,14 +4,14 @@ import type { Translator } from "@/i18n";
 import type { MarketPack } from "@/market";
 import type { Rates } from "@/market/cbu";
 import type { BoardView } from "@/server/board";
-import type { OfferView } from "@/server/offers";
+import type { Demand, OfferView } from "@/server/offers";
 import type { MetricId } from "./metrics";
 
-export const MODULE_IDS = ["orin", "ozgarish", "aksiya", "eski-narx", "xarid", "import", "yangi", "qoldiq", "foyda", "pul", "hafta", "kurs"] as const;
+export const MODULE_IDS = ["orin", "talab", "ozgarish", "aksiya", "eski-narx", "xarid", "import", "yangi", "qoldiq", "foyda", "pul", "hafta", "kurs"] as const;
 export type ModuleId = (typeof MODULE_IDS)[number];
 export const isModule = (v: unknown): v is ModuleId => MODULE_IDS.includes(v as ModuleId);
 /** Ro'yxatda savollar shu uch guruhda turadi. */
-export const GROUPS = { market: ["orin", "ozgarish", "aksiya", "eski-narx"], goods: ["xarid", "import", "yangi", "qoldiq"], money: ["foyda", "pul", "hafta", "kurs"] } as const satisfies Record<string, readonly ModuleId[]>;
+export const GROUPS = { market: ["orin", "talab", "ozgarish", "aksiya", "eski-narx"], goods: ["xarid", "import", "yangi", "qoldiq"], money: ["foyda", "pul", "hafta", "kurs"] } as const satisfies Record<string, readonly ModuleId[]>;
 
 export type Tone = "loss" | "attention" | "ok";
 export type Confidence = "high" | "medium" | "low";
@@ -61,6 +61,8 @@ export interface Context {
   read: { shop_id: number; day: string }[];
   rivals: Rival[];
   offers: (p: Product) => OfferView[];
+  /** Raqobatchi sahifasida yozilgan buyurtma, haftalik xaridor va reyting. */
+  demand: (r: Rival) => Demand | null;
   near: (brands: string[]) => NearOffer[];
   market: MarketPack;
   rates: Rates;

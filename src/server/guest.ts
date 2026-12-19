@@ -20,9 +20,13 @@ export function parcelOf(db: Db, token: string): Parcel | null {
  * begona havolani tasdiqlagan odamning akkaunti havola egasiga ochilib qolmaydi.
  */
 export function moveGuest(db: Db, token: string, to: User): "ok" | "gone" | "full" {
+  const guest = guestOf(db, token);
+  return guest === null ? "gone" : moveFrom(db, guest, to);
+}
+/** Shu brauzerning o'zi kirganda belgi kerak emas: kimligi kirish belgisidan ma'lum. */
+export function moveFrom(db: Db, guest: number, to: User): "ok" | "gone" | "full" {
   return db.transaction(() => {
-    const guest = guestOf(db, token);
-    if (guest === null || guest === to.id || to.guest) return "gone";
+    if (guest === to.id || to.guest) return "gone";
     const [from, target] = [ownerRepo(db, guest), ownerRepo(db, to.id)];
     const [mine, theirs] = [from.shops(), target.shops()];
     if (mine.length === 0) return "gone";

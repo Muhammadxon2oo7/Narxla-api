@@ -2,7 +2,7 @@
  * Ko'rsatkichlar lug'ati. Har ustun shu ro'yxatdagi bitta ko'rsatkich: nomi `me.<id>`, qanday hisoblangani `me.<id>.how`.
  * Bitta nom hamma jadvalda bitta narsani bildiradi.
  */
-export type Unit = "som" | "bp" | "n" | "n10" | "days" | "times10" | "text" | "moment";
+export type Unit = "som" | "bp" | "n" | "n10" | "days" | "times10" | "text" | "moment" | "least";
 export const METRICS = {
   price: "som", cost: "som", profit: "som", margin: "bp", floor: "som", sold: "n", left30: "som",
   low: "som", mid: "som", high: "som", shops: "n", cheaper: "n", gap: "bp",
@@ -14,6 +14,7 @@ export const METRICS = {
   rate: "som", m1: "bp", m3: "bp", y1: "bp",
   perday: "n10", versus: "bp", sample: "days",
   fee: "bp", wait: "days", fee30: "som", monthly: "bp",
+  leader: "text", orders: "least", week: "n", stars: "n10", leaderPrice: "som", soldAll: "n",
   stock: "n", lasts: "days", tied: "som",
 } as const satisfies Record<string, Unit>;
 export type MetricId = keyof typeof METRICS;

@@ -23,6 +23,7 @@ const Sku = z.object({
   quantityActive: nullish(int),
   quantityFbs: nullish(int),
   quantitySold: nullish(int),
+  quantityReturned: nullish(int),
   archived: nullish(z.boolean()),
   blocked: nullish(z.boolean()),
   skuDimension: nullish(Dimension),
@@ -33,6 +34,8 @@ const Product = z.object({
   title: nullish(z.string()),
   category: nullish(z.string()),
   commission: nullish(z.number()),
+  /** "4.8" yoki 4.8; baholanmagan tovarda bo'sh yoki "0.0". */
+  rating: nullish(z.union([z.string(), z.number()])).catch(null),
   status: nullish(z.object({ value: nullish(z.string()) })),
   skuList: z.array(Sku).nullish().transform((v) => v ?? []),
 });

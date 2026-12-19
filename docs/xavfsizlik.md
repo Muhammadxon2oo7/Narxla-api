@@ -27,6 +27,7 @@ Bu dastur ichidagi kafolat. Eng ishonchlisi Uzum tomonida: kalitni faqat ko'rish
 | Begona kirish havolasi bilan odamni boshqa akkauntga o'tkazib, keyin ulangan do'konni ko'rish | Ochiq akkaunt jim almashmaydi: ikkala nom ko'rsatiladi va tugma bosish kerak. Ulash sahifasida akkaunt nomi turadi |
 | O'chirilgan do'kon raqami boshqaga o'tishi | Raqamlar qayta berilmaydi. Sinxron har yozuvdan oldin do'kon va kalit o'sha-o'sha ekanini tekshiradi |
 | Sessiyani o'g'irlash | Belgi faqat `HttpOnly` cookie'da, bazada uning xeshi turadi |
+| Begona yuborgan Telegram kirish havolasi | Botda uchta raqamdan sahifadagisi tanlanadi, xatosi so'rovni bekor qiladi. Havola o'zi hech kimni kiritmaydi: javob faqat so'rovni ochgan brauzerga beriladi, 5 daqiqa, bir marta |
 | Soxta Telegram kirishi | `initData` imzosi doimiy vaqtda solishtiriladi, bir soatdan eskisi olinmaydi |
 | Begona saytdan so'rov yuborish | `Origin` tekshiriladi |
 | Sahifani begona ramkaga joylash | Faqat `web.telegram.org` ga ruxsat |

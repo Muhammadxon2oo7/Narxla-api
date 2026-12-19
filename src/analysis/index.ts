@@ -11,6 +11,7 @@ import { orin } from "./modules/orin";
 import { ozgarish } from "./modules/ozgarish";
 import { pul } from "./modules/pul";
 import { qoldiq } from "./modules/qoldiq";
+import { talab } from "./modules/talab";
 import { xarid } from "./modules/xarid";
 import { yangi } from "./modules/yangi";
 import type { OfferView } from "@/server/offers";
@@ -19,12 +20,13 @@ import type { Context, Module, ModuleId, Result } from "./types";
 
 export * from "./types";
 /** Yangi tahlil qo'shish: modul yoziladi, MODULE_IDS va GROUPS ga raqami, shu ro'yxatga o'zi qo'shiladi. Qo'llanma: docs/tahlil.md */
-export const MODULES: readonly Module[] = [orin, ozgarish, aksiya, eskiNarx, xarid, chetdan, yangi, qoldiq, foyda, pul, hafta, kurs];
+export const MODULES: readonly Module[] = [orin, talab, ozgarish, aksiya, eskiNarx, xarid, chetdan, yangi, qoldiq, foyda, pul, hafta, kurs];
 
-export function context(src: Omit<Context, "view" | "offers"> & { offers: (p: Product) => OfferView[] }): Context {
+export function context(src: Omit<Context, "view" | "offers" | "demand"> & { offers: (p: Product) => OfferView[]; demand?: Context["demand"] }): Context {
   const seen = new Map<number, OfferView[]>();
   return {
     ...src,
+    demand: src.demand ?? (() => null),
     offers: (p) => seen.get(p.id) ?? seen.set(p.id, src.offers(p)).get(p.id)!,
     view: board(src.user, src.products, src.history, adviceMap(src.user, src.products, src.rivals, src.changes, src.now), src.now),
   };

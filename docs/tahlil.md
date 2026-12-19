@@ -7,6 +7,7 @@ Tahlil sahifasi savollardan iborat. Har savolga bitta modul javob beradi. Modul 
 | Savol | Fayl | Nimadan hisoblanadi |
 | --- | --- | --- |
 | Narxim bozorda qayerda turibdi? | `orin.ts` | Raqobatchilar va do'konlardan topilgan aynan shu tovar, 72 soatdan eski bo'lmagan |
+| Xaridor kimdan olyapti? | `talab.ts` | Uzum sahifasida yozilgan buyurtma soni, haftalik xaridor, reyting va narx |
 | Raqobatchilar nimani o'zgartirdi? | `ozgarish.ts` | Raqobatchining oldingi va hozirgi narxi |
 | Aksiyaga kirsam, foyda qoladimi? | `aksiya.ts` | Aksiya narxi va hamma xarajat |
 | Chizilgan narxim qoidaga mosmi? | `eski-narx.ts` | O'z narx tarixingiz, 30 kun |

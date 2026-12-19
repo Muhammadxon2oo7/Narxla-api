@@ -154,6 +154,19 @@ Namunada 40 ta tovar va 163 ta haqiqiy taklif bor. Bazada shu sahifaning yangi n
 **33. Do'kon yaratish uchun ikkita maydon yetadi.**
 Nom va narx yozilsa, tovar saqlanadi va bozordagi narxi qidirila boshlaydi. Toifa nomdan o'zi topiladi, odam uni almashtira oladi. Toifa topilmasa ham saqlash to'xtamaydi: foyda hisobi keyin so'raladi. Tannarx, market, yetkazish va qo'lda yoziladigan raqobatchilar ixtiyoriy.
 
+**34. Saytga Telegram orqali kiriladi, parol yo'q.**
+Do'konini botda ulagan odam saytni ochganda namunani ko'rardi: brauzer uni tanimasdi va kirish tugmasi ham yo'q edi. Endi tepada "Kirish" bor. Sahifada ikki xonali raqam chiqadi, odam botda uchta raqamdan o'shani tanlaydi va sahifa o'zi ochiladi. Begona yuborgan havolani bosgan odam raqamni bilmaydi, xato tanlansa so'rov bekor bo'ladi. So'rov 5 daqiqa yashaydi va bir marta ishlaydi.
+Muqobil: Telegramning tayyor kirish tugmasi. U tashqi skript yuklaydi va telefon raqamini so'raydi.
+
+**35. Sotilgan son kimniki bo'lsa, o'sha manbadan olinadi.**
+O'z do'koningizda 30 kunlik, kunlik va jami sotuv Uzum kabinetidan aniq o'qiladi. Raqobatchida faqat uning sahifasida yozilgan buyurtma soni bor, u 10 tadan keyin quyi chegara. Ikkalasi bitta ustunga qo'shilmaydi va buyurtmadan kunlik sotuv taxmin qilinmaydi.
+
+**36. Tannarx yozilmagan do'konda foyda emas, savdo ko'rsatiladi.**
+Kalit bilan ulangan do'konda sotuv bor, tannarx esa ko'pincha yo'q. Sotuvning yarmidan ko'pi tannarxsiz bo'lsa, grafik savdodan boshlanadi, ro'yxatda eng ko'p sotilgani tepada turadi va nechta sotuv foydaga kirmagani yoziladi.
+
+**37. Bitta do'kon bir vaqtda bir marta o'qiladi.**
+Do'kon ulangan payt va daqiqalik navbat bitta eshikdan o'tadi. O'qilayotgan do'kon ikkinchi marta so'ralmaydi.
+
 ## Tezlik
 
 2026-12-19, ishlab chiqish kompyuterida, yig'ilgan (production) holatda o'lchangan.

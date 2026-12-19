@@ -6,7 +6,7 @@ import { isLang, translator } from "@/i18n";
 import { allow } from "@/server/limit";
 import { errorKind, log } from "@/server/log";
 import { moveGuest, parcelOf } from "@/server/guest";
-import { createLoginLink } from "@/server/session";
+import { askCodes, confirmAsk, createLoginLink, dropAsk } from "@/server/session";
 import { markSent, outgoing } from "./alerts";
 import { looksLikeKey } from "./amount";
 import { askErase, eraseConfirmed, help, noticePatch, notices, onButton, onText, pickLang, shared, start, START, type Reply, type State, type Turn } from "./flow";
@@ -135,8 +135,8 @@ export function createBot(token: string, db: Db, appUrl: string, options: Constr
   });
   // Kalit tekshiruvi hammasidan oldin turadi: buyruq ichida yozilsa ham ushlanadi. Ulashilgan hisob kodi bundan mustasno.
   pm.on(["message:text", "message:caption"], async (ctx, next) => {
-    // Saytdan "Telegramga saqlash" bosilganda Telegramning o'zi yuboradigan buyruq: uzun belgi bor, lekin kalit emas.
-    if (/^\/start k-[\w-]{20,60}$/.test(ctx.message.text ?? "")) return next();
+    // Saytdan "Telegramga saqlash" yoki "Kirish" bosilganda Telegramning o'zi yuboradigan buyruq: uzun belgi bor, lekin kalit emas.
+    if (/^\/start [ka]-[\w-]{20,60}$/.test(ctx.message.text ?? "")) return next();
     const words = (ctx.message.text ?? ctx.message.caption ?? "").split(/\s+/);
     if (!words.some((w) => looksLikeKey(w) && !readLink(w) && !/^h(-[0-9a-z]{1,8}){11}$/.test(w))) return next();
     const gone = await ctx.deleteMessage().then(() => true, () => false);
@@ -151,6 +151,12 @@ export function createBot(token: string, db: Db, appUrl: string, options: Constr
       const t = translator(u.lang);
       const parcel = parcelOf(db, keep);
       return void (await say(ctx, parcel ? { text: `${t("bot.keep", { n: parcel.goods })}\n${t("bot.keep.text")}`, buttons: [[{ text: t("bot.keep.yes"), data: `j:${keep}` }], [{ text: t("bot.keep.no"), data: "j:yoq" }]] } : { text: t("bot.keep.gone") }));
+    }
+    const ask = /^a-([\w-]{20,60})$/.exec(ctx.match)?.[1];
+    if (ask) {
+      const t = translator(u.lang);
+      const codes = askCodes(db, ask);
+      return void (await say(ctx, codes ? { text: `<b>${t("bot.enter")}</b>\n${t("bot.enter.text")}`, buttons: [codes.map((n) => ({ text: String(n), data: `f:${n}:${ask}` })), [{ text: t("bot.enter.no"), data: `f:0:${ask}` }]] } : { text: t("bot.enter.gone") }));
     }
     const opened = ctx.match.startsWith("h-") ? shared(ctx.match, u) : null;
     if (opened) return take(ctx, { state: START, reply: opened });
@@ -218,6 +224,12 @@ export function createBot(token: string, db: Db, appUrl: string, options: Constr
       return;
     }
     await done();
+    if (kind === "f") {
+      const ask = data.split(":")[2] ?? "";
+      if (id === "0") dropAsk(db, ask);
+      const r = id === "0" ? "no" : confirmAsk(db, ask, Number(id), u.id);
+      return swap(ctx, { text: t(r === "ok" ? "bot.enter.ok" : r === "no" ? "bot.enter.refused" : `bot.enter.${r}`) });
+    }
     if (kind === "j") {
       if (id === "yoq") return swap(ctx, { text: t("bot.keep.kept") });
       const moved = moveGuest(db, id ?? "", u);

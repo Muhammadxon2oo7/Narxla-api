@@ -138,19 +138,24 @@ describe("o'z narxi va sotuvi", () => {
     await sync(day("19", 13));
     expect(repo().changes()).toMatchObject([{ was: 100_000, price: 94_000, advised: 94_000, day: "2026-12-19" }]);
   });
-  it("sotuv kunma-kun yig'iladi: bir safarda 5 kun, o'qilgan kun qayta so'ralmaydi", async () => {
+  it("sotuv kunma-kun yig'iladi: birinchi oy 10 kundan, keyin 5 kundan, o'qilgan kun qayta so'ralmaydi", async () => {
     sold = () => 3;
     await sync(day("19", 12));
-    expect(repo().salesRead("2000")).toHaveLength(10);
-    for (let h = 13; h < 24; h++) await sync(day("19", h));
+    // Do'kon ulanganda o'n kun o'qilgan, bu ikkinchi safar.
+    expect(repo().salesRead("2000")).toHaveLength(20);
+    await sync(day("19", 13));
+    expect(repo().salesRead("2000")).toHaveLength(30);
+    await sync(day("19", 14));
+    expect(repo().salesRead("2000")).toHaveLength(35);
+    for (let h = 15; h < 24; h++) await sync(day("19", h));
     expect(repo().salesRead("2000")).toHaveLength(60);
     expect(repo().salesRead("2000").at(-1)!.day).toBe("2026-12-18");
     expect(repo().sales("2026-12-01")[0]).toMatchObject({ sold: 3, price: 100_000 });
   });
   it("7 kunlik foyda haqiqiy sotuvdan chiqadi; yig'ilmagan bo'lsa, raqam aytilmaydi", async () => {
     const stats = () => statistics({ user: repo().user()!, products: repo().products(), history: (id) => repo().history(id), changes: repo().changes(), sales: repo().sales(statsFrom(day("19"))), read: repo().salesRead(statsFrom(day("19"))) }, day("19"));
-    expect(stats().week).toBeNull();
     db.prepare("DELETE FROM sales_read").run();
+    expect(stats().week).toBeNull();
     sold = (d) => (d >= new Date("2026-12-11T19:00:00Z") ? 2 : 1);
     for (let h = 12; h < 16; h++) await sync(day("19", h));
     const s = stats();

@@ -5,6 +5,7 @@ import type { PriceDay } from "@/db/repo";
 import { briefs } from "@/analysis";
 import { SNAPSHOT } from "@/market";
 import { RATES } from "@/market/cbu";
+import { shopView } from "@/server/overview";
 import { testContext, testPage, testShop } from "../fixtures/shop";
 import { FOE_DAYS, foesOf } from "@/server/foes";
 import { fill, ticks } from "@/ui/race";
@@ -55,6 +56,16 @@ describe("asosiy grafik", () => {
       const own = shop.sales.filter((s) => s.day === d.day && shop.products.some((p) => p.id === s.product_id && p.marketplace === "uzum"));
       expect(d.sold, d.day).toBe(own.reduce((n, s) => n + s.sold, 0));
     }
+  });
+  it("tannarx yozilmagan do'konda foyda o'rniga eng ko'p sotilgani chiqadi, foydaga kirmagani sanaladi", () => {
+    const bare = shopView({ ...shop, products: shop.products.map((p) => ({ ...p, cost: null })) }, now);
+    expect([page.bare, bare.bare]).toEqual([false, true]);
+    expect(bare.tops.map((x) => x.sold)).toEqual([...bare.tops.map((x) => x.sold)].sort((a, b) => b - a));
+    const sold = bare.groups.map((g) => g.items.reduce((s, i) => s + (i.sold30 ?? 0), 0));
+    expect(bare.tops[0]!.sold).toBe(Math.max(...sold));
+    expect(sold).toEqual([...sold].sort((a, b) => b - a));
+    for (const d of bare.series) expect(d.missed, d.day).toBe(d.sold);
+    expect(page.series.reduce((s, d) => s + d.missed, 0)).toBeLessThan(page.series.reduce((s, d) => s + d.sold, 0) / 2);
   });
   it("eng foydali tovarlar kamayish tartibida, ulushi 100 foizdan oshmaydi", () => {
     const { tops } = page;

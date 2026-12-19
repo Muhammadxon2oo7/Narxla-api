@@ -9,22 +9,22 @@ import { log } from "@/server/log";
 import { adviceFor } from "@/server/watch";
 import { categories, tashkentDay } from "@/tariffs";
 import { createUzumReader, UzumError, type UzumReader } from "@/uzum/client";
-import { litresIn, percentToBp, promoOf, saleFacts, type SaleFacts } from "@/uzum/facts";
+import { litresIn, percentToBp, promoOf, saleFacts, starsOf, type SaleFacts } from "@/uzum/facts";
 
 export const keyContext = (userId: number, externalShopId: number) => `uzum:${userId}:${externalShopId}`;
 
-let leafNames: Map<string, number | null> | null = null;
-/** Uzum toifa nomini beradi. Nom jadvalda bitta bo'lsagina bog'laymiz: ikki xil bo'lsa, taxmin qilmaymiz. */
-function categoryByName(name: string | null): number | null {
+let leafNames: Map<string, ReturnType<typeof categories>> | null = null;
+const leaf = (s: string) => s.toLowerCase().replaceAll("ё", "е").replace(/[\s\u00A0]+/g, " ").trim();
+/**
+ * Uzum toifa nomini beradi. Bir xil nomli toifalar bo'lsa, komissiyasi ham mos kelgani olinadi.
+ * Baribir bittadan ko'p qolsa, taxmin qilmaymiz.
+ */
+export function categoryByName(name: string | null, commission: number | null = null): number | null {
   if (!name) return null;
-  if (!leafNames) {
-    leafNames = new Map();
-    for (const c of categories()) {
-      const key = c.path.at(-1)!.toLowerCase();
-      leafNames.set(key, leafNames.has(key) ? null : c.id);
-    }
-  }
-  return leafNames.get(name.trim().toLowerCase()) ?? null;
+  leafNames ??= Map.groupBy(categories(), (c) => leaf(c.path.at(-1)!));
+  const all = leafNames.get(leaf(name)) ?? [];
+  const fit = all.length > 1 && commission !== null ? all.filter((c) => Object.values(c.rates).includes(commission)) : all;
+  return fit.length === 1 ? fit[0]!.id : null;
 }
 
 export interface SyncResult {
@@ -39,14 +39,15 @@ class ShopGone extends Error {}
 const DAY = 86_400_000;
 const SALES_DAYS = 60;
 /**
- * Sotuvni kunlarga bo'lib o'qiydi: kechadan orqaga, bir safarda ko'pi bilan 5 kun.
+ * Sotuvni kunlarga bo'lib o'qiydi: kechadan orqaga, bir safarda ko'pi bilan 5 kun, birinchi oy to'lguncha 10 kun.
  * Shunda 60 kunlik tarix bir necha soatda yig'iladi va Uzumga birdan ko'p so'rov ketmaydi.
  * Oxirgi 3 kun kuniga bir marta qayta o'qiladi: buyurtma kechroq rasmiylashishi mumkin.
  */
 async function dailySales(db: Db, shopId: number, reader: UzumReader, externalId: number, now: Date): Promise<{ day: string; sold: Map<number, SaleFacts> }[]> {
   const read = new Map((db.prepare("SELECT day, read_at FROM sales_read WHERE shop_id = ?").all(shopId) as { day: string; read_at: string }[]).map((r) => [r.day, r.read_at]));
   const wanted: string[] = [];
-  for (let back = 1; back <= SALES_DAYS && wanted.length < 5; back++) {
+  const most = read.size < SALES_DAYS / 2 ? 10 : 5;
+  for (let back = 1; back <= SALES_DAYS && wanted.length < most; back++) {
     const day = tashkentDay(new Date(now.getTime() - back * DAY));
     const at = read.get(day);
     if (!at || (back <= 3 && now.getTime() - Date.parse(at) > 20 * 3_600_000)) wanted.push(day);
@@ -109,9 +110,9 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
 
     const upsert = db.prepare(/* sql */ `
       INSERT INTO products (shop_id, marketplace, external_product, external_sku, title, variant, category_name, category_id, price, stock,
-        uzum_cost, uzum_commission, uzum_litres, fact_commission, fact_logistics, fact_returns, sold30, promo_price, promo_name, promo_until, promo_in, active, seen_at)
+        uzum_cost, uzum_commission, uzum_litres, fact_commission, fact_logistics, fact_returns, sold30, promo_price, promo_name, promo_until, promo_in, active, seen_at, sold_all, returned_all, rating)
       VALUES (@shop, 'uzum', @product, @sku, @title, @variant, @categoryName, @categoryId, @price, @stock,
-        @uzumCost, @uzumCommission, @litres, @factCommission, @factLogistics, @factReturns, @sold30, @promoPrice, @promoName, @promoUntil, @promoIn, @active, @at)
+        @uzumCost, @uzumCommission, @litres, @factCommission, @factLogistics, @factReturns, @sold30, @promoPrice, @promoName, @promoUntil, @promoIn, @active, @at, @soldAll, @returnedAll, @rating)
       ON CONFLICT (shop_id, external_sku) DO UPDATE SET
         title = excluded.title, variant = excluded.variant, category_name = excluded.category_name,
         category_id = coalesce(products.category_id, excluded.category_id), price = excluded.price, stock = excluded.stock,
@@ -120,7 +121,8 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
         fact_commission = coalesce(excluded.fact_commission, products.fact_commission),
         fact_logistics = coalesce(excluded.fact_logistics, products.fact_logistics),
         fact_returns = coalesce(excluded.fact_returns, products.fact_returns),
-        sold30 = excluded.sold30, active = excluded.active, seen_at = excluded.seen_at
+        sold30 = excluded.sold30, active = excluded.active, seen_at = excluded.seen_at,
+        sold_all = excluded.sold_all, returned_all = excluded.returned_all, rating = excluded.rating
       RETURNING id`);
     const point = db.prepare(/* sql */ `
       INSERT INTO price_days (product_id, day, low, high, last, stock) VALUES (@id, @day, @price, @price, @price, @stock)
@@ -155,7 +157,7 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
             shop: shop.id, product: p.productId, sku: s.skuId,
             title: (p.title ?? s.skuFullTitle ?? s.skuTitle ?? `SKU ${s.skuId}`).slice(0, 300),
             variant: (s.characteristics ?? s.skuTitle)?.slice(0, 200) ?? null,
-            categoryName: p.category, categoryId: categoryByName(p.category), price: s.price,
+            categoryName: p.category, categoryId: categoryByName(p.category, percentToBp(s.commission ?? p.commission)), price: s.price,
             stock,
             // Xarid narxi tovar ro'yxatida ko'pincha bo'sh, sotuv hisobotida esa bor.
             uzumCost: s.purchasePrice || f?.cost || null, litres: litresIn(s.skuDimension), uzumCommission: percentToBp(s.commission ?? p.commission),
@@ -164,7 +166,7 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
             factReturns: f && shipped >= 20 ? Math.min(9_000, Math.round((f.returned * 10_000) / shipped)) : null,
             sold30: sales === null ? null : (f?.sold ?? 0),
             promoPrice: promo?.price ?? null, promoName: promo?.name ?? null, promoUntil: promo?.until ?? null, promoIn: promo?.joined ? 1 : 0,
-            active: live ? 1 : 2, at,
+            active: live ? 1 : 2, at, soldAll: s.quantitySold, returnedAll: s.quantityReturned, rating: starsOf(p.rating),
           }) as { id: number };
           if (!live) continue;
           point.run({ id, day: today, price: s.price, stock });
@@ -194,6 +196,23 @@ function addAlert(db: Db, a: { user_id: number; shop_id: number; kind: AlertKind
   db.prepare(
     "INSERT INTO alerts (user_id, shop_id, product_id, kind, price, floor, profit, lowest, created_at) VALUES (@user_id, @shop_id, @product_id, @kind, @price, @floor, @profit, @lowest, @created_at)",
   ).run({ product_id: null, price: null, floor: null, profit: null, lowest: null, ...a });
+}
+
+const reading = new Set<number>();
+/**
+ * Navbatdagi o'qish. Do'kon ulanganda ham, har daqiqadagi navbat ham shu yerdan o'tadi: bitta do'kon bir vaqtda ikki marta
+ * o'qilmaydi va `since` dan keyin o'qilgani qayta so'ralmaydi. Uzumga ortiqcha so'rov ketmaydi.
+ */
+export async function readShop(db: Db, userId: number, id: number, since: Date, options: { reader?: UzumReader } = {}): Promise<SyncResult | null> {
+  // Navbat kutguncha do'kon uzilgan bo'lishi mumkin: o'chirilgan kalit bilan so'rov ketmasin.
+  const shop = ownerRepo(db, userId).shop(id);
+  if (!shop || reading.has(id) || (shop.status !== "new" && shop.tried_at !== null && shop.tried_at >= since.toISOString())) return null;
+  reading.add(id);
+  try {
+    return await syncShop(db, shop, options);
+  } finally {
+    reading.delete(id);
+  }
 }
 
 /** Holat yomonlashgan paytda bir marta xabar beradi. Holat o'zgarmasa, qayta-qayta bezovta qilmaydi. */

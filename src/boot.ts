@@ -1,13 +1,13 @@
 import { createBot, sendAlerts, UPDATES } from "@/bot";
 import { db } from "@/db";
-import { dropOldGuests, ownerRepo } from "@/db/repo";
+import { dropOldGuests } from "@/db/repo";
 import { checkSecrets } from "@/server/crypto";
 import { botState } from "@/server/bot-state";
 import { errorKind, log } from "@/server/log";
 import { titlesOf, trade } from "@/server/offers";
 import { nameGoods } from "@/names";
 import { apiUrl, appUrl } from "@/server/url";
-import { dueShops, syncShop } from "@/sync/shop";
+import { dueShops, readShop } from "@/sync/shop";
 import { refreshMarket } from "@/market";
 import { refreshRates } from "@/market/cbu";
 import { pollService } from "@/watch/service";
@@ -43,11 +43,8 @@ export function boot() {
     if (busy) return;
     busy = true;
     try {
-      for (const { id, user_id } of dueShops(db())) {
-        // Navbat kutguncha do'kon uzilgan bo'lishi mumkin: o'chirilgan kalit bilan so'rov ketmasin.
-        const shop = ownerRepo(db(), user_id).shop(id);
-        if (shop) await syncShop(db(), shop);
-      }
+      const since = new Date();
+      for (const { id, user_id } of dueShops(db())) await readShop(db(), user_id, id, since);
       const { SELLERPRO_KEY: key, SELLERPRO_FIELD: field } = process.env;
       if (key && field && Date.now() > serviceAfter) {
         // Kalit yoki chegara muammosida bir soat kutamiz: xabarlar navbati bundan to'xtab qolmasin.

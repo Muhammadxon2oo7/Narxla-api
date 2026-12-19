@@ -392,4 +392,19 @@ export const MIGRATIONS: string[] = [
   CREATE TABLE names (title TEXT PRIMARY KEY, name TEXT, at TEXT NOT NULL) STRICT, WITHOUT ROWID;
   CREATE TABLE names_asked (day TEXT PRIMARY KEY, n INTEGER NOT NULL) STRICT, WITHOUT ROWID;
   `,
+  /* sql */ `
+  -- Saytdan boshlangan kirish so'rovi. Bot tasdiqlagach user_id yoziladi. Belgilarning faqat izi turadi.
+  CREATE TABLE asks (
+    ask_hash TEXT PRIMARY KEY,
+    secret_hash TEXT NOT NULL UNIQUE,
+    code INTEGER NOT NULL,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL
+  ) STRICT;
+
+  -- Uzum har tovarda ko'rsatadigan jami sotuv, qaytganlari va reytingi (o'ndan bir aniqlikda: 48 = 4,8).
+  ALTER TABLE products ADD COLUMN sold_all INTEGER;
+  ALTER TABLE products ADD COLUMN returned_all INTEGER;
+  ALTER TABLE products ADD COLUMN rating INTEGER;
+  `,
 ];

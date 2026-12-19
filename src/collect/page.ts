@@ -17,6 +17,12 @@ export interface Offer {
   seller?: string | null;
   /** Sharhlar soni: sahifada hammaga ko'rinadi. */
   reviews?: number | null;
+  /** Jami buyurtmalar. Market 10 tadan keyin quyi chegarani yozadi: "900+" 900 bo'lib saqlanadi. */
+  orders?: number | null;
+  /** Shu hafta nechta odam sotib olgani. Market buni har doim ham yozmaydi: null "noma'lum". */
+  week?: number | null;
+  /** Reyting, o'ndan bir aniqlikda: 4,7 bo'lsa 47. */
+  rating?: number | null;
 }
 
 const ENTITY: Record<string, string> = { amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: " ", laquo: "«", raquo: "»", rsquo: "'", lsquo: "'" };
@@ -95,6 +101,17 @@ export function nameInUrl(url: string): string {
   return s.replace(/[-_+]+/g, " ").toLowerCase().trim().slice(0, 240);
 }
 
+/** Sahifada hammaga ko'rinadigan talab belgilari. Topilmagani null: nol emas, noma'lum. */
+export function readDemand(html: string): Pick<Offer, "orders" | "week"> {
+  const label = (id: string) => [...html.matchAll(new RegExp(`data-test-id="${id}"[^>]*>(?:<!--[\\s\\S]*?-->)*([^<]{1,80})`, "g"))].map((m) => plain(m[1]!));
+  const count = (list: string[], re: RegExp) => {
+    const n = list.map((x) => re.exec(x)?.[1]).find((x) => x !== undefined);
+    const v = n === undefined ? NaN : Number(n.replace(/\D/g, ""));
+    return Number.isSafeInteger(v) && v > 0 && v < 100_000_000 ? v : null;
+  };
+  return { orders: count(label("text__product-orders"), /^([\d\s]+)\+?\s*заказ/i), week: count(label("text__product-banner"), /^([\d\s]+)\+?\s*человека?\s+купил/i) };
+}
+
 /**
  * Bitta sahifada tovarning hamma turi: har biri o'z narxi va manzili bilan. Narx sotuvchi qo'ygan oddiy narx:
  * market o'z kartasi yoki aksiyasi uchun beradigan qo'shimcha chegirma bunga kirmaydi.
@@ -109,6 +126,8 @@ export function readVariants(html: string): { url: string; offer: Offer }[] {
   const path = list(crumbs?.itemListElement).filter(isObject).map(named).filter((x) => x !== null);
   const rating = (group ?? kinds[0]!).aggregateRating;
   const reviews = isObject(rating) ? Number(rating.reviewCount) : NaN;
+  const stars = isObject(rating) ? Math.round(Number(rating.ratingValue) * 10) : NaN;
+  const demand = readDemand(html);
   const out = kinds.slice(0, 60).flatMap((k) => {
     const offer = list(k.offers).filter(isObject)[0];
     const [title, url, price] = [text(k.name) ?? text(group?.name), text(offer?.url) ?? text(k.url), asPrice(offer?.price)];
@@ -119,6 +138,7 @@ export function readVariants(html: string): { url: string; offer: Offer }[] {
         title, brand: named(k.brand ?? group?.brand), code: text(k.sku), category: path.length >= 3 ? path.slice(2, -1).join(" > ") || null : null, price, old: null,
         inStock: !/OutOfStock|SoldOut|Discontinued/i.test(text(offer.availability) ?? ""), method: seen.has(price) ? "jsonld+text" as const : "jsonld" as const,
         seller: named(offer.seller), reviews: Number.isSafeInteger(reviews) && reviews >= 0 ? reviews : null,
+        ...demand, rating: stars >= 10 && stars <= 50 ? stars : null,
       },
     }];
   });

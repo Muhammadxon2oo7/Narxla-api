@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import type { Db } from "@/db";
 import { hashToken, newToken } from "./crypto";
 
@@ -48,3 +49,34 @@ export function useLoginLink(db: Db, token: string, now = Date.now()): number | 
     | undefined;
   return row && row.expires_at > iso(now) ? row.user_id : null;
 }
+
+/**
+ * Saytning o'zidan boshlanadigan kirish. Ikki belgi: biri Telegram havolasida ketadi (`ask`), ikkinchisi faqat so'ragan
+ * brauzerda qoladi (`secret`). Botda odam saytda turgan raqamni tanlaydi, keyin shu brauzerning o'zi kiradi.
+ */
+const ASK_MS = 5 * 60_000;
+export function createAsk(db: Db, now = Date.now()): { ask: string; secret: string; code: number } {
+  const [ask, secret, code] = [newToken(), newToken(), randomInt(10, 100)];
+  db.prepare("DELETE FROM asks WHERE expires_at <= ?").run(iso(now));
+  db.prepare("INSERT INTO asks (ask_hash, secret_hash, code, expires_at) VALUES (?, ?, ?, ?)").run(hashToken(ask), hashToken(secret), code, iso(now + ASK_MS));
+  return { ask, secret, code };
+}
+/** Bot uchun: hali tasdiqlanmagan so'rov va tanlash uchun uchta raqam. */
+export function askCodes(db: Db, ask: string, now = Date.now()): number[] | null {
+  const row = db.prepare("SELECT code FROM asks WHERE ask_hash = ? AND user_id IS NULL AND expires_at > ?").get(hashToken(ask), iso(now)) as { code: number } | undefined;
+  if (!row) return null;
+  const set = new Set([row.code]);
+  while (set.size < 3) set.add(randomInt(10, 100));
+  return [...set].sort((a, b) => a - b);
+}
+/** Raqam mos kelmasa, so'rov o'chadi: taxmin qilib bo'lmaydi. */
+export function confirmAsk(db: Db, ask: string, code: number, userId: number, now = Date.now()): "ok" | "wrong" | "gone" {
+  if (!askCodes(db, ask, now)) return "gone";
+  if (db.prepare("UPDATE asks SET user_id = ? WHERE ask_hash = ? AND code = ?").run(userId, hashToken(ask), code).changes > 0) return "ok";
+  dropAsk(db, ask);
+  return "wrong";
+}
+export const dropAsk = (db: Db, ask: string) => void db.prepare("DELETE FROM asks WHERE ask_hash = ? AND user_id IS NULL").run(hashToken(ask));
+export const askedBy = (db: Db, secret: string, now = Date.now()) =>
+  db.prepare("SELECT code, user_id FROM asks WHERE secret_hash = ? AND expires_at > ?").get(hashToken(secret), iso(now)) as { code: number; user_id: number | null } | undefined;
+export const spendAsk = (db: Db, secret: string) => void db.prepare("DELETE FROM asks WHERE secret_hash = ?").run(hashToken(secret));
