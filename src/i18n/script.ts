@@ -20,13 +20,14 @@ const EXCEPTIONS: Record<string, string> = {
   aprel: "апрель", iyun: "июнь", iyul: "июль",
 };
 /** Tarjima qilinmaydigan nomlar. */
-const KEEP = new Set(["uzum", "market", "telegram", "qoladi", "fbo", "fbs", "dbs", "csv", "excel", "api", "openapi", "id"]);
+const KEEP = new Set(["uzum", "market", "telegram", "fbo", "fbs", "dbs", "csv", "excel", "api", "openapi", "id"]);
 
 const isUpper = (s: string) => s !== s.toLowerCase() && s === s.toUpperCase();
 
 function wordToCyrillic(word: string): string {
   const lower = word.toLowerCase();
-  if (KEEP.has(lower)) return word;
+  // "Narxla" mahsulot nomi, u lotinda qoladi.
+  if (KEEP.has(lower) || word === "Narxla") return word;
   const exception = EXCEPTIONS[lower];
   const allUpper = word.length > 1 && isUpper(word);
   if (exception) return allUpper ? exception.toUpperCase() : /^[A-Z]/.test(word) ? exception[0]!.toUpperCase() + exception.slice(1) : exception;

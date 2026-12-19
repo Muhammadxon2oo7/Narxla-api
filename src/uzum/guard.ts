@@ -10,7 +10,7 @@ import { assertReadOnly, ReadOnlyViolation, UZUM_ORIGIN } from "./routes";
  * Uzum domeniga o'qishdan boshqa so'rov chiqmaydi.
  */
 const HOST = /(^|\.)uzum\.(uz|com)$/i;
-const MARK = Symbol.for("qoladi.uzum.guard");
+const MARK = Symbol.for("narxla.uzum.guard");
 
 const isUzum = (host: string) => HOST.test(host.replace(/\.$/, ""));
 
