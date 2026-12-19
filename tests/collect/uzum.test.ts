@@ -96,7 +96,9 @@ describe("Uzumning ochiq sahifalari", () => {
     const haul = JSON.parse(JSON.stringify(haulOf(db, ["uzum"], "2026-12-19T00:00:00Z")));
     expect(JSON.stringify(haul)).not.toMatch(/mehmon|cookie/i);
     expect(haul.offers.map((o: { title: string }) => o.title).join()).not.toMatch(/Чехол/);
+    want(server, ["Yig'ishdan keyin qo'shilgan tovar 7"], new Date("2026-12-19T05:30:00Z"));
     expect(takeHaul(server, haul)).toBe(haul.offers.length);
+    expect((server.prepare("SELECT w.title FROM looks l JOIN wants w ON w.id = l.want WHERE l.source = 'uzum'").all() as { title: string }[]).map((x) => x.title)).toEqual(["Samsung Galaxy A16 8/256 GB"]);
     expect(takeHaul(server, haul)).toBe(0);
     expect(offersFor(server, "Samsung Galaxy A16 8/256 GB").filter((o) => o.score >= 80)).toHaveLength(2);
     expect(health(server)[0]).toMatchObject({ id: "uzum", pages: 3, stopped_at: null, read_at: "2026-12-19T05:00:00.000Z" });

@@ -17,6 +17,7 @@ import { enabled } from "@/sources/registry";
  *   navbat          (serverda) qidiriladigan nomlar va havolalar, stdout ga
  *   navbat-ol       (kompyuterda) shu ro'yxatni stdin dan oladi
  *   bir a,b         faqat aytilgan manbalar bilan bir marta yuradi
+ *   tez a,b         faqat hali qidirilmagan yangi nomlar, boshqa hech narsa o'qilmaydi
  *   topilgan a,b    (kompyuterda) topilgan narxlar, stdout ga
  *   topilgan-ol     (serverda) ularni stdin dan oladi
  */
@@ -28,7 +29,7 @@ const HOUR = 3_600_000;
 const ids = (v: string | undefined) => new Set((v ?? "").split(",").map((x) => x.trim()).filter(Boolean));
 /** Bu manbalar boshqa kompyuterda o'qiladi: shu yerdan so'rov yuborilmaydi. */
 const elsewhere = ids(process.env.COLLECT_ELSEWHERE);
-const only = mode === "bir" || mode === "topilgan" ? ids(rest[0]) : new Set<string>();
+const only = ["bir", "tez", "topilgan"].includes(mode) ? ids(rest[0]) : new Set<string>();
 const input = <T,>() => JSON.parse(readFileSync(0, "utf8")) as T;
 
 async function round() {
@@ -40,7 +41,7 @@ async function round() {
 
 /** Odam tovar qo'shib, javob kutib turibdi: shu nomlar navbatsiz qidiriladi. */
 async function quick() {
-  const on = SHOPS.filter((s) => enabled(s.id) && !elsewhere.has(s.id));
+  const on = SHOPS.filter((s) => enabled(s.id) && !elsewhere.has(s.id) && (only.size === 0 || only.has(s.id)));
   const done = await Promise.allSettled(on.map((shop) => new Collector({ db, shop, agent }).quick()));
   const n = Math.max(0, ...done.map((d) => (d.status === "fulfilled" ? d.value : 0)));
   if (n > 0) say({ quick: n });
@@ -66,6 +67,8 @@ if (mode === "holat") {
 } else if (mode === "topilgan-ol") {
   const h = input<Haul>();
   say({ offers: h.offers.length, taken: takeHaul(db, { ...h, offers: h.offers.filter((o) => enabled(o.source)) }) });
+} else if (mode === "tez") {
+  await quick();
 } else if (mode === "bir") {
   await round();
 } else {

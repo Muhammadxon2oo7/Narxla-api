@@ -42,6 +42,7 @@ Uzum, Asaxiy, Olcha va MediaPark xorijdagi serverga javob bermaydi, oddiy intern
 yigish -- navbat            serverda: qidiriladigan nomlar va havolalar
 yigish -- navbat-ol         kompyuterda: shu ro'yxatni oladi
 yigish -- bir uzum,asaxiy   kompyuterda: bir marta yuradi
+yigish -- tez uzum,asaxiy   kompyuterda: faqat yangi qo'shilgan tovarlar
 yigish -- topilgan uzum     kompyuterda: topilgan narxlar
 yigish -- topilgan-ol       serverda: ularni yozadi
 ```

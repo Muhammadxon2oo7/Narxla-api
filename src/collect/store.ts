@@ -257,7 +257,8 @@ export function takeHaul(db: MarketDb, haul: Haul): number {
     for (const m of haul.matches) put.run(m);
     for (const s of haul.sources) {
       db.prepare("INSERT INTO sources (id, listed_at, read_at, listed) VALUES (@id, @listed_at, @read_at, @listed) ON CONFLICT (id) DO UPDATE SET listed_at = excluded.listed_at, read_at = excluded.read_at, listed = excluded.listed, failed = 0, stopped_at = NULL, stop = NULL, detail = NULL").run(s);
-      db.prepare("INSERT INTO looks (want, source, at) SELECT id, ?, ? FROM wants WHERE true ON CONFLICT (want, source) DO UPDATE SET at = excluded.at").run(s.id, s.read_at);
+      // Yig'ish ketayotganda qo'shilgan nom hali qidirilmagan: u navbatda qoladi.
+      db.prepare("INSERT INTO looks (want, source, at) SELECT id, @id, @read_at FROM wants WHERE asked_at <= @read_at ON CONFLICT (want, source) DO UPDATE SET at = excluded.at").run({ id: s.id, read_at: s.read_at });
     }
     return n;
   })();
