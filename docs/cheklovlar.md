@@ -14,6 +14,8 @@ Quyidagilar yurist tasdiqlashi kerak bo'lgan ochiq savollar, xulosa emas.
 
 - **Haqiqiy Uzum kaliti bilan hali sinalmagan.** Mijoz rasmiy API tavsifi va namuna javoblarga qarab yozilgan. Javob boshqacha chiqsa, dastur taxmin qilmaydi: "Uzum javobi o'zgargan" deb to'xtaydi va oxirgi ma'lumotni ko'rsatadi.
 - **Bot haqiqiy Telegram bilan hali sinalmagan.** Soxta server bilan sinalgan, token kerak.
+- **Brauzer kengaytmasi haqiqiy Uzum sahifasida hali sinalmagan.** Haqiqiy Chromium ichida, sahifaning sinov nusxasi bilan ishladi. Uzum sahifa tuzilishini o'zgartirsa, kengaytma taxmin qilmaydi, narxni yozmay qo'yadi.
+- **Ma'lumot xizmati ulagichi haqiqiy kalit bilan sinalmagan.** Xizmat javob maydonlarining nomini ochiq yozmagan, shuning uchun maydon sozlamada ko'rsatiladi.
 - **Docker fayli sinalmagan.** Uning qadamlari toza nusxada qo'lda takrorlangan, konteynerning o'zi yig'ilmagan.
 - Uzum API'si komissiya birligini yozmagan. Qiymat 0,5 dan 50 gacha bo'lsagina foiz deb olinadi, aks holda jadval ishlatiladi.
 - Uzum API'si chizilgan eski narxni va o'tgan narxlarni bermaydi.

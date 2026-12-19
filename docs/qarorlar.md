@@ -49,14 +49,20 @@ Yashil, sariq, qizil boshqa joyda ishlatilmaydi. Ekranda rang ko'rinsa, u doim f
 **5. SQLite, alohida baza serveri emas.**
 Bir jarayon, bir fayl, zaxira nusxa olish oson. Muqobil: PostgreSQL. Bir nechta server kerak bo'lganda o'tiladi. Cheklovi: dasturning ikkinchi nusxasini yonma-yon ishga tushirib bo'lmaydi.
 
-**6. Bot long polling bilan ishlaydi.**
+**6. Bot odatda long polling bilan ishlaydi.**
 Webhook uchun tashqi manzil kerak, long polling esa istalgan kompyuterda darrov ishlaydi. Yuklama oshsa, webhook'ga o'tish faqat `src/boot.ts` ni o'zgartiradi.
 
 **7. Suhbat tugmalari ma'lumotni o'zida olib yuradi.**
 Tugmada toifa va tannarx yozilgan. Bir kun oldingi xabardagi tugma bosilsa ham to'g'ri javob chiqadi va saqlanadigan holat deyarli qolmaydi.
 
-**8. Raqobatchi narxi yo'q.**
-Uzumning rasmiy API'si boshqa sotuvchi narxini bermaydi, saytdan avtomatik olishga ruxsat esa aniq emas. O'rniga sotuvchi o'zi ko'rgan narxni yozib tekshiradi. Ruxsat etilgan manba topilsa, u alohida qism bo'lib qo'shiladi va odatda o'chiq turadi.
+**8. Raqobatchi narxini sotuvchining o'zi olib keladi.**
+Uzumning rasmiy API'si boshqa sotuvchi narxini bermaydi, saytning o'zi serverdan avtomatik o'qishni bloklaydi. Biz bu himoyani aylanib o'tmaymiz. Narx uch yo'ldan keladi:
+
+- sotuvchi raqobatchi sahifasini o'zi ochadi, brauzer kengaytmasi shu sahifadagi narxni yozib qo'yadi;
+- sotuvchi havola va narxni saytda yoki botda yozadi;
+- pullik ma'lumot xizmati. Odatda o'chiq, egasi kalit va yozma ruxsat olgandan keyin yoqadi.
+
+Kengaytma faqat kuzatuvdagi tovar narxini yuboradi, boshqa ochilgan sahifalar haqida hech narsa yubormaydi. 3 kundan eski narxga qarab tavsiya berilmaydi.
 
 **9. Sun'iy intellekt ishlatilmaydi.**
 Bu yerda hamma javob arifmetika va qoidadan chiqadi: bir xil kirish doim bir xil natija beradi va uni tushuntirib bo'ladi. Ma'lumot ham tashqi xizmatga ketmaydi.

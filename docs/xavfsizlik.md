@@ -30,6 +30,7 @@ Bu dastur ichidagi kafolat. Eng ishonchlisi Uzum tomonida: kalitni faqat ko'rish
 | Soxta Telegram kirishi | `initData` imzosi doimiy vaqtda solishtiriladi, bir soatdan eskisi olinmaydi |
 | Begona saytdan so'rov yuborish | `Origin` tekshiriladi |
 | Sahifani begona ramkaga joylash | Faqat `web.telegram.org` ga ruxsat |
+| Kengaytma kodi o'g'irlansa | Kod saytga kiritmaydi: faqat tovar nomi va kuzatuvdagi raqobatchilar ko'rinadi, raqobatchi narxini yozish mumkin. Tannarx va foyda ko'rinmaydi. Kod bazada ochiq saqlanmaydi, sahifadan uzib qo'yiladi |
 | Sahifaga skript kiritish | Har so'rovga yangi nonce bilan CSP, tashqi skript yo'q |
 | Jadval orqali Excel formulasi | `=`, `+`, `-`, `@` bilan boshlangan matn oldiga belgi qo'yiladi, matn doim qo'shtirnoqda |
 | Kirish havolasini messenjer oldindan ochib qo'yishi | Belgi `#` dan keyin turadi va faqat tugma bosilganda sarflanadi. 5 daqiqa, bir marta |
