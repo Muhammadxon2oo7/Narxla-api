@@ -1,0 +1,87 @@
+# Tuzilish va qarorlar
+
+## Sxema
+
+```mermaid
+flowchart LR
+  odam([Sotuvchi]) --> sayt[Sayt va Mini App]
+  odam --> bot[Telegram bot]
+  sayt --> yadro[Hisob yadrosi]
+  bot --> yadro
+  yadro --> tarif[(Tarif fayllari)]
+  sayt --> baza[(SQLite)]
+  bot --> baza
+  vaqt[Davriy ish, har daqiqa] --> sync[Do'konni o'qish]
+  sync --> mijoz[Faqat o'qiydigan mijoz]
+  mijoz --> tosiq{{Jarayon to'sig'i}}
+  tosiq -->|GET, 3 ta manzil| uzum[Uzum Seller API]
+  sync --> baza
+  vaqt --> bot
+```
+
+Hammasi bitta jarayon: sayt, bot va davriy ish. Kod qayerda:
+
+| Papka | Ichida |
+| --- | --- |
+| `src/core` | Hisob. Tashqi dunyoni bilmaydi: baza, tarmoq, vaqt yo'q |
+| `src/tariffs` | Tariflar va toifa qidiruvi |
+| `src/uzum` | Uzum bilan gaplashadigan yagona joy |
+| `src/sync` | O'qilganini bazaga yozish, ogohlantirish yaratish |
+| `src/bot` | Suhbat mantig'i va Telegram ulanishi alohida |
+| `src/server`, `app` | Sessiya, shifrlash, sahifalar |
+| `src/ui` | Ekran qismlari |
+
+## Qarorlar
+
+**1. Narxni o'zgartirmaymiz, faqat maslahat beramiz.**
+Avtomatik narx tez ko'rinadi, lekin bitta xato sotuvchining pulini yo'qotadi va ishonchni qaytarib bo'lmaydi. Muqobil: tasdiq tugmasi bilan yozish. Rad etildi, chunki yozish yo'li bor dasturda xato ham, o'g'irlangan hisob ham narxni buza oladi. Yo'l bo'lmasa, buni isbotlash mumkin.
+Narxi: odam narxni Uzum kabinetida o'zi qo'yadi. Shuning uchun nusxalash tugmasi bor.
+
+**2. Avval hisob, ro'yxatdan o'tish keyin.**
+Birinchi natija uchun hisob ham, kalit ham so'ralmaydi. Sotuvchi foydani ko'rgandan keyingina do'konini ulaydi.
+
+**3. Ikki savol, qolgani taxmin.**
+To'liq hisobga o'ndan ortiq raqam kerak. Hammasini so'rasak, odam ketib qoladi. Ikki savol so'raymiz, qolganini taxmin qilamiz va buni yashirmaymiz: "taxmin" yozuvi va natija oralig'i doim ko'rinadi.
+
+**4. Rang faqat uch holatda.**
+Yashil, sariq, qizil boshqa joyda ishlatilmaydi. Ekranda rang ko'rinsa, u doim foyda haqida gapiradi. Rangni ajratmaydigan odam uchun shakl ham bor: nuqta chiziq ustida, yaqinida yoki ostida.
+
+**5. SQLite, alohida baza serveri emas.**
+Bir jarayon, bir fayl, zaxira nusxa olish oson. Muqobil: PostgreSQL. Bir nechta server kerak bo'lganda o'tiladi. Cheklovi: dasturning ikkinchi nusxasini yonma-yon ishga tushirib bo'lmaydi.
+
+**6. Bot long polling bilan ishlaydi.**
+Webhook uchun tashqi manzil kerak, long polling esa istalgan kompyuterda darrov ishlaydi. Yuklama oshsa, webhook'ga o'tish faqat `src/boot.ts` ni o'zgartiradi.
+
+**7. Suhbat tugmalari ma'lumotni o'zida olib yuradi.**
+Tugmada toifa va tannarx yozilgan. Bir kun oldingi xabardagi tugma bosilsa ham to'g'ri javob chiqadi va saqlanadigan holat deyarli qolmaydi.
+
+**8. Raqobatchi narxi yo'q.**
+Uzumning rasmiy API'si boshqa sotuvchi narxini bermaydi, saytdan avtomatik olishga ruxsat esa aniq emas. O'rniga sotuvchi o'zi ko'rgan narxni yozib tekshiradi. Ruxsat etilgan manba topilsa, u alohida qism bo'lib qo'shiladi va odatda o'chiq turadi.
+
+**9. Sun'iy intellekt ishlatilmaydi.**
+Bu yerda hamma javob arifmetika va qoidadan chiqadi: bir xil kirish doim bir xil natija beradi va uni tushuntirib bo'ladi. Ma'lumot ham tashqi xizmatga ketmaydi.
+
+**10. Narx tarixi ulangan kundan boshlanadi.**
+Uzum API'si eski narxlarni bermaydi. Shuning uchun yetishmagan kunlar bo'lsa, "mos" deb emas, "hozircha mos, 30 kundan shunchasi ko'rilgan" deb yozamiz.
+
+**11. Bitta matn, ikki yozuv.**
+Kirill matni lotindan avtomatik chiqadi va test bilan tekshiriladi. Ikki nusxa qo'lda yuritilsa, bir kun kelib biri eskirib qoladi.
+
+**12. Tashqi skript yo'q.**
+Telegram'ning sahifa skripti ham yuklanmaydi: kirish ma'lumoti manzildan olinadi, imzo serverda tekshiriladi. Shu tufayli qat'iy skript siyosati (CSP) ishlaydi.
+
+## Tezlik
+
+2026-12-19, ishlab chiqish kompyuterida, yig'ilgan (production) holatda o'lchangan.
+
+| Nima | Maqsad | O'lchandi |
+| --- | --- | --- |
+| Botda `/calc` javobini tayyorlash | 200 ms | 200 ms dan tez, testda qat'iy chegara |
+| Sahifani serverda tayyorlash | | o'rtacha 4 dan 5 ms gacha |
+| Toifa qidiruvi | | 2 ms |
+| Telefonda asosiy matn chiqishi (4G, 4 barobar sekin protsessor) | 2,5 s | 0,55 s |
+| Sahifa siljishi (CLS) | 0,1 | 0,02 dan kam |
+| Narx chizig'ini surish, kadr | 16,7 ms | o'rtacha 16,6, eng sekini 25 ms |
+| Yuklanadigan hajm | | 227 dan 243 KB gacha |
+
+Telegram serverigacha bo'lgan yo'l bu o'lchovga kirmagan.

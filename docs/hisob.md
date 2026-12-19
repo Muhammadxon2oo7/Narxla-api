@@ -1,0 +1,75 @@
+# Hisob qanday ishlaydi
+
+## Formula
+
+Bitta sotuvdan qoladigan pul:
+
+```
+foyda = (1 - w) × (P × (1 - k) - L)   Uzum to'laydigan pul
+        - a × P - t × P                reklama va soliq
+        - C - O                        tovarning o'zi va boshqa xarajat
+        - r / (1 - r) × (Lr + u × C)   qaytgan tovarlar ulushi
+        - C × m × kun / 30             band turgan pul
+```
+
+| Belgi | Ma'nosi | Odatiy qiymat |
+| --- | --- | --- |
+| P | sotuv narxi | |
+| C | bittasini qanchaga olgani | odam kiritadi |
+| k | Uzum komissiyasi | toifa jadvalidan, 1% dan 35% gacha |
+| L | yetkazish puli | 5 250 so'm va har keyingi litrga 250, ko'pi bilan 50 000 |
+| w | pulni tez yechish haqi | 0% (2 haftada), 1%, 1,5%, 2,5% |
+| a | reklamaga ketadigan ulush | 5%, taxmin |
+| t | soliq | YaTT va o'zini o'zi band qilgan 1%, MChJ 4% |
+| r | qaytish ulushi | 5%, taxmin |
+| Lr | bitta qaytish xarajati | bitta yetkazish puliga teng, taxmin |
+| u | qaytganining yaroqsiz qismi | 0 |
+| m, kun | band turgan pulning oylik narxi | 0, ekranda so'ralmaydi |
+| O | qadoq va boshqa xarajat | 0 |
+
+**Eng past narx** foyda nolga teng bo'ladigan narx. 100 so'mga yuqoriga yaxlitlanadi.
+**Tavsiya narx** foyda narxning 20 foiziga teng bo'ladigan eng arzon narx. Foizni odam o'zgartiradi.
+**Foyda kam** holati: foyda narxning 5 foizidan oz.
+
+## Misol
+
+Ayollar ko'ylagi: 50 000 so'mga olingan, komissiya 25,5%, hajmi 4 litr, YaTT, reklama 5%, 100 tadan 5 tasi qaytadi.
+
+- Narxga bog'liq ulush: 25,5% + 5% + 1% = 31,5%. Sotuvchida narxning 68,5 foizi qoladi.
+- Bog'liq bo'lmagan xarajat: 50 000 + 6 000 + 5/95 × 6 000 = 56 315,8 so'm.
+- Eng past narx: 56 315,8 / 0,685 = 82 212,8, yuqoriga yaxlitlansa **82 300 so'm**.
+- Tavsiya narx: 56 315,8 / (0,685 - 0,20) = 116 115,0, yaxlitlansa **116 200 so'm**.
+
+## Qaytish nega r / (1 - r)
+
+100 ta jo'natib 5 tasi qaytsa, sotuv 95 ta bo'ladi. Beshta qaytishning xarajatini shu 95 ta sotuv ko'taradi, 100 tasi emas. Shuning uchun har sotuvga 5/95 tushadi.
+
+## Aniqlik
+
+- Pul butun so'mda, foiz yuzdan bir foiz birligida saqlanadi. Kasr sonlar (float) ishlatilmaydi, oraliq hisob `BigInt` kasrlarda boradi.
+- Ekrandagi xarajatlar ro'yxati va foyda yig'indisi narxga so'migacha teng.
+- 13 ta misol alohida Python dasturida, boshqa usulda hisoblangan: 10 000 ta jo'natma bittalab sanab chiqilgan. Natijalar so'migacha mos ([make_golden.py](../tests/golden/make_golden.py)).
+- Tasodifiy kirishlar bilan xossalar tekshiriladi: narx oshsa foyda kamaymaydi, eng past narxda zarar yo'q, undan 100 so'm pastda zarar bor.
+
+## Taxminlar ochiq ko'rsatiladi
+
+Odam aytmagan qiymat yonida "taxmin" yozuvi turadi. Eng past narx ostida oraliq beriladi: reklama 0% dan 10% gacha, qaytish 0% dan 15% gacha, hajm 1 litrdan 12 litrgacha bo'lsa, natija qayerdan qayergacha siljishi.
+
+Do'kon ulanganda Uzumdagi haqiqiy sotuvlar taxmin o'rnini egallaydi: olingan komissiya, yetkazish puli, qaytish ulushi (kamida 20 ta jo'natma bo'lsa). Har raqam yonida qayerdan olingani yoziladi.
+
+## Manbalar
+
+| Nima | Manba | Amal qiladi | Tekshirilgan |
+| --- | --- | --- | --- |
+| Komissiya, 5 186 toifa | [Uzum jadvali](https://docs.google.com/spreadsheets/d/1J9EQEJqZcF3eRS4nLLAjR0M8jcb0QabZGFpfIP_mpRU) | 2026-10-19 | 2026-12-19 |
+| Yetkazish, pul yechish | [Uzum sotuvchi qo'llanmasi](https://seller.uzum.uz/manual/) | 2026-06-01 | 2026-12-19 |
+| Aylanma soliq | [Soliq kodeksi, 467-modda](https://lex.uz/docs/4674902) | 2026-01-01 | 2026-12-19 |
+
+Tariflar `data/tariffs` da, har versiya o'z sanasi bilan alohida faylda. Yangi tarif chiqsa, yangi fayl qo'shiladi, eskisi o'zgarmaydi.
+
+## Nima kirmagan
+
+- 60 kundan ortiq turgan tovarni saqlash puli, jarimalar
+- ijtimoiy soliq, ijara, ish haqi kabi oylik xarajatlar
+- QQS to'lovchilar hisobi
+- aksiyada sotuv qancha oshishi. Buni bashorat qilmaymiz, faqat "necha barobar ko'p sotish kerak"ni aytamiz
