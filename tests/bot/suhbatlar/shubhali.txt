@@ -4,7 +4,7 @@ Narxla:
   Doʻkon hali ulanmagan
   Ulasangiz, qaysi tovar zarar berayotganini shu yerda aytaman.
 
-  Faqat oʻqiymiz. Narxingizni oʻzgartirmaymiz.
+  Doʻkoningizni faqat koʻramiz, narxini oʻzgartirmaymiz.
   [Doʻkonni ulash]
   [Namuna doʻkonni koʻrish]
   [Kompyuter uchun havola]
@@ -21,7 +21,7 @@ Odam bosdi: Yoʻq, kerak emas
 Narxla:
   Hozir narxini oʻzgartirish kerak boʻlgan tovar yoʻq
 
-  Raqobatchi tovarining Uzumdagi havolasini shu yerga yuboring. Narxini sizniki bilan solishtirib, tavsiya beraman.
+  Raqobatchi tovarining havolasini shu yerga yuboring. Narxini sizniki bilan solishtirib, tavsiya beraman.
   [Doʻkonim]
 
 Odam: https://uzum.uz/uz/product/termos-stalnoy-500-ml-55 75 000
@@ -57,7 +57,7 @@ Narxla:
   Tavsiya narx 74 200 soʻm
   Eng arzon raqobatchi 75 000 soʻm. Shunda har biridan 14 882 soʻm qoladi.
 
-  Narxni Uzum kabinetida oʻzingiz qoʻyasiz.
+  Narxni kabinetingizda oʻzingiz qoʻyasiz.
   [Tavsiya narxni nusxalash] [Batafsil]
   [Tavsiyalar]
 
@@ -79,8 +79,8 @@ Narxla:
 Odam: ha
 
 Narxla:
-  smartfon apple iphone 14 128gb Uzumda hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
-  [Uzumda ochish]
+  smartfon apple iphone 14 128gb hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
+  [Sahifasini ochish]
 
 Odam: 45 000
 
@@ -92,8 +92,8 @@ Narxla:
 Odam bosdi: Qayta yozaman
 
 Narxla:
-  smartfon apple iphone 14 128gb Uzumda hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
-  [Uzumda ochish]
+  smartfon apple iphone 14 128gb hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
+  [Sahifasini ochish]
 
 Odam: 780 000
 

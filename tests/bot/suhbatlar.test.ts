@@ -46,7 +46,7 @@ it("do'kon, xabarlar, sozlama va o'chirish", async () => {
   const shop = repo.saveShop(1, "Aziz savdo", "shifr");
   tg.db.prepare("UPDATE shops SET status = 'unavailable', synced_at = '2026-12-19T04:00:00.000Z' WHERE id = ?").run(shop);
   const add = (title: string, price: number, cost: number | null) => {
-    const { id } = tg.db.prepare("INSERT INTO products (shop_id, marketplace, external_product, external_sku, title, category_id, price, seen_at) VALUES (?, 'uzum', 1, ?, ?, 11931, ?, '') RETURNING id").get(shop, price, title, price) as { id: number };
+    const { id } = tg.db.prepare("INSERT INTO products (shop_id, marketplace, external_product, external_sku, title, category_id, price, seen_at) VALUES (?, 'uzum', ?, ?, ?, 11931, ?, '') RETURNING id").get(shop, price, price, title, price) as { id: number };
     if (cost) repo.setCost(id, cost, "hand");
     return id;
   };

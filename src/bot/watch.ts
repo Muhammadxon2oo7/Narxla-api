@@ -4,7 +4,7 @@ import type { Db } from "@/db";
 import { ownerRepo, type OwnerRepo, type Product, type Rival, type User } from "@/db/repo";
 import { translator, type Translator } from "@/i18n";
 import { adviceText } from "@/i18n/advice";
-import { adviceFor, advices, readLink, recordRival } from "@/server/watch";
+import { adviceFor, advices, hasLink, recordRival, rivalLink } from "@/server/watch";
 import { tashkentDay } from "@/tariffs";
 import { searchCategories } from "@/tariffs/search";
 import { digestDue, isQuiet } from "./alerts";
@@ -101,7 +101,7 @@ function confirm(t: Translator, s: RivalState, why: string, check: number, only:
 function proceed(db: Db, u: User, s: RivalState, price: number | null, priceSure = false): Turn {
   const t = translator(u.lang);
   const repo = ownerRepo(db, u.id);
-  const link = readLink(s.url)!;
+  const link = rivalLink(s.url)!;
   const product = s.product === undefined ? undefined : repo.product(s.product);
   if (!product) return choose(u, repo.products(), { ask: "rival", url: s.url, ...(price !== null && { price }) }, link.name);
   const title = link.name || t("rival.name");
@@ -127,24 +127,24 @@ const given = (db: Db, u: User, state: State, price: number): Turn | null =>
 const YES = /^(ha|xa|да|ҳа|ha,? to[\u02BB'\u2018\u2019`]?g[\u02BB'\u2018\u2019`]?ri)[.!]*$/iu;
 const approve = (db: Db, u: User, s: RivalState, check: number): Turn =>
   check > 0 ? proceed(db, u, { ...s, sure: true }, check, true) : proceed(db, u, { ...s, sure: true }, s.price ?? null);
-const UZUM = /(?:^|[\s/.(])uzum\.uz\//i;
 /** Havola yoki raqobatchi haqidagi savolga javob bo'lsa, shu yerda hal bo'ladi. Aks holda null: gap hisob haqida. */
 export function onWatchText(db: Db, u: User, state: State, message: string): Turn | null {
   const t = translator(u.lang);
   const repo = ownerRepo(db, u.id);
-  if (UZUM.test(message)) {
-    const link = readLink(message);
+  if (hasLink(message)) {
+    const link = rivalLink(message);
     if (!link) return keep(START, { text: esc(t("rival.badlink")) });
     const products = repo.products();
     if (products.length === 0) {
       const connect = shop(db, u);
       return keep(START, { text: `${esc(t("bot.rival.shop"))}\n\n${connect.text}`, buttons: connect.buttons });
     }
-    const own = products.find((p) => p.external_product === link.product && (link.sku === null || p.external_sku === link.sku)) ?? products.find((p) => p.external_product === link.product);
+    const mine = products.filter((p) => p.marketplace === "uzum" && p.external_product === link.product);
+    const own = mine.find((p) => p.external_sku === link.sku) ?? mine[0];
     if (own) return keep(START, card(db, u, own, t("ext.own")));
     // "havola 104 000": narx ham shu xabarda.
-    const amount = parseAmount(message.replace(/\S*uzum\.uz\/\S*/i, " "));
-    const known = repo.rivals().filter((r) => r.external_product === link.product && r.external_sku === link.sku);
+    const amount = parseAmount(message.replace(/\S*(?:uzum\.uz\/|https:\/\/)\S*/i, " "));
+    const known = repo.rivals().filter((r) => (link.product === null ? r.url === link.url : r.external_product === link.product && r.external_sku === link.sku));
     const product = products.length === 1 ? products[0] : known.length === 1 ? products.find((p) => p.id === known[0]!.product_id) : undefined;
     return proceed(db, u, { ask: "rival", url: link.url, ...(product && { product: product.id }) }, amount && !amount.unclear ? amount.som : null);
   }

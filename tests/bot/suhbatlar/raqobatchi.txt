@@ -6,7 +6,7 @@ Narxla:
   Doʻkon hali ulanmagan
   Ulasangiz, qaysi tovar zarar berayotganini shu yerda aytaman.
 
-  Faqat oʻqiymiz. Narxingizni oʻzgartirmaymiz.
+  Doʻkoningizni faqat koʻramiz, narxini oʻzgartirmaymiz.
   [Doʻkonni ulash]
   [Namuna doʻkonni koʻrish]
   [Kompyuter uchun havola]
@@ -16,7 +16,7 @@ Odam: /tavsiya
 Narxla:
   Hozir narxini oʻzgartirish kerak boʻlgan tovar yoʻq
 
-  Raqobatchi tovarining Uzumdagi havolasini shu yerga yuboring. Narxini sizniki bilan solishtirib, tavsiya beraman.
+  Raqobatchi tovarining havolasini shu yerga yuboring. Narxini sizniki bilan solishtirib, tavsiya beraman.
   [Doʻkonim]
 
 Odam: uzum.uz/uz/product/termos-polat-424242?skuId=77&utm_source=x1
@@ -29,8 +29,8 @@ Narxla:
 Odam bosdi: Termos 1 litr
 
 Narxla:
-  termos polat Uzumda hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
-  [Uzumda ochish]
+  termos polat hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
+  [Sahifasini ochish]
 
 Odam: qimmat ekan
 
@@ -53,7 +53,7 @@ Narxla:
   Tavsiya narx 110 800 soʻm
   Eng arzon raqobatchi 112 000 soʻm. Shunda har biridan 12 136 soʻm qoladi.
 
-  Narxni Uzum kabinetida oʻzingiz qoʻyasiz.
+  Narxni kabinetingizda oʻzingiz qoʻyasiz.
   [Tavsiya narxni nusxalash] [Batafsil]
   [Tavsiyalar]
 
@@ -106,21 +106,21 @@ Narxla:
 Odam: https://uzum.uz/uz/category/termos
 
 Narxla:
-  Bu Uzumdagi tovar havolasiga oʻxshamaydi.
+  Bu tovar havolasiga oʻxshamaydi.
 
 (besh kun o'tdi, ertalab)
 
 Narxla:
   2 ta raqobatchi narxi eskirgan
-  3 kundan beri yangilanmagan. Uzumda koʻrib, yangi narxini yozsangiz, tavsiya yana aniq boʻladi.
+  3 kundan beri yangilanmagan. Sahifasini koʻrib, yangi narxini yozsangiz, tavsiya yana aniq boʻladi.
   [kok termos, 70 000 soʻm]
   [termos polat, 112 000 soʻm]
 
 Odam bosdi: termos polat, 112 000 soʻm
 
 Narxla:
-  termos polat Uzumda hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
-  [Uzumda ochish]
+  termos polat hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
+  [Sahifasini ochish]
 
 Odam: 60 000
 
@@ -151,8 +151,8 @@ Narxla (shu xabar yangilandi):
 Odam bosdi: Keyingisi: kok termos
 
 Narxla:
-  kok termos Uzumda hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
-  [Uzumda ochish]
+  kok termos hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
+  [Sahifasini ochish]
 
 Odam: 115 000
 

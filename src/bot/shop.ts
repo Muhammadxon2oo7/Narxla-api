@@ -1,7 +1,7 @@
 import type { Db } from "@/db";
 import { ownerRepo, type Shop, type User } from "@/db/repo";
 import { momentName, translator } from "@/i18n";
-import { board } from "@/server/board";
+import { board, groupCounts, grouped } from "@/server/board";
 import { advices } from "@/server/watch";
 import { bold, esc, type Reply } from "./flow";
 
@@ -19,11 +19,12 @@ export function shop(db: Db, u: User): Reply {
   const products = repo.products();
   const about = (s: Shop) => {
     const mine = products.filter((p) => p.shop_id === s.id);
-    const { counts } = board(u, mine, (id) => repo.history(id));
+    const groups = grouped(board(u, mine, () => []));
+    const counts = groupCounts(groups);
     const trouble = s.status === "ok" || s.status === "new" ? null : t(`shop.status.${s.status}`);
     return [
       bold(s.name),
-      mine.length > 0 && esc(t("bot.shop.count", { n: mine.length, loss: counts.loss, attention: counts.attention })),
+      groups.length > 0 && esc(t("bot.shop.count", { n: groups.length, loss: counts.loss, attention: counts.attention })),
       counts.unknown > 0 && esc(t("bot.shop.unknown", { n: counts.unknown })),
       esc(s.synced_at ? t("shop.updated", { when: momentName(u.lang, s.synced_at) }) : t("bot.shop.reading")),
       trouble && esc(trouble),

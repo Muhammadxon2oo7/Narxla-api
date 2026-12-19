@@ -4,7 +4,7 @@ Narxla:
   Doʻkon hali ulanmagan
   Ulasangiz, qaysi tovar zarar berayotganini shu yerda aytaman.
 
-  Faqat oʻqiymiz. Narxingizni oʻzgartirmaymiz.
+  Doʻkoningizni faqat koʻramiz, narxini oʻzgartirmaymiz.
   [Doʻkonni ulash]
   [Namuna doʻkonni koʻrish]
   [Kompyuter uchun havola]
