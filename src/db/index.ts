@@ -24,4 +24,4 @@ export function openDb(file: string): Db {
 }
 
 const holder = globalThis as typeof globalThis & { __narxlaDb?: Db };
-export const db = (): Db => (holder.__narxlaDb ??= openDb(process.env.DATABASE_PATH ?? "var/narxla.db"));
+export const db = (): Db => (holder.__narxlaDb ??= openDb(process.env.DATABASE_PATH || "var/narxla.db"));

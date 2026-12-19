@@ -4,13 +4,13 @@ import { db } from "@/db";
 import { ownerRepo, type Lang, type OwnerRepo, type User } from "@/db/repo";
 import { isLang } from "@/i18n";
 import { allow } from "./limit";
+import { appUrl } from "./url";
 import { closeSession, openSession, SESSION_DAYS, sessionUser } from "./session";
 
 export const SESSION = "narxla";
 export const LANG = "til";
 export const THEME = "mavzu";
 
-export const appUrl = () => process.env.APP_URL?.replace(/\/$/, "") ?? `http://localhost:${process.env.PORT ?? 3000}`;
 /** Telegram veb-versiyasi sahifani ramka ichida ochadi: https'da cookie shunga mos, mahalliyda oddiy. */
 const cookieBase = () => (appUrl().startsWith("https:") ? ({ path: "/", secure: true, sameSite: "none", partitioned: true } as const) : ({ path: "/", sameSite: "lax" } as const));
 const YEAR = 365 * 86_400;

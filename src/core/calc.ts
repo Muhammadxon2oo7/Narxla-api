@@ -1,4 +1,4 @@
-import { allocate, assertBp, assertSom, BP, ceilToStep, floorToStep, Frac, ZERO, type Bp, type Som } from "./money";
+import { MAX_SOM, allocate, assertBp, assertSom, BP, ceilToStep, floorToStep, Frac, ZERO, type Bp, type Som } from "./money";
 
 /**
  * Bitta sotilgan (qaytmagan) tovar uchun kirish qiymatlari.
@@ -141,7 +141,7 @@ function priceFor(i: CostInputs, targetMargin: Bp): PriceResult {
   const share = keepShare(i).sub(bp(targetMargin));
   if (share.sign <= 0) return { ok: false, reason: "percent_too_high" };
   const price = ceilToStep(fixedCosts(i).div(share));
-  if (price > 999_999_000) return { ok: false, reason: "price_too_high" };
+  if (price > MAX_SOM) return { ok: false, reason: "price_too_high" };
   return { ok: true, price };
 }
 

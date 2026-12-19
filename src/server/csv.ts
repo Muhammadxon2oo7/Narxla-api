@@ -1,4 +1,5 @@
 import type { ItemView } from "./board";
+import { MAX_SOM } from "@/core/money";
 import type { Product } from "@/db/repo";
 import { LANGS, translator, type Lang } from "@/i18n";
 
@@ -67,7 +68,7 @@ export function readCosts(text: string): CostRows | null {
     const id = Number(r[idAt]);
     const plain = raw.replace(/[\s\u00A0\u202F]/g, "").replace(/[.,]00?$/, "");
     const cost = /^\d{1,9}$/.test(plain) ? Number(plain) : NaN;
-    if (!Number.isSafeInteger(id) || id <= 0 || !(cost > 0)) out.skipped.push(n + 2);
+    if (!Number.isSafeInteger(id) || id <= 0 || !(cost > 0) || cost > MAX_SOM) out.skipped.push(n + 2);
     else out.costs.push({ id, cost });
   });
   return out;
