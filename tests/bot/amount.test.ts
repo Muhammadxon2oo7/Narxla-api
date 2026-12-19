@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { looksLikeKey, parseAmount, splitProduct } from "@/bot/amount";
+import { looksLikeKey, parseAmount, parsePrices, splitProduct } from "@/bot/amount";
 
 describe("summa yozilishi", () => {
   it.each([
@@ -33,4 +33,18 @@ describe("kalitga o'xshash matn", () => {
   it("oddiy gap va havolaga tegmaydi", () => {
     for (const t of ["termos 58 000", "bolalar shapkasi qishki jun 17500", "https://uzum.uz/ru/product/termos-123456789", "998901234567"]) expect(looksLikeKey(t)).toBe(false);
   });
+});
+
+describe("bir nechta narx", () => {
+  it.each([
+    ["99 000, 104 000, 115 000", [99_000, 104_000, 115_000]],
+    ["99 ming\n104 ming\n\n1,2 mln", [99_000, 104_000, 1_200_000]],
+    ["99; 104; 115", [99_000, 104_000, 115_000]],
+    ["Polat 99 000\nStanley 104 000\nArshia 115 000", [99_000, 104_000, 115_000]],
+    ["99 000, 104 000", null],
+    ["99 000, qimmat, 115 000", null],
+    ["termos, krujka, choynak", null],
+    ["1 200 000", null],
+    ["1,200,000", null],
+  ])("%j", (text, want) => expect(parsePrices(text)).toEqual(want));
 });

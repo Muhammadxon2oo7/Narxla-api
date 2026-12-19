@@ -36,6 +36,16 @@ export function splitProduct(text: string): { name: string; amount: Amount | nul
   return m && amount && !amount.unclear ? { name: m[1]!, amount } : { name: text.trim(), amount: null };
 }
 
+const LEAST = 3;
+/** "99 000, 104 000, 115 000" yoki har qatorda bittadan. Bittasi tushunarsiz bo'lsa null: noto'g'ri o'rtacha chiqmasin. */
+export function parsePrices(text: string): number[] | null {
+  const parts = text.split(/\n|;|,\s+/).map((s) => s.trim()).filter(Boolean);
+  if (parts.length < LEAST) return null;
+  const found = parts.map((s) => parseAmount(s) ?? splitProduct(s).amount);
+  // Ro'yxatda "104" doim 104 ming degani: 104 so'mlik tovar yo'q.
+  return found.every((a) => a !== null) ? found.map((a) => (a.unclear ? a.som * 1_000 : a.som)) : null;
+}
+
 /** API kalit yoki tokenga o'xshash matn: uzun, bo'shliqsiz, harf va raqam aralash. */
 export const looksLikeKey = (text: string) => {
   const t = text.trim();

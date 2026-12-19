@@ -23,6 +23,7 @@ export const WORDS: Record<string, string[]> = {
   oyoqkiyim: ["обувь"], poyabzal: ["обувь"], krossovka: ["кроссовк"], tufli: ["туфл"], etik: ["сапог", "ботинк"], botinka: ["ботинк"],
   shippak: ["тапочк", "шлепанц"], sandal: ["сандал"], bosonojka: ["босонож"], ked: ["кед"], patinka: ["ботинк"],
   // telefon va elektronika
+  iphone: ["iphone"], ayfon: ["iphone"], aifon: ["iphone"], samsung: ["android"], redmi: ["android"], xiaomi: ["android"], hijob: ["хиджаб"], xijob: ["хиджаб"],
   telefon: ["смартфон", "телефон"], smartfon: ["смартфон"], chexol: ["чехл", "чехол"], gilof: ["чехл", "чехол"], zaryadlovchi: ["заряд"], zaryadnik: ["заряд"],
   kabel: ["кабел"], quloqchin: ["наушник"], naushnik: ["наушник"], kolonka: ["колонк", "акустик"], powerbank: ["внешн", "аккумулятор"],
   noutbuk: ["ноутбук"], planshet: ["планшет"], kompyuter: ["компьютер"], klaviatura: ["клавиатур"], sichqoncha: ["мыш"],

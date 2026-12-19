@@ -117,3 +117,55 @@ it("raqobatchi havolasi va tavsiyalar", async () => {
   await p.send("termos 58 000");
   await expect(tg.log.join("\n\n") + "\n").toMatchFileSnapshot("suhbatlar/raqobatchi.txt");
 });
+
+it("shubhali raqobatchi va yanglish narx", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-19T05:00:00Z") });
+  const tg = telegram();
+  const p = tg.person(8);
+  await p.send("/dokon");
+  const u = userByTelegram(tg.db, 8);
+  const repo = ownerRepo(tg.db, u.id);
+  const shop = repo.saveShop(1, "Aziz savdo", "shifr");
+  const add = (n: number, title: string, price: number, cost: number) => {
+    const { id } = tg.db.prepare("INSERT INTO products (shop_id, marketplace, external_product, external_sku, title, category_id, price, seen_at) VALUES (?, 'uzum', ?, ?, ?, 11931, ?, '') RETURNING id").get(shop, n, n, title, price) as { id: number };
+    repo.setCost(id, cost, "hand");
+    return id;
+  };
+  const litre = add(1, "Termos 1 litr", 119_000, 58_000);
+  await p.send("https://uzum.uz/uz/product/termos-stalnoy-500-ml-55");
+  await p.tap("Yo\u02BBq, kerak emas");
+  expect(repo.rivals(litre)).toEqual([]);
+  const half = add(2, "Termos 0,5 litr", 79_000, 30_000);
+  const phone = add(3, "iPhone 13 128GB", 7_900_000, 6_000_000);
+  await p.send("https://uzum.uz/uz/product/termos-stalnoy-500-ml-55 75 000");
+  await p.tap("Termos 1 litr");
+  await p.tap("Boshqa tovarim");
+  await p.tap("Termos 0,5 litr");
+  expect(repo.rivals(half).map((r) => r.price)).toEqual([75_000]);
+  await p.send("https://uzum.uz/uz/product/smartfon-apple-iphone-14-128gb-66");
+  await p.tap("iPhone 13 128GB");
+  await p.send("ha");
+  await p.send("45 000");
+  await p.tap("Qayta yozaman");
+  await p.send("780 000");
+  await p.send("7 800 000");
+  expect(repo.rivals(phone).map((r) => r.price)).toEqual([7_800_000]);
+  await p.send("https://uzum.uz/uz/product/termos-polat-77 10 900");
+  await p.tap("Termos 1 litr");
+  await p.tap("Ha, to\u02BBg\u02BBri");
+  expect(repo.rivals(litre).map((r) => r.price)).toEqual([10_900]);
+  await p.press("i:10900");
+  await expect(tg.log.join("\n\n") + "\n").toMatchFileSnapshot("suhbatlar/shubhali.txt");
+});
+
+it("bir nechta raqobatchi narxi birdaniga", async () => {
+  const tg = telegram();
+  const p = tg.person(9);
+  await p.send("termos 58 000");
+  await p.press("r:11931:58000");
+  await p.send("119 000, 124 000, 131 000, 115 000, 12 000");
+  await p.send("140 ming\n128 ming\n135 ming");
+  await p.send("60, 65, 70");
+  await p.send("119 000, qimmat, 120 000");
+  await expect(tg.log.join("\n\n") + "\n").toMatchFileSnapshot("suhbatlar/bir-nechta-narx.txt");
+});

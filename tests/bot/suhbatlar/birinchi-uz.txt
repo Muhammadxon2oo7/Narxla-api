@@ -57,7 +57,7 @@ Narxla (shu xabar yangilandi):
 
   Taxmin qilingan: soliq 1%, reklama 5%, 100 tadan 5 tasi qaytadi, hajmi 4 litr. Boshqacha boʻlsa, eng past narx 85 500 soʻmdan 110 600 soʻmgacha oʻzgaradi.
 
-  Boshqa narxni tekshirish uchun uni shu yerga yozing.
+  Boshqa narxni tekshirish uchun uni shu yerga yozing. Raqobatchilar narxini vergul bilan ketma-ket yozsangiz ham boʻladi.
   [Batafsil] [Chegirma qilsam-chi?]
   [Yuborish] [Boshqa tovar]
 
@@ -85,7 +85,7 @@ Narxla (shu xabar yangilandi):
 
   Taxmin qilingan: soliq 1%, reklama 5%, 100 tadan 5 tasi qaytadi, hajmi 4 litr. Boshqacha boʻlsa, eng past narx 85 500 soʻmdan 110 600 soʻmgacha oʻzgaradi.
 
-  Boshqa narxni tekshirish uchun uni shu yerga yozing.
+  Boshqa narxni tekshirish uchun uni shu yerga yozing. Raqobatchilar narxini vergul bilan ketma-ket yozsangiz ham boʻladi.
   [Batafsil] [Chegirma qilsam-chi?]
   [Yuborish] [Boshqa tovar]
 
@@ -118,7 +118,7 @@ Narxla (shu xabar yangilandi):
 
   Taxmin qilingan: soliq 1%, reklama 5%, 100 tadan 5 tasi qaytadi, hajmi 4 litr. Boshqacha boʻlsa, eng past narx 85 500 soʻmdan 110 600 soʻmgacha oʻzgaradi.
 
-  Boshqa narxni tekshirish uchun uni shu yerga yozing.
+  Boshqa narxni tekshirish uchun uni shu yerga yozing. Raqobatchilar narxini vergul bilan ketma-ket yozsangiz ham boʻladi.
   [Batafsil] [Chegirma qilsam-chi?]
   [Yuborish] [Boshqa tovar]
 

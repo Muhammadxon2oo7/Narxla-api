@@ -1,6 +1,7 @@
 import { breakdown, COST_KEYS, floorPrice, type CostInputs } from "@/core/calc";
 import { ASSUMED_LITRES, formAssumptions, formInputs, type CalcForm } from "@/core/form";
 import { MAX_SOM } from "@/core/money";
+import { spread } from "@/core/match";
 import { comparePrices, discountedPrice, floorRange, maxDiscount, suggest, verdictOf } from "@/core/scenarios";
 import { decodeShare, encodeShare } from "@/core/share";
 import type { User } from "@/db/repo";
@@ -10,7 +11,7 @@ import { popularCategories } from "@/server/popular";
 import { openShare, pick } from "@/server/quote";
 import { feePack } from "@/tariffs";
 import { searchCategories } from "@/tariffs/search";
-import { parseAmount, splitProduct } from "./amount";
+import { parseAmount, parsePrices, splitProduct } from "./amount";
 
 /**
  * Suhbat mantig'i Telegram'dan mustaqil: kiradi holat va xabar, chiqadi yangi holat va javob.
@@ -19,7 +20,7 @@ import { parseAmount, splitProduct } from "./amount";
 export type State =
   | { ask: "what" }
   /** Raqobatchi havolasi bor: tovar yoki narx kutilyapti. */
-  | { ask: "rival"; url: string; product?: number; price?: number }
+  | { ask: "rival"; url: string; product?: number; price?: number; /** Boshqa tovarga o'xshasa ham qo'shilsin degan. */ sure?: true; /** Tasdiq kutilyapti: 0 tovar haqida, aks holda narx. */ check?: number }
   /** Kuzatuvdagi raqobatchining yangi narxi kutilyapti. */
   | { ask: "newprice"; rival: number }
   | { ask: "cost"; cat: number }
@@ -150,6 +151,24 @@ function atPrice(u: Prefs, t: Translator, cat: number, cost: number, price: numb
   };
 }
 
+/** Raqobatchilar narxi ro'yxat qilib yozilgan: oralig'i, o'rtasi va shu o'rtada qancha qolishi. */
+function manyPrices(u: Prefs, t: Translator, cat: number, cost: number, prices: number[]): Turn {
+  const s = spread(prices)!;
+  const q = quote(u, cat, cost);
+  const turn = atPrice(u, t, cat, cost, s.middle);
+  if (!q || !turn.reply) return turn;
+  const losing = s.used.filter((p) => breakdown(q.inputs, p).profit < 0).length;
+  turn.reply.text = lines(
+    bold(t("bot.many", { n: s.used.length, middle: t.som(s.middle) })),
+    esc(t("bot.many.range", { low: t.som(s.low), high: t.som(s.high) })),
+    s.odd.length > 0 && esc(t("bot.many.odd", { list: s.odd.map((p) => t.som(p)).join(", ") })),
+    losing > 0 && esc(t(losing === s.used.length ? "bot.many.all" : "bot.many.loss", { n: losing })),
+    "",
+    turn.reply.text,
+  );
+  return turn;
+}
+
 function parts(t: Translator, inputs: CostInputs, price: number): string {
   const r = breakdown(inputs, price);
   return lines(
@@ -174,6 +193,10 @@ export function shared(code: string, u: Prefs): Reply | null {
 export function onText(state: State, text: string, u: Prefs): Turn {
   const t = translator(u.lang);
   const amount = parseAmount(text);
+  if (state.ask === "price" && !amount) {
+    const prices = parsePrices(text);
+    if (prices) return manyPrices(u, t, state.cat, state.cost, prices);
+  }
   if (state.ask === "cost") {
     if (amount?.unclear) return unclear(t, state, amount.som, (n) => `r:${state.cat}:${n}`);
     if (amount) return result(u, t, state.cat, amount.som);

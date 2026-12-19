@@ -1,0 +1,145 @@
+Odam: /dokon
+
+Narxla:
+  Doʻkon hali ulanmagan
+  Ulasangiz, qaysi tovar zarar berayotganini shu yerda aytaman.
+
+  Faqat oʻqiymiz. Narxingizni oʻzgartirmaymiz.
+  [Doʻkonni ulash]
+  [Namuna doʻkonni koʻrish]
+  [Kompyuter uchun havola]
+
+Odam: https://uzum.uz/uz/product/termos-stalnoy-500-ml-55
+
+Narxla:
+  termos stalnoy 500 ml boshqa hajm yoki oʻlchamga oʻxshaydi. Sizniki: Termos 1 litr.
+  Baribir solishtiraymi?
+  [Ha, solishtir] [Yoʻq, kerak emas]
+
+Odam bosdi: Yoʻq, kerak emas
+
+Narxla:
+  Hozir narxini oʻzgartirish kerak boʻlgan tovar yoʻq
+
+  Raqobatchi tovarining Uzumdagi havolasini shu yerga yuboring. Narxini sizniki bilan solishtirib, tavsiya beraman.
+  [Doʻkonim]
+
+Odam: https://uzum.uz/uz/product/termos-stalnoy-500-ml-55 75 000
+
+Narxla:
+  Qaysi tovaringizga raqobatchi?
+  [Termos 0,5 litr]
+  [Termos 1 litr]
+  [iPhone 13 128GB]
+
+Odam bosdi: Termos 1 litr
+
+Narxla:
+  termos stalnoy 500 ml boshqa hajm yoki oʻlchamga oʻxshaydi. Sizniki: Termos 1 litr.
+  Baribir solishtiraymi?
+  [Ha, solishtir] [Boshqa tovarim]
+
+Odam bosdi: Boshqa tovarim
+
+Narxla:
+  Qaysi tovaringizga raqobatchi?
+  [Termos 0,5 litr]
+  [Termos 1 litr]
+  [iPhone 13 128GB]
+
+Odam bosdi: Termos 0,5 litr
+
+Narxla:
+  termos stalnoy 500 ml: 75 000 soʻm, yozib qoʻydim.
+  Termos 0,5 litr
+  Hozirgi narxingiz 79 000 soʻm
+
+  Tavsiya narx 74 200 soʻm
+  Eng arzon raqobatchi 75 000 soʻm. Shunda har biridan 14 882 soʻm qoladi.
+
+  Narxni Uzum kabinetida oʻzingiz qoʻyasiz.
+  [Tavsiya narxni nusxalash] [Batafsil]
+  [Tavsiyalar]
+
+Odam: https://uzum.uz/uz/product/smartfon-apple-iphone-14-128gb-66
+
+Narxla:
+  Qaysi tovaringizga raqobatchi?
+  [iPhone 13 128GB]
+  [Termos 1 litr]
+  [Termos 0,5 litr]
+
+Odam bosdi: iPhone 13 128GB
+
+Narxla:
+  smartfon apple iphone 14 128gb boshqa modelga oʻxshaydi. Sizniki: iPhone 13 128GB.
+  Baribir solishtiraymi?
+  [Ha, solishtir] [Boshqa tovarim]
+
+Odam: ha
+
+Narxla:
+  smartfon apple iphone 14 128gb Uzumda hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
+  [Uzumda ochish]
+
+Odam: 45 000
+
+Narxla:
+  Raqobatchi narxi 45 000 soʻm, sizniki 7 900 000 soʻm. Farqi uch baravardan koʻp.
+  Narx toʻgʻri yozilganmi?
+  [Ha, toʻgʻri] [Qayta yozaman]
+
+Odam bosdi: Qayta yozaman
+
+Narxla:
+  smartfon apple iphone 14 128gb Uzumda hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
+  [Uzumda ochish]
+
+Odam: 780 000
+
+Narxla:
+  Raqobatchi narxi 780 000 soʻm, sizniki 7 900 000 soʻm. Farqi uch baravardan koʻp.
+  Narx toʻgʻri yozilganmi?
+  [Ha, toʻgʻri] [Qayta yozaman]
+
+Odam: 7 800 000
+
+Narxla:
+  smartfon apple iphone 14 128gb: 7 800 000 soʻm, yozib qoʻydim.
+  iPhone 13 128GB
+  Hozirgi narxingiz 7 900 000 soʻm
+
+  Bu raqobatchiga ergashmang
+  U 7 800 000 soʻmga sotyapti. Siz 8 704 900 soʻmdan past tushsangiz, zarar koʻrasiz.
+  [Eng past narxni nusxalash] [Batafsil]
+  [Tavsiyalar]
+
+Odam: https://uzum.uz/uz/product/termos-polat-77 10 900
+
+Narxla:
+  Qaysi tovaringizga raqobatchi?
+  [Termos 1 litr]
+  [Termos 0,5 litr]
+  [iPhone 13 128GB]
+
+Odam bosdi: Termos 1 litr
+
+Narxla:
+  Raqobatchi narxi 10 900 soʻm, sizniki 119 000 soʻm. Farqi uch baravardan koʻp.
+  Narx toʻgʻri yozilganmi?
+  [Ha, toʻgʻri] [Qayta yozaman]
+
+Odam bosdi: Ha, toʻgʻri
+
+Narxla:
+  termos polat: 10 900 soʻm, yozib qoʻydim.
+  Termos 1 litr
+  Hozirgi narxingiz 119 000 soʻm
+
+  Bu raqobatchiga ergashmang
+  U 10 900 soʻmga sotyapti. Siz 93 300 soʻmdan past tushsangiz, zarar koʻrasiz.
+  [Eng past narxni nusxalash] [Batafsil]
+  [Tavsiyalar]
+
+Narxla:
+  Raqobatchi havolasini yana bir marta yuboring.

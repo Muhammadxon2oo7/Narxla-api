@@ -1,0 +1,63 @@
+Odam: termos 58 000
+
+Narxla:
+  Qaysi biri?
+  [Термосы (Oshxona uchun)]
+  [Термосумки (Piknik va gril)]
+  [Термокружки (Oshxona uchun)]
+  [Термостатические головки и клапаны (Isitish)]
+  [Терморегулятор и термостат (Isitish)]
+  [Boshqa tovar]
+
+Narxla (shu xabar yangilandi):
+  Termos, 58 000 soʻmga olingan
+  Kamida 93 300 soʻmga soting
+  Bundan arzon sotsangiz, zarar koʻrasiz.
+
+  Tavsiya narx 131 300 soʻm. Shunda har biridan 26 281 soʻm qoladi.
+
+  Taxmin qilingan: soliq 1%, reklama 5%, 100 tadan 5 tasi qaytadi, hajmi 4 litr. Boshqacha boʻlsa, eng past narx 85 500 soʻmdan 110 600 soʻmgacha oʻzgaradi.
+
+  Boshqa narxni tekshirish uchun uni shu yerga yozing. Raqobatchilar narxini vergul bilan ketma-ket yozsangiz ham boʻladi.
+  [Batafsil] [Chegirma qilsam-chi?]
+  [Yuborish] [Boshqa tovar]
+
+Odam: 119 000, 124 000, 131 000, 115 000, 12 000
+
+Narxla:
+  4 ta narxning oʻrtasi 121 500 soʻm
+  Eng arzoni 115 000 soʻm, eng qimmati 131 000 soʻm.
+  Hisobga qoʻshilmadi: 12 000 soʻm. Qolgan narxlardan juda uzoq.
+
+  121 500 soʻmga sotsangiz: foyda qoladi
+  Har biridan 19 519 soʻm qoladi, bu narxning 16 foizi.
+  [Batafsil] [Boshqa tovar]
+
+Odam: 140 ming
+128 ming
+135 ming
+
+Narxla:
+  3 ta narxning oʻrtasi 135 000 soʻm
+  Eng arzoni 128 000 soʻm, eng qimmati 140 000 soʻm.
+
+  135 000 soʻmga sotsangiz: foyda qoladi
+  Har biridan 28 834 soʻm qoladi, bu narxning 21 foizi.
+  [Batafsil] [Boshqa tovar]
+
+Odam: 60, 65, 70
+
+Narxla:
+  3 ta narxning oʻrtasi 65 000 soʻm
+  Eng arzoni 60 000 soʻm, eng qimmati 70 000 soʻm.
+  Shu narxlarning hammasida sizga zarar boʻladi.
+
+  65 000 soʻmga sotsangiz: zarar koʻrasiz
+  Har sotuvda 19 466 soʻm zarar koʻrasiz.
+  Zarar koʻrmaslik uchun 93 300 soʻmdan arzon sotmang.
+  [Batafsil] [Boshqa tovar]
+
+Odam: 119 000, qimmat, 120 000
+
+Narxla:
+  Summani raqam bilan yozing, masalan: 50 000
