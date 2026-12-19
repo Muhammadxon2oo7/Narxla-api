@@ -50,7 +50,7 @@ export async function card(lang: Lang, shared: Shared | null): Promise<Response>
               <div style={{ display: "flex", fontSize: 34 }}>{plain(t("card.price", { price: t.som(b.price) }))}</div>
             </div>
           ) : (
-            <div style={{ display: "flex", width: 760, fontSize: 84, letterSpacing: -3.6, lineHeight: 1.06 }}>{plain(t("calc.title"))}</div>
+            <div style={{ display: "flex", width: 760, fontSize: 84, letterSpacing: -3.6, lineHeight: 1.06 }}>{plain(t("home.title"))}</div>
           )}
           <div style={{ display: "flex", position: "relative", width: 190, height: 190, borderRadius: 22, background: loss ? C.bad : C.ink }}>
             {!loss && <div style={{ display: "flex", position: "absolute", right: 0, bottom: 0, width: 190 * share + 12, height: 190 * share + 12, background: C.paper, borderTopLeftRadius: 26, borderBottomRightRadius: 22 }} />}
