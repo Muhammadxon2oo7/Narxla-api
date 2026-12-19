@@ -17,7 +17,7 @@ describe("suhbat", () => {
     const c = onText(b.state, "50 000", u);
     expect(plain(c)).toContain("Kamida 82 300 so\u02BBmga soting");
     expect(plain(c)).toContain("116 200");
-    expect(plain(c)).toContain("75 200 so\u02BBmdan 93 600 so\u02BBmgacha");
+    expect(plain(c)).toContain("75 200 so\u02BBmdan 98 300 so\u02BBmgacha");
   });
   it("bitta xabarda: tovar va summa, keyin bitta tugma", () => {
     const a = onText(START, "termos 58 000", u);

@@ -3,7 +3,7 @@ import { ASSUMED_LITRES, formAssumptions, formInputs } from "@/core/form";
 import { comparePrices, discountedPrice, floorRange, maxDiscount, suggest, verdictOf } from "@/core/scenarios";
 import { MAX_SOM } from "@/core/money";
 import type { User } from "@/db/repo";
-import { LANGS, num, pct, times10, translator, type Translator } from "@/i18n";
+import { LANGS, num, pct, pctNum, times10, translator, type Translator } from "@/i18n";
 import { pickedCategory } from "@/server/picked";
 import { popularCategories } from "@/server/popular";
 import { category, feePack } from "@/tariffs";
@@ -35,13 +35,16 @@ type Prefs = Pick<User, "lang" | "tax_regime" | "ads" | "returns" | "payout" | "
 
 function quote(u: Prefs, cat: number, cost: number) {
   const c = category(cat);
-  const picked = popularCategories(u.lang).find((p) => p.id === cat) ?? (c && pickedCategory(c));
+  const picked = popularCategories(u.lang).find((p) => p.id === cat) ?? (c && pickedCategory(c, u.lang));
   if (!picked || !Number.isSafeInteger(cost) || cost <= 0 || cost > MAX_SOM) return null;
   const fees = feePack();
-  const form = { cost, commission: picked.commission, litres: null, tax: u.tax_regime, ads: u.ads, returns: u.returns, payout: u.payout, other: 0 } as const;
+  const form = { cost, commission: picked.commission, litres: null, tax: u.tax_regime, ads: u.ads, returns: u.returns, payout: u.payout, other: 0, delivery: null, selfDelivery: picked.selfDelivery } as const;
   const inputs = formInputs(form, fees);
-  return { picked, inputs, range: floorRange(inputs, formAssumptions(form, fees, new Set())) };
+  return { picked, inputs, range: floorRange(inputs, formAssumptions(form, fees, new Set(u.tax_regime === "yatt" ? [] : ["tax"]))) };
 }
+
+const GREETING = /^(assalomu?|salom|hello|hi|rahmat|raxmat|ok|ха|ha|yo[\u02BB'\u2018\u2019]?q|yaxshi|ассалому?|салом|раҳмат|рахмат|привет|здравствуйте|спасибо|да|нет)(?=$|[\s,.!])/iu;
+const WORDS_FOR_SUM = /(^|\s)(ming|минг|тысяч[аи]?|million|миллион|yuz|юз)(\s|$)/iu;
 
 const askWhat = (u: Prefs, t: Translator, lead = t("bot.what")): Turn => ({
   state: START,
@@ -71,7 +74,8 @@ function result(u: Prefs, t: Translator, cat: number, cost: number): Turn {
     best && esc(t("bot.suggest", { price: t.som(best.price), profit: t.som(breakdown(q.inputs, best.price).profit) })),
     best?.reduced && esc(t("res.suggest.reduced", { want: pct(u.margin), got: pct(best.margin) })),
     "",
-    q.range && `<i>${esc(t("bot.assumed", { ads: pct(u.ads), returns: u.returns / 100, litres: ASSUMED_LITRES, low: t.som(q.range.low), high: t.som(q.range.high) }))}</i>`,
+    q.range && `<i>${esc(t("bot.assumed", { tax: pct(q.inputs.tax), ads: pct(u.ads), returns: u.returns / 100, litres: ASSUMED_LITRES, low: t.som(q.range.low), high: t.som(q.range.high) }))}</i>`,
+    q.picked.selfDelivery && esc(t("bot.delivery")),
     "",
     esc(t("bot.try")),
   ].filter((x) => typeof x === "string").join("\n").replace(/\n{3,}/g, "\n\n");
@@ -96,9 +100,9 @@ function atPrice(u: Prefs, t: Translator, cat: number, cost: number, price: numb
   const lines = [b(`${t("bot.at", { price: t.som(price) })}: ${t(`promo.${verdict}`).toLowerCase()}`)];
   if (verdict === "loss") {
     lines.push(esc(t("cut.loss", { loss: t.som(-r.profit) })));
-    if (floor.ok) lines.push(esc(t("promo.need", { price: t.som(floor.price) })));
+    if (floor.ok) lines.push(esc(t("bot.need", { price: t.som(floor.price) })));
   } else {
-    lines.push(esc(t("bot.left", { profit: t.som(r.profit), p: pct(Math.trunc(r.margin / 100) * 100) })));
+    lines.push(esc(t("bot.left", { profit: t.som(r.profit), p: pctNum(Math.trunc(r.margin / 100) * 100) })));
     if (verdict === "attention") lines.push(esc(t("bot.thin")));
   }
   return { state: { ask: "price", cat, cost }, replies: [{ text: lines.join("\n"), buttons: [[{ text: t("bot.more"), data: `m:${cat}:${cost}:${price}` }, { text: t("bot.new"), data: "n" }]] }] };
@@ -122,14 +126,16 @@ export function onText(state: State, text: string, u: Prefs): Turn {
   }
   if (/^[\d\s.,]+$/.test(text.trim())) return state.ask === "what" ? askWhat(u, t) : { state, replies: [{ text: esc(t("bot.number")) }] };
   const { name, amount: cost } = splitProduct(text);
-  const found = searchCategories(name, 5).flatMap((c) => pickedCategory(c) ?? []);
+  if (GREETING.test(name)) return { state, replies: [{ text: esc(t("bot.hello")) }] };
+  const found = searchCategories(name, 5).flatMap((c) => pickedCategory(c, u.lang) ?? []);
+  if (found.length === 0 && (state.ask !== "what" || WORDS_FOR_SUM.test(name))) return { state, replies: [{ text: esc(t("bot.number")) }] };
   if (found.length === 0) return askWhat(u, t, t("bot.none"));
   return {
     state: START,
     replies: [{
       text: esc(t("bot.which")),
       buttons: [
-        ...found.map((c) => [{ text: `${c.name}, ${c.path.split(", ").at(-1)}`.slice(0, 60), data: cost ? `r:${c.id}:${cost.som}` : `c:${c.id}` }]),
+        ...found.map((c) => [{ text: `${c.name} (${c.path.split(", ").at(-1)})`.slice(0, 64), data: cost ? `r:${c.id}:${cost.som}` : `c:${c.id}` }]),
         [{ text: t("bot.new"), data: "n" }],
       ],
     }],
@@ -169,7 +175,7 @@ export function onButton(state: State, data: string, u: Prefs): Turn {
       const lines = [
         b(`${pct(extra)}. ${t("cut.price", { price: t.som(c.after.price) })}`),
         esc(c.verdict === "loss" ? t("cut.loss", { loss: t.som(-c.after.profit) }) : t("cut.left", { now: t.som(c.after.profit), was: t.som(c.before.profit) })),
-        c.salesTimes10 === null ? null : esc(t("cut.times", { x: times10(c.salesTimes10) })),
+        c.salesTimes10 === null ? null : esc(c.salesTimes10 > 100 ? t("cut.times.many") : t("cut.times", { x: times10(c.salesTimes10) })),
         most === null ? null : esc(t("cut.max", { p: pct(most) })),
       ].filter((x) => x !== null);
       return { state: next, replies: [{ text: lines.join("\n"), buttons }] };

@@ -12,6 +12,6 @@ export function productProps(user: User, p: Product, history: PriceDay[]) {
     fees: feePack(),
     margin: user.margin,
     popular,
-    category: popular.find((x) => x.id === c?.id) ?? (c && pickedCategory(c)),
+    category: popular.find((x) => x.id === c?.id) ?? (c && pickedCategory(c, user.lang)),
   };
 }

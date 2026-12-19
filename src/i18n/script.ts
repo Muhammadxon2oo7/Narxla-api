@@ -3,7 +3,7 @@
 const APOSTROPHES = /[\u02BB\u02BC\u2018\u2019\u0060\u00B4']/g;
 
 const PAIRS: [string, string][] = [
-  ["sh", "ш"], ["ch", "ч"], ["ya", "я"], ["yo", "ё"], ["yu", "ю"], ["ye", "е"], ["ts", "ц"],
+  ["sh", "ш"], ["ch", "ч"], ["ya", "я"], ["yo", "ё"], ["yu", "ю"], ["ye", "е"],
   ["o\u02BB", "ў"], ["g\u02BB", "ғ"],
   ["a", "а"], ["b", "б"], ["d", "д"], ["e", "е"], ["f", "ф"], ["g", "г"], ["h", "ҳ"], ["i", "и"], ["j", "ж"],
   ["k", "к"], ["l", "л"], ["m", "м"], ["n", "н"], ["o", "о"], ["p", "п"], ["q", "қ"], ["r", "р"], ["s", "с"],
@@ -14,11 +14,14 @@ const SINGLE = new Map(PAIRS.filter(([l]) => l.length === 1));
 
 /** Harfma-harf qoida bermaydigan so'zlar: e, ц, ь va atoqli nomlar. Kalit kichik harfda, tutuq U+02BC. */
 const EXCEPTIONS: Record<string, string> = {
-  aksiya: "акция", aksiyaga: "акцияга", aksiyada: "акцияда", aksiyadan: "акциядан", aksiyani: "акцияни", aksiyaning: "акциянинг",
-  komissiya: "комиссия", komissiyasi: "комиссияси", komissiyani: "комиссияни", konvert: "конверт",
   sentabr: "сентябрь", oktabr: "октябрь", noyabr: "ноябрь", dekabr: "декабрь", yanvar: "январь", fevral: "февраль",
   aprel: "апрель", iyun: "июнь", iyul: "июль",
 };
+/** Qo'shimcha olsa ham o'zagi shunday yoziladigan so'zlar. "ts" odatda "тс": sotsangiz, qaytsa. */
+const STEMS: [string, string][] = [
+  ["aksiya", "акция"], ["komissiya", "комиссия"], ["konsert", "концерт"], ["kompyuter", "компьютер"], ["kalkulyator", "калькулятор"], ["akkumulyator", "аккумулятор"],
+  ["ventilyatsiya", "вентиляция"], ["reabilitatsiya", "реабилитация"], ["mototsikl", "мотоцикл"], ["kanselyariya", "канцелярия"], ["manikyur", "маникюр"], ["pedikyur", "педикюр"], ["trenajyor", "тренажёр"],
+];
 /** Tarjima qilinmaydigan nomlar. */
 const KEEP = new Set(["uzum", "market", "telegram", "fbo", "fbs", "dbs", "csv", "excel", "api", "openapi", "id"]);
 
@@ -28,6 +31,11 @@ function wordToCyrillic(word: string): string {
   const lower = word.toLowerCase();
   // "Narxla" mahsulot nomi, u lotinda qoladi.
   if (KEEP.has(lower) || word === "Narxla") return word;
+  // Lotincha nomga o'zbekcha qo'shimcha: "Uzumning" -> "Uzumнинг".
+  const brand = /^(Uzum|Telegram|Narxla)([a-z\u02BB]+)$/.exec(word);
+  if (brand) return brand[1]! + wordToCyrillic(brand[2]!);
+  const stem = STEMS.find(([l]) => lower.startsWith(l));
+  if (stem) return stem[1].replace(/^./, (c) => (isUpper(word[0]!) ? c.toUpperCase() : c)) + wordToCyrillic(word.slice(stem[0].length));
   const exception = EXCEPTIONS[lower];
   const allUpper = word.length > 1 && isUpper(word);
   if (exception) return allUpper ? exception.toUpperCase() : /^[A-Z]/.test(word) ? exception[0]!.toUpperCase() + exception.slice(1) : exception;
@@ -66,6 +74,9 @@ export function toCyrillic(text: string): string {
     .map((part, i) => (i % 2 === 1 ? part : part.replace(/[A-Za-z\u02BB\u02BC]+/g, wordToCyrillic)))
     .join("");
 }
+
+/** Qo'shimcha oldida oy nomining ь si tushadi: "октябрь" + "дан" -> "октябрдан". */
+export const softenMonths = (text: string) => text.replace(/([а-я]{2,}[рлн])ь(?=(?:дан|да|гача|га)(?![а-яёўқғҳ]))/gu, "$1");
 
 const CYR: Record<string, string> = {
   ...Object.fromEntries(PAIRS.map(([l, c]) => [c, l])),

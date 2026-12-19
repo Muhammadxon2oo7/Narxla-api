@@ -1,5 +1,5 @@
 import type { Lang } from "@/db/repo";
-import { toCyrillic } from "./script";
+import { softenMonths, toCyrillic } from "./script";
 import type { MessageKey } from "./uz";
 
 export type { Lang, MessageKey };
@@ -24,6 +24,8 @@ export const pct = (bp: number) => {
   const rest = Math.abs(bp % 100);
   return `${whole}${rest ? `,${String(rest).padStart(2, "0").replace(/0$/, "")}` : ""}%`;
 };
+/** Foiz belgisisiz: "89 foizini" kabi gaplar uchun. */
+export const pctNum = (bp: number) => pct(bp).slice(0, -1);
 export const times10 = (t: number) => (t % 10 === 0 ? String(t / 10) : `${Math.trunc(t / 10)},${t % 10}`);
 
 const MONTHS: Record<"uz" | "ru", string[]> = {
@@ -49,7 +51,7 @@ export interface Translator {
   som(n: number): string;
 }
 export function translator(lang: Lang, dict: Messages): Translator {
-  const t = ((key, vars) => fill(dict[key], vars)) as Translator;
+  const t = ((key, vars) => (lang === "uzc" ? softenMonths(fill(dict[key], vars)) : fill(dict[key], vars))) as Translator;
   t.lang = lang;
   t.som = (n) => fill(dict.som, { n: num(n) }).replace(" ", NBSP);
   return t;

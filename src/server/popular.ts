@@ -8,5 +8,5 @@ import { pickedCategory } from "./picked";
 export const popularCategories = (lang: Lang): PickedCategory[] =>
   POPULAR.flatMap((p) => {
     const c = category(p.id);
-    return (c && pickedCategory(c, lang === "ru" ? p.ru : inScript(lang, p.uz))) ?? [];
+    return (c && pickedCategory(c, lang, lang === "ru" ? p.ru : inScript(lang, p.uz))) ?? [];
   });
