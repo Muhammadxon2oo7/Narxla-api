@@ -16,7 +16,14 @@ import { parseAmount, splitProduct } from "./amount";
  * Suhbat mantig'i Telegram'dan mustaqil: kiradi holat va xabar, chiqadi yangi holat va javob.
  * Natija tugmalari toifa va tannarxni o'zida olib yuradi, shuning uchun eski xabardagi tugma ham to'g'ri ishlaydi.
  */
-export type State = { ask: "what" } | { ask: "cost"; cat: number } | { ask: "price"; cat: number; cost: number };
+export type State =
+  | { ask: "what" }
+  /** Raqobatchi havolasi bor: tovar yoki narx kutilyapti. */
+  | { ask: "rival"; url: string; product?: number; price?: number }
+  /** Kuzatuvdagi raqobatchining yangi narxi kutilyapti. */
+  | { ask: "newprice"; rival: number }
+  | { ask: "cost"; cat: number }
+  | { ask: "price"; cat: number; cost: number };
 export type Button = { text: string; on?: boolean } & (
   | { data: string }
   /** Mini App sahifasi. */

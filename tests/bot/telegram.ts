@@ -69,7 +69,7 @@ export function telegram(setup: Setup = {}, appUrl = "https://narxla.example", d
       async tap(label: string) {
         const m = shown.findLast((x) => x.buttons.flat().some((b) => b.text.replace(/\u00A0/g, " ") === label));
         const b = m?.buttons.flat().find((x) => x.text.replace(/\u00A0/g, " ") === label);
-        if (!m || !b || !("callback_data" in b)) throw new Error(`tugma yo'q: ${label}`);
+        if (!m || !b || !("callback_data" in b)) throw new Error(`tugma yo'q: ${label}\n${log.slice(-4).join("\n\n")}`);
         log.push(`Odam bosdi: ${label}`);
         await this.press(b.callback_data!, m.id);
       },

@@ -2,6 +2,7 @@ import type { Db } from "@/db";
 import { ownerRepo, type Shop, type User } from "@/db/repo";
 import { momentName, translator } from "@/i18n";
 import { board } from "@/server/board";
+import { advices } from "@/server/watch";
 import { bold, esc, type Reply } from "./flow";
 
 /** Do'kon holati: nechta tovar, nechtasi zararda, ma'lumot qachonniki. Uzum javob bermayotgan bo'lsa, shu ham aytiladi. */
@@ -28,7 +29,9 @@ export function shop(db: Db, u: User): Reply {
       trouble && esc(trouble),
     ].filter((x) => typeof x === "string").join("\n");
   };
-  return { text: shops.slice(0, 5).map(about).join("\n\n"), buttons: [[{ text: t("bot.shop.open"), page: "/tg" }], [{ text: t("bot.shop.link"), data: "k" }]] };
+  const todo = [...advices(repo, u, products).values()].filter((x) => ["move", "below_floor", "ask"].includes(x.advice.kind)).length;
+  const more = todo > 0 ? `\n\n${esc(t("bot.shop.todo", { n: todo }))}` : "";
+  return { text: shops.slice(0, 5).map(about).join("\n\n") + more, buttons: [[{ text: t("bot.adv.title"), data: "t" }], [{ text: t("bot.shop.open"), page: "/tg" }], [{ text: t("bot.shop.link"), data: "k" }]] };
 }
 
 /** Faqat bot egasi uchun: sonlar, shaxsiy ma'lumotsiz. */

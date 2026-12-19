@@ -11,6 +11,8 @@ import { looksLikeKey } from "./amount";
 import { askErase, eraseConfirmed, help, noticePatch, notices, onButton, onText, pickLang, shared, start, START, type Reply, type State, type Turn } from "./flow";
 import { inline } from "./inline";
 import { health, shop } from "./shop";
+import { readLink } from "@/server/watch";
+import { adviceList, markNudged, nudges, onWatchButton, onWatchText } from "./watch";
 
 export interface Setup {
   /** /holat buyrug'i ochiq bo'lgan Telegram raqamlari. */
@@ -128,12 +130,12 @@ export function createBot(token: string, db: Db, appUrl: string, options: Constr
   const pm = bot.chatType("private");
   pm.use(async (ctx, next) => {
     if (allow(`bot:${ctx.from.id}`, 60)) await next();
-    else await ctx.answerCallbackQuery?.().catch(() => undefined);
+    else if (ctx.callbackQuery) await ctx.answerCallbackQuery().catch(() => undefined);
   });
   // Kalit tekshiruvi hammasidan oldin turadi: buyruq ichida yozilsa ham ushlanadi. Ulashilgan hisob kodi bundan mustasno.
   pm.on(["message:text", "message:caption"], async (ctx, next) => {
     const words = (ctx.message.text ?? ctx.message.caption ?? "").split(/\s+/);
-    if (!words.some((w) => looksLikeKey(w) && !/^h(-[0-9a-z]{1,8}){11}$/.test(w))) return next();
+    if (!words.some((w) => looksLikeKey(w) && !readLink(w) && !/^h(-[0-9a-z]{1,8}){11}$/.test(w))) return next();
     const gone = await ctx.deleteMessage().then(() => true, () => false);
     const t = translator(who(ctx).lang);
     await ctx.reply(t(gone ? "bot.key" : "bot.key.left"));
@@ -152,12 +154,18 @@ export function createBot(token: string, db: Db, appUrl: string, options: Constr
     return take(ctx, ctx.match ? onText(START, ctx.match.slice(0, 300), u) : start(u));
   });
   pm.command("dokon", (ctx) => say(ctx, shop(db, who(ctx))));
+  pm.command("tavsiya", (ctx) => say(ctx, adviceList(db, who(ctx))));
   pm.command("xabar", (ctx) => say(ctx, notices(who(ctx))));
   pm.command("til", (ctx) => say(ctx, pickLang(who(ctx))));
   pm.command("ochir", (ctx) => say(ctx, askErase(who(ctx))));
   pm.command("holat", (ctx, next) => (setup.owners?.includes(ctx.from.id) ? say(ctx, health(db, who(ctx), setup.mode ?? "polling")) : next()));
   pm.on("message:entities:bot_command", (ctx) => say(ctx, help(who(ctx))));
-  pm.on("message:text", (ctx) => take(ctx, onText(read(db, ctx.chat.id), ctx.message.text.slice(0, 300), who(ctx))));
+  pm.on("message:text", (ctx) => {
+    const u = who(ctx);
+    const state = read(db, ctx.chat.id);
+    const known = state.ask === "rival" || state.ask === "newprice" ? START : state;
+    return take(ctx, onWatchText(db, u, state, ctx.message.text.slice(0, 1_000)) ?? onText(known, ctx.message.text.slice(0, 300), u));
+  });
   pm.on("message", (ctx) => say(ctx, { text: translator(who(ctx).lang)("bot.textonly") }));
 
   const taps = new Map<number, { key: string; at: number }>();
@@ -211,7 +219,8 @@ export function createBot(token: string, db: Db, appUrl: string, options: Constr
       // Havola har bosishda yangilanadi, oldingisi o'sha zahoti kuchini yo'qotadi.
       return swap(ctx, { text: `${t("bot.link")}\n${appUrl}/kirish#${createLoginLink(db, u.id)}`, buttons: [[{ text: t("bot.link.again"), data: "k" }]] });
     }
-    return take(ctx, onButton(read(db, ctx.chat.id), data, u));
+    const state = read(db, ctx.chat.id);
+    return take(ctx, onWatchButton(db, u, state, data) ?? onButton(state, data, u));
   });
   return bot;
 }
@@ -228,15 +237,19 @@ export function receive(bot: Bot, update: Update): Promise<void> {
 
 /** Telegram umumiy chegarasi sekundiga 30 xabar, shuning uchun oraliq qo'yamiz. */
 export async function sendAlerts(bot: Bot, db: Db, appUrl: string, now = new Date(), pause = 40) {
-  for (const o of outgoing(db, now)) {
+  const list = [
+    ...outgoing(db, now).map((o) => ({ ...o, done: () => markSent(db, o.ids, now) })),
+    ...nudges(db, now).map((o) => ({ ...o, silent: true, done: () => markNudged(db, o.userId, now) })),
+  ];
+  for (const o of list) {
     try {
       await bot.api.sendMessage(o.telegramId, o.reply.text, { parse_mode: "HTML", reply_markup: keyboard(o.reply, appUrl), disable_notification: o.silent, link_preview_options: { is_disabled: true } });
-      markSent(db, o.ids, now);
+      o.done();
     } catch (e) {
       if (e instanceof GrammyError && e.error_code === 403) {
         // Botni to'xtatib qo'ygan odamga qayta-qayta yozmaymiz.
         db.prepare("UPDATE users SET notify = 0 WHERE telegram_id = ?").run(o.telegramId);
-      } else if (e instanceof GrammyError && e.error_code === 400) markSent(db, o.ids, now);
+      } else if (e instanceof GrammyError && e.error_code === 400) o.done();
       else throw e;
     }
     await sleep(pause);

@@ -2,6 +2,7 @@ import { GrammyError } from "grammy";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { digestDue, isQuiet, outgoing } from "@/bot/alerts";
 import { sendAlerts } from "@/bot";
+import { markNudged, nudges } from "@/bot/watch";
 import { encodeShare } from "@/core/share";
 import { ownerRepo, userByTelegram } from "@/db/repo";
 import { telegram } from "./telegram";
@@ -287,5 +288,62 @@ describe("ogohlantirishlar", () => {
     tg.state.refuse = { code: 403, text: "bot was blocked by the user" };
     await send(day);
     expect(outgoing(tg.db, day)).toEqual([]);
+  });
+});
+
+describe("raqobatchi va tavsiya", () => {
+  const stock = (price = 119_000) => {
+    const u = userByTelegram(tg.db, 5);
+    const repo = ownerRepo(tg.db, u.id);
+    const shop = repo.saveShop(1, "Aziz savdo", "shifr");
+    const { id } = tg.db.prepare("INSERT INTO products (shop_id, marketplace, external_product, external_sku, title, category_id, price, seen_at) VALUES (?, 'uzum', 1, 1, 'Termos', 11931, ?, '') RETURNING id").get(shop, price) as { id: number };
+    repo.setCost(id, 58_000, "hand");
+    return { u, repo, id };
+  };
+  it("https'siz havola kalit deb o'chirilmaydi", async () => {
+    stock();
+    await me.send("uzum.uz/uz/product/termos-polat-424242?skuId=77");
+    expect(methods()).not.toContain("deleteMessage");
+    expect(tg.shown.at(-1)!.text).toContain("termos polat");
+  });
+  it("begona odamning tovari, raqobatchisi va tugmasi ochilmaydi", async () => {
+    const { repo, id } = stock();
+    const rival = repo.addRival(id, { external_product: 9, external_sku: null, url: null, title: "Boshqa", seller: null, price: 100_000, in_stock: true, source: "hand" })!;
+    const other = tg.person(6);
+    for (const data of [`a:${id}`, `v:${rival}`, `y:${rival}`]) {
+      await other.press(data);
+      expect(tg.shown.at(-1)).toMatchObject({ chat: 6 });
+      expect(tg.shown.at(-1)!.text).toContain("topilmadi");
+    }
+    await other.press(`o:${id}`);
+    expect(tg.shown.at(-1)!.text).toContain("havolasini");
+    expect(repo.rival(rival)!.price).toBe(100_000);
+  });
+  it("suratga o'xshagan buzuq tugma hech narsani buzmaydi", async () => {
+    stock();
+    for (const data of ["a:-1", "a:abc", "v:", "u:", "u:999", "y:1e99", "o:0", "t:9"]) await me.press(data);
+    expect(tg.texts().join()).not.toContain("javob bera olmadim");
+  });
+  it("juda tez yozilsa, bot jim turadi va xato demaydi", async () => {
+    const fast = tg.person(77);
+    for (let n = 0; n < 65; n++) await fast.send("salom");
+    await fast.press("t");
+    expect(tg.shown).toHaveLength(60);
+    expect(tg.texts().join()).not.toContain("javob bera olmadim");
+  });
+  it("eslatma: tinch soatda, xabar o'chirilganda va uch kun ichida takror yuborilmaydi", () => {
+    const { u, repo, id } = stock();
+    repo.addRival(id, { external_product: 9, external_sku: null, url: null, title: "Boshqa", seller: null, price: 100_000, in_stock: true, source: "hand" });
+    const at = (d: number, h: number) => new Date(Date.UTC(2030, 0, d, h - 5));
+    expect(nudges(tg.db, at(10, 7))).toEqual([]);
+    expect(nudges(tg.db, at(10, 10))).toHaveLength(1);
+    markNudged(tg.db, u.id, at(10, 10));
+    expect(nudges(tg.db, at(12, 10))).toEqual([]);
+    expect(nudges(tg.db, at(13, 10))).toHaveLength(1);
+    repo.updateSettings({ notify: 0 });
+    expect(nudges(tg.db, at(13, 10))).toEqual([]);
+    repo.updateSettings({ notify: 1 });
+    repo.muteProduct(id, true);
+    expect(nudges(tg.db, at(13, 10))).toEqual([]);
   });
 });

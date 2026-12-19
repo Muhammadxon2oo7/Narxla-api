@@ -271,4 +271,8 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE alerts_yangi RENAME TO alerts;
   CREATE INDEX alerts_user ON alerts (user_id, id DESC);
   `,
+  `
+  -- Eskirgan raqobatchi narxlari haqida oxirgi eslatma kuni.
+  ALTER TABLE users ADD COLUMN nudged_on TEXT;
+  `,
 ];

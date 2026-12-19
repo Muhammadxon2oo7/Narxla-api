@@ -43,6 +43,7 @@ Narxla:
   Tovar nomini va qanchaga olganingizni yozsangiz, foyda qoladigan narxni aytaman. Bitta xabarda ham boʻladi: termos 58 000.
 
   /dokon doʻkoningiz holati
+  /tavsiya narx tavsiyalari
   /xabar xabarlar qachon kelishi
   /til tilni almashtirish
   /ochir maʼlumotingizni oʻchirish

@@ -1,7 +1,7 @@
 import { InputFile, type Bot } from "grammy";
 import { translator } from "@/i18n";
 
-export const COMMANDS = ["hisob", "dokon", "xabar", "til", "yordam", "ochir"] as const;
+export const COMMANDS = ["hisob", "dokon", "tavsiya", "xabar", "til", "yordam", "ochir"] as const;
 
 /** Bot profilini koddan sozlaydi. Alohida buyruq bilan ishlaydi: Telegram tez-tez o'zgartirishni cheklaydi. */
 export async function setupProfile(bot: Bot, appUrl: string, photo: string | null, say: (line: string) => void = () => undefined) {

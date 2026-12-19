@@ -1,0 +1,191 @@
+Odam: https://uzum.uz/uz/product/termos-polat-424242?skuId=77
+
+Narxla:
+  Raqobatchi narxini solishtirish uchun doʻkoningiz kerak.
+
+  Doʻkon hali ulanmagan
+  Ulasangiz, qaysi tovar zarar berayotganini shu yerda aytaman.
+
+  Faqat oʻqiymiz. Narxingizni oʻzgartirmaymiz.
+  [Doʻkonni ulash]
+  [Namuna doʻkonni koʻrish]
+  [Kompyuter uchun havola]
+
+Odam: /tavsiya
+
+Narxla:
+  Hozir narxini oʻzgartirish kerak boʻlgan tovar yoʻq
+
+  Raqobatchi tovarining Uzumdagi havolasini shu yerga yuboring. Narxini sizniki bilan solishtirib, tavsiya beraman.
+  [Doʻkonim]
+
+Odam: uzum.uz/uz/product/termos-polat-424242?skuId=77&utm_source=x1
+
+Narxla:
+  Qaysi tovaringizga raqobatchi?
+  [Termos 1 litr]
+  [Choynak]
+
+Odam bosdi: Termos 1 litr
+
+Narxla:
+  termos polat Uzumda hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
+  [Uzumda ochish]
+
+Odam: qimmat ekan
+
+Narxla:
+  Summani raqam bilan yozing, masalan: 50 000
+
+Odam: 112
+
+Narxla:
+  Qaysi biri toʻgʻri?
+  [112 000 soʻm] [112 soʻm]
+
+Odam bosdi: 112 000 soʻm
+
+Narxla:
+  termos polat: 112 000 soʻm, yozib qoʻydim.
+  Termos 1 litr
+  Hozirgi narxingiz 119 000 soʻm
+
+  Tavsiya narx 110 800 soʻm
+  Eng arzon raqobatchi 112 000 soʻm. Shunda har biridan 12 136 soʻm qoladi.
+
+  Narxni Uzum kabinetida oʻzingiz qoʻyasiz.
+  [Tavsiya narxni nusxalash] [Batafsil]
+  [Tavsiyalar]
+
+Odam: https://uzum.uz/uz/product/kok-termos-55
+
+Narxla:
+  Qaysi tovaringizga raqobatchi?
+  [Termos 1 litr]
+  [Choynak]
+
+Odam: 70 000
+
+Narxla:
+  Qaysi tovaringizga raqobatchi?
+  [Termos 1 litr]
+  [Choynak]
+
+Odam bosdi: Termos 1 litr
+
+Narxla:
+  kok termos: 70 000 soʻm, yozib qoʻydim.
+  Termos 1 litr
+  Hozirgi narxingiz 119 000 soʻm
+
+  Bu raqobatchiga ergashmang
+  U 70 000 soʻmga sotyapti. Siz 93 300 soʻmdan past tushsangiz, zarar koʻrasiz.
+  [Eng past narxni nusxalash] [Batafsil]
+  [Tavsiyalar]
+
+Odam bosdi: Tavsiyalar
+
+Narxla (shu xabar yangilandi):
+  Tavsiyalar
+  Termos 1 litr: bu raqobatchiga ergashmang
+  [Termos 1 litr]
+  [Doʻkonim]
+
+Odam: https://uzum.uz/uz/product/choynak-1
+
+Narxla:
+  Bu oʻzingizning tovaringiz.
+  Choynak
+  Hozirgi narxingiz 99 000 soʻm
+
+  Tannarxi yozilmagan
+  Qanchaga olganingizni yozsangiz, qaysi narx foydali ekanini aytaman.
+  [Batafsil]
+  [Tavsiyalar]
+
+Odam: https://uzum.uz/uz/category/termos
+
+Narxla:
+  Bu Uzumdagi tovar havolasiga oʻxshamaydi.
+
+(besh kun o'tdi, ertalab)
+
+Narxla:
+  2 ta raqobatchi narxi eskirgan
+  3 kundan beri yangilanmagan. Uzumda koʻrib, yangi narxini yozsangiz, tavsiya yana aniq boʻladi.
+  [kok termos, 70 000 soʻm]
+  [termos polat, 112 000 soʻm]
+
+Odam bosdi: termos polat, 112 000 soʻm
+
+Narxla:
+  termos polat Uzumda hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
+  [Uzumda ochish]
+
+Odam: 60 000
+
+Narxla:
+  termos polat: 60 000 soʻm, yozib qoʻydim.
+  Termos 1 litr
+  Hozirgi narxingiz 119 000 soʻm
+
+  Raqobatchi narxini tekshiring
+  Narx birdan 112 000 soʻmdan 60 000 soʻmga tushgan. Xato yoki aldov boʻlishi mumkin.
+  [Tekshirdim, toʻgʻri] [Narxni yangilash]
+  [Batafsil]
+  [Keyingisi: kok termos]
+  [Tavsiyalar]
+
+Odam bosdi: Tekshirdim, toʻgʻri
+
+Narxla (shu xabar yangilandi):
+  Termos 1 litr
+  Hozirgi narxingiz 119 000 soʻm
+
+  Bu raqobatchiga ergashmang
+  U 60 000 soʻmga sotyapti. Siz 93 300 soʻmdan past tushsangiz, zarar koʻrasiz.
+  [Eng past narxni nusxalash] [Batafsil]
+  [Keyingisi: kok termos]
+  [Tavsiyalar]
+
+Odam bosdi: Keyingisi: kok termos
+
+Narxla:
+  kok termos Uzumda hozir qancha turibdi? Kartasiz narxini yozing, masalan: 104 000
+  [Uzumda ochish]
+
+Odam: 115 000
+
+Narxla:
+  kok termos: 115 000 soʻm, yozib qoʻydim.
+  Termos 1 litr
+  Hozirgi narxingiz 119 000 soʻm
+
+  Bu raqobatchiga ergashmang
+  U 60 000 soʻmga sotyapti. Siz 93 300 soʻmdan past tushsangiz, zarar koʻrasiz.
+  [Eng past narxni nusxalash] [Batafsil]
+  [Tavsiyalar]
+
+Odam: /dokon
+
+Narxla:
+  Aziz savdo
+  2 ta tovar: 0 tasi zararda, 0 tasida foyda kam.
+  1 tasining tannarxi yozilmagan.
+  Tovarlar oʻqilyapti.
+
+  1 ta tovarda narx boʻyicha tavsiya bor.
+  [Tavsiyalar]
+  [Doʻkonim]
+  [Kompyuter uchun havola]
+
+Odam: termos 58 000
+
+Narxla:
+  Qaysi biri?
+  [Термосы (Oshxona uchun)]
+  [Термосумки (Piknik va gril)]
+  [Термокружки (Oshxona uchun)]
+  [Термостатические головки и клапаны (Isitish)]
+  [Терморегулятор и термостат (Isitish)]
+  [Boshqa tovar]

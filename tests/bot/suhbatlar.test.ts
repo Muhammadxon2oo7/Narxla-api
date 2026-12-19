@@ -1,8 +1,9 @@
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { userByTelegram, ownerRepo } from "@/db/repo";
 import { sendAlerts } from "@/bot";
 import { telegram } from "./telegram";
 
+afterEach(() => void vi.useRealTimers());
 /**
  * Namuna suhbatlar: odam ko'radigan oyna yozuvi. Matn yoki tugma o'zgarsa, test farqni ko'rsatadi.
  * Yangilash: npx vitest run tests/bot/suhbatlar.test.ts -u
@@ -75,4 +76,44 @@ it("boshqa suhbatda inline rejim", async () => {
   const p = tg.person();
   for (const q of ["", "termos", "termos 58 000", "zzqqxx"]) await p.ask(q);
   await expect(tg.log.join("\n\n") + "\n").toMatchFileSnapshot("suhbatlar/inline.txt");
+});
+
+it("raqobatchi havolasi va tavsiyalar", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-19T05:00:00Z") });
+  const tg = telegram();
+  const p = tg.person(7);
+  await p.send("https://uzum.uz/uz/product/termos-polat-424242?skuId=77");
+  const u = userByTelegram(tg.db, 7);
+  const repo = ownerRepo(tg.db, u.id);
+  const shop = repo.saveShop(1, "Aziz savdo", "shifr");
+  const add = (n: number, title: string, price: number, cost: number | null) => {
+    const { id } = tg.db.prepare("INSERT INTO products (shop_id, marketplace, external_product, external_sku, title, category_id, price, seen_at) VALUES (?, 'uzum', ?, ?, ?, 11931, ?, '') RETURNING id").get(shop, n, n, title, price) as { id: number };
+    if (cost) repo.setCost(id, cost, "hand");
+  };
+  add(1, "Choynak", 99_000, null);
+  add(2, "Termos 1 litr", 119_000, 58_000);
+  await p.send("/tavsiya");
+  await p.send("uzum.uz/uz/product/termos-polat-424242?skuId=77&utm_source=x1");
+  await p.tap("Termos 1 litr");
+  await p.send("qimmat ekan");
+  await p.send("112");
+  await p.tap("112 000 so\u02BBm");
+  await p.send("https://uzum.uz/uz/product/kok-termos-55");
+  await p.send("70 000");
+  await p.tap("Termos 1 litr");
+  await p.tap("Tavsiyalar");
+  await p.send("https://uzum.uz/uz/product/choynak-1");
+  await p.send("https://uzum.uz/uz/category/termos");
+  tg.log.push("(besh kun o'tdi, ertalab)");
+  vi.setSystemTime(new Date("2026-12-24T05:00:00Z"));
+  await sendAlerts(tg.bot, tg.db, "https://narxla.example", new Date(), 0);
+  await sendAlerts(tg.bot, tg.db, "https://narxla.example", new Date(), 0);
+  await p.tap("termos polat, 112 000 so\u02BBm");
+  await p.send("60 000");
+  await p.tap("Tekshirdim, to\u02BBg\u02BBri");
+  await p.tap("Keyingisi: kok termos");
+  await p.send("115 000");
+  await p.send("/dokon");
+  await p.send("termos 58 000");
+  await expect(tg.log.join("\n\n") + "\n").toMatchFileSnapshot("suhbatlar/raqobatchi.txt");
 });
