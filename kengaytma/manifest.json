@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Narxla",
-  "version": "1.0.0",
-  "description": "Uzumda o'zingiz ochgan raqobatchi sahifasidan narxni o'qib, Narxla hisobingizga yozadi.",
-  "permissions": ["storage"],
+  "version": "1.1.0",
+  "description": "O'zingiz ochgan raqobatchi sahifasidan narxni o'qib, Narxla hisobingizga yozadi.",
+  "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": ["__APP__/*"],
   "background": { "service_worker": "fon.js" },
   "content_scripts": [{ "matches": ["https://uzum.uz/*product/*"], "js": ["oqish.js", "sahifa.js"], "run_at": "document_idle" }],

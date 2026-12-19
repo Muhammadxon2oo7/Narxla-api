@@ -4,14 +4,19 @@ import { openDb, type Db } from "@/db";
 import { createLocalUser, ownerRepo } from "@/db/repo";
 import { createDevice, devices, DEVICES_MAX, deviceUser, removeDevice } from "@/server/devices";
 import { extensionFiles, extensionZip } from "@/server/extension";
-import { applyPage, PageRead, watchState } from "@/server/page-read";
+import { applyPage, applyRead, PageRead, watchState } from "@/server/page-read";
+import { rivalLink } from "@/server/watch";
 import { syncShop } from "@/sync/shop";
 import type { UzumReader } from "@/uzum/client";
 import { pollService, priceAt, readService, ServiceError } from "@/watch/service";
 
 type Page = PageRead["page"];
+type Shop = { url: string; title: string; seller: string; price: number | null; inStock: boolean };
 const source = (f: string) => readFileSync(`kengaytma/${f}`, "utf8");
 const readPage = new Function(`${source("oqish.js")}; return readPage;`)() as (texts: string[], href: string) => Page | null;
+
+const readShop = new Function(`${source("dokon.js").replace(/^typeof document[\s\S]*$/m, "")}; return readShop;`)() as (got: { ld: string[]; meta: [string, string][]; props: [string, string][]; title: string; href: string }) => Shop | null;
+const shopPage = (o: Partial<Parameters<typeof readShop>[0]> = {}) => readShop({ ld: [], meta: [], props: [], title: "Termos 1 l", href: "https://dokon.uz/tovar/termos-1?utm_source=x", ...o });
 
 const offer = (price: unknown, o: object = {}) => ({ "@type": "Offer", priceCurrency: "UZS", price, availability: "https://schema.org/InStock", seller: { name: "Do'kon B" }, ...o });
 const single = (o: object = {}) => JSON.stringify({ "@graph": [{ "@type": "WebPage" }, { "@type": "Product", "@id": "https://uzum.uz/ru/product/termos-777", name: "Termos", sku: "71", offers: offer(95_000), ...o }] });
@@ -33,15 +38,50 @@ describe("sahifadan narx o'qish", () => {
   });
 });
 
+describe("boshqa do'kon sahifasi", () => {
+  const ld = (x: object) => [JSON.stringify(x)];
+  const product = (offers: unknown, o: object = {}) => ({ "@type": "Product", name: "Po'lat termos", offers, ...o });
+  it("schema.org yozuvidan: oddiy, oraliqli, turlari bor", () => {
+    expect(shopPage({ ld: ld(product(offer("95000.00"))) })).toEqual({ url: "https://dokon.uz/tovar/termos-1", title: "Po'lat termos", seller: "Do'kon B", price: 95_000, inStock: true });
+    expect(shopPage({ ld: ld({ "@graph": [product({ "@type": "AggregateOffer", lowPrice: 88_000, highPrice: 99_000, priceCurrency: "UZS" })] }) })!.price).toBe(88_000);
+    expect(shopPage({ ld: ld(product(undefined, { "@type": ["ProductGroup"], hasVariant: [product(offer(70_000, { availability: "OutOfStock" })), product(offer(91_000)), product(offer(96_000))] })) })).toMatchObject({ price: 91_000, inStock: true });
+    expect(shopPage({ ld: ld(product({ "@type": "Offer", priceSpecification: { price: "1 290 000", priceCurrency: "UZS" } })) })!.price).toBe(1_290_000);
+    expect(shopPage({ ld: ld(product(offer(5_000, { availability: "https://schema.org/OutOfStock" }))) })).toMatchObject({ price: 5_000, inStock: false });
+  });
+  it("meta teg va itemprop'dan", () => {
+    expect(shopPage({ meta: [["product:price:amount", "120,000"], ["product:price:currency", "UZS"], ["og:title", "Choynak"], ["og:site_name", "Dokon"]] })).toMatchObject({ price: 120_000, title: "Choynak", seller: "Dokon" });
+    expect(shopPage({ props: [["price", "45 000"], ["priceCurrency", "UZS"]] })!.price).toBe(45_000);
+  });
+  it("boshqa valyuta, bir necha tovar yoki shubhali narx o'qilmaydi: odam o'zi yozadi", () => {
+    for (const got of [
+      { ld: ld(product(offer(99, { priceCurrency: "USD" }))) }, { ld: ld(product(offer("95 ming"))) }, { ld: ["{", "null"] }, {},
+      { ld: ld({ "@graph": [product(offer(1_000)), product(offer(2_000))] }) },
+      { meta: [["product:price:amount", "99"], ["product:price:currency", "USD"]] as [string, string][] },
+      { props: [["price", "45000"], ["price", "47000"], ["priceCurrency", "UZS"]] as [string, string][] },
+    ]) expect(shopPage(got)).toMatchObject({ price: null, seller: "dokon.uz" });
+  });
+  it("bir necha tovardan shu manzildagisi tanlanadi", () => {
+    expect(shopPage({ ld: ld({ "@graph": [product(offer(1_000), { url: "/boshqa" }), product(offer(2_000), { url: "/tovar/termos-1/" })] }) })!.price).toBe(2_000);
+  });
+  it("Uzum, http va bosh sahifa bu yo'l bilan o'qilmaydi", () => {
+    for (const href of ["https://uzum.uz/uz/search?query=x", "https://m.uzum.uz/product/x-1", "http://dokon.uz/tovar/1", "https://dokon.uz/", "chrome://extensions/"]) expect(shopPage({ href })).toBeNull();
+  });
+  it("manzil serverdagi bilan bir xil chiqadi, aks holda kuzatuvdagi tovar tanilmay qoladi", () => {
+    for (const href of ["https://dokon.uz/tovar/termos-1?utm_source=x", "https://www.dokon.uz/p.php?id=55&utm=1&skuId=7#sharh", "https://market.yandex.uz/product--termos/123?sku=9&clid=1"]) expect(rivalLink(href)!.url).toBe(shopPage({ href })!.url);
+    expect(rivalLink("https://dokon.uz/p.php?id=55&utm=1")!.url).toBe("https://dokon.uz/p.php?id=55");
+  });
+});
+
 describe("kengaytma xavfsizligi", () => {
   it("Uzum sahifasida faqat o'qiydi: bosish, yozish, tarmoq yo'q", () => {
-    for (const f of ["oqish.js", "sahifa.js"]) expect(source(f), f).not.toMatch(/fetch|XMLHttp|\.click\(|\.value\s*=|innerHTML|submit|createElement|location\s*=|eval/);
+    for (const f of ["oqish.js", "sahifa.js", "dokon.js"]) expect(source(f), f).not.toMatch(/fetch|XMLHttp|\.click\(|\.value\s*=|innerHTML|submit|createElement|location\s*=|eval/);
     expect(source("fon.js").match(/fetch\([^,]+/g)).toEqual(["fetch(`${APP}/api/kuzatuv`"]);
     expect(source("oyna.js")).not.toMatch(/innerHTML|insertAdjacent|fetch\(|eval/);
   });
   it("ruxsatlar eng kam", () => {
     const m = JSON.parse(source("manifest.json"));
-    expect(m.permissions).toEqual(["storage"]);
+    // activeTab: boshqa sayt faqat belgi bosilganda va faqat ochiq varaqda o'qiladi. Doimiy ruxsat so'ralmaydi.
+    expect(m.permissions).toEqual(["activeTab", "scripting", "storage"]);
     expect(m.host_permissions).toEqual(["__APP__/*"]);
     expect(m.content_scripts).toHaveLength(1);
     expect(m.content_scripts[0].matches).toEqual(["https://uzum.uz/*product/*"]);
@@ -51,7 +91,7 @@ describe("kengaytma xavfsizligi", () => {
     for (const [name, text] of files) expect(text, name).not.toContain("__APP__");
     const used = [...files.get("oyna.js")!.matchAll(/t\("([\w.]+)"/g)].map((m) => m[1]!);
     const texts = new Function(`${files.get("matn.js")}; return MATN;`)() as Record<string, Record<string, string>>;
-    for (const lang of ["uz", "uzc", "ru"]) for (const key of [...used, "ext.old", "ext.idle", "ext.err.code", "ext.err.full", "ext.err.net"]) expect(texts[lang]![key], `${lang} ${key}`).toBeTruthy();
+    for (const lang of ["uz", "uzc", "ru"]) for (const key of [...used, "ext.old", "ext.idle", "ext.update", "ext.err.code", "ext.err.full", "ext.err.net"]) expect(texts[lang]![key], `${lang} ${key}`).toBeTruthy();
     expect(extensionZip().subarray(0, 4).toString("latin1")).toBe("PK\x03\x04");
   });
 });
@@ -101,6 +141,22 @@ describe("kengaytmadan kelgan narx", () => {
     expect(applyPage(db, alice, { page: page({ product: 1, url: "https://uzum.uz/uz/product/x-1" }), for: mine }, now)).toBe("bad");
     expect(applyPage(db, createLocalUser(db), { page: page(), for: mine }, now)).toBe("bad");
     expect(ownerRepo(db, alice).rivals()).toEqual([]);
+  });
+  it("boshqa do'kondan: qo'shiladi, yangilanadi, Uzum manzili bu yo'ldan o'tmaydi", () => {
+    const shop = { url: "https://dokon.uz/tovar/termos-1", title: "Po'lat termos", seller: "Do'kon D", price: 92_000, inStock: true, typed: false };
+    expect(PageRead.safeParse({ shop, for: mine }).success).toBe(true);
+    expect(PageRead.safeParse({ shop: { ...shop, price: null } }).success).toBe(false);
+    expect(applyRead(db, alice, { shop }, now)).toBe("ok");
+    expect(ownerRepo(db, alice).rivals()).toEqual([]);
+    expect(applyRead(db, alice, { shop, for: mine }, now)).toBe("ok");
+    expect(applyRead(db, alice, { shop: { ...shop, price: 85_000 } }, now)).toBe("ok");
+    expect(ownerRepo(db, alice).rivals()).toMatchObject([{ url: shop.url, price: 85_000, prev: 92_000, source: "page", seller: "Do'kon D" }]);
+    expect(ownerRepo(db, alice).alerts().map((a) => a.kind)).toEqual(["rival"]);
+    applyRead(db, alice, { shop: { ...shop, price: 84_000, typed: true } }, now);
+    expect(ownerRepo(db, alice).rivals()).toMatchObject([{ price: 84_000, source: "hand" }]);
+    expect(watchState(db, alice, now.getTime()).watched).toMatchObject([{ product: null, url: shop.url, for: mine }]);
+    for (const url of ["https://uzum.uz/uz/product/termos-777", "https://uzum.uz/uz/category/x", "http://dokon.uz/x/1"]) expect(applyRead(db, alice, { shop: { ...shop, url }, for: mine }, now)).toBe("bad");
+    expect(applyRead(db, createLocalUser(db), { shop, for: mine }, now)).toBe("bad");
   });
   it("oynaga tannarx va foyda berilmaydi", () => {
     applyPage(db, alice, { page: page(), for: mine }, now);

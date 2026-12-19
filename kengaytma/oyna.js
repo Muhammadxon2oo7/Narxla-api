@@ -29,7 +29,12 @@ function connect(error) {
 
 async function currentPage() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return tab?.id === undefined ? null : chrome.tabs.sendMessage(tab.id, "oqi").catch(() => null);
+  if (tab?.id === undefined) return null;
+  const uzum = await chrome.tabs.sendMessage(tab.id, "oqi").catch(() => null);
+  if (uzum) return uzum;
+  // Boshqa do'kon: sahifa faqat shu oyna ochilganda va faqat ochiq turgan varaqda o'qiladi.
+  const got = await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["dokon.js"] }).catch(() => []);
+  return got[0]?.result ? { shop: got[0].result } : null;
 }
 
 function priceOf(page) {
@@ -41,6 +46,7 @@ async function start(state, error) {
   lang = state.lang;
   document.documentElement.lang = lang === "ru" ? "ru" : "uz";
   const page = await currentPage();
+  if (page?.shop) return startShop(state, page.shop, error);
   if (!page) {
     const old = state.watched.filter((w) => !w.fresh && w.url);
     return show(
@@ -63,6 +69,41 @@ async function start(state, error) {
     start(r.ok ? r.state : state, r.error);
   };
   show(...head, mine.length ? el("p", { textContent: t("ext.watching") }) : null, ...(free.length ? [el("label", {}, t("ext.for"), select), button] : []), error ? note(error) : null);
+}
+
+/** Uzumdan boshqa do'kon. Narx sahifada yozilmagan bo'lsa, odam ko'rib turganini yozadi. */
+async function startShop(state, shop, error, asked) {
+  const mine = state.watched.filter((w) => w.url === shop.url);
+  if (mine.length && shop.price && !asked) {
+    const r = await ask({ shop: { ...shop, typed: false } });
+    return startShop(r.ok ? r.state : state, shop, r.error, true);
+  }
+  const taken = new Set(mine.map((w) => w.for));
+  const free = state.products.filter((p) => !taken.has(p.id));
+  const input = shop.price ? null : el("input", { type: "text", inputMode: "numeric", autocomplete: "off", maxLength: 14 });
+  const price = () => shop.price ?? Number(input.value.replace(/\D/g, ""));
+  const send = async (button, body) => {
+    if (!(price() > 0)) return input.focus();
+    button.disabled = true;
+    const read = { ...shop, price: price(), typed: !shop.price };
+    const r = await ask(body ? { add: { shop: read, for: body } } : { shop: read });
+    startShop(r.ok ? r.state : state, r.ok ? { ...shop, price: read.price } : shop, r.error, true);
+  };
+  const select = el("select", {}, ...free.map((p) => el("option", { value: String(p.id), textContent: p.title })));
+  const add = el("button", { textContent: t("ext.add") });
+  add.onclick = () => send(add, Number(select.value));
+  const update = el("button", { textContent: t("ext.update") });
+  update.onclick = () => send(update);
+  show(
+    el("h1", { textContent: shop.title }),
+    shop.price ? el("p", { className: "price", textContent: som(shop.price) }) : el("p", { textContent: t("ext.noprice") }),
+    shop.seller ? el("p", { className: "muted", textContent: shop.seller }) : null,
+    mine.length && shop.price && !error ? el("p", { textContent: t("ext.watching") }) : null,
+    input ? el("label", {}, t("ext.price"), input) : null,
+    mine.length && input ? update : null,
+    ...(free.length ? [el("label", {}, t("ext.for"), select), add] : []),
+    error ? note(error) : null,
+  );
 }
 
 ask({}).then((r) => (r.ok ? start(r.state) : connect(r.error === "code" ? null : r.error)));

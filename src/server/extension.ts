@@ -4,7 +4,7 @@ import { LANGS, messages, type MessageKey } from "@/i18n";
 import { appUrl } from "./url";
 import { zip } from "./zip";
 
-const FILES = ["manifest.json", "oqish.js", "sahifa.js", "fon.js", "oyna.html", "oyna.css", "oyna.js"] as const;
+const FILES = ["manifest.json", "oqish.js", "sahifa.js", "dokon.js", "fon.js", "oyna.html", "oyna.css", "oyna.js"] as const;
 
 /** Kengaytma fayllari shu serverning manzili va matnlari bilan. */
 export function extensionFiles(): { name: string; data: Buffer }[] {

@@ -28,6 +28,10 @@ async function handle(m) {
     const now = await load(false);
     return now.ok && now.state.watched.some((w) => w.product === m.page.product) ? call("POST", { page: m.page }) : now;
   }
+  if (m.shop) {
+    const now = await load(false);
+    return now.ok && now.state.watched.some((w) => w.url === m.shop.url) ? call("POST", { shop: m.shop }) : now;
+  }
   if (m.add) return call("POST", m.add);
   if (m.code) {
     await chrome.storage.local.set({ code: m.code });

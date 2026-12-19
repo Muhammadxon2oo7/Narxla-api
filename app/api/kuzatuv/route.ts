@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { forward } from "@/server/api";
 import { deviceUser } from "@/server/devices";
 import { allow } from "@/server/limit";
-import { applyPage, PageRead, watchState } from "@/server/page-read";
+import { applyRead, PageRead, watchState } from "@/server/page-read";
 
 const HEADERS = { "Cache-Control": "no-store" };
 const empty = (status: number) => new NextResponse(null, { status, headers: HEADERS });
@@ -37,6 +37,6 @@ export async function POST(request: Request) {
   }
   const parsed = PageRead.safeParse(body);
   if (!parsed.success) return empty(400);
-  const result = applyPage(db(), user, parsed.data);
+  const result = applyRead(db(), user, parsed.data);
   return result === "ok" ? NextResponse.json(watchState(db(), user), { headers: HEADERS }) : empty(result === "full" ? 409 : 400);
 }

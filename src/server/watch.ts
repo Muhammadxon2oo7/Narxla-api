@@ -115,13 +115,15 @@ export function readLink(text: string): (RivalLink & { product: number }) | null
 }
 
 const isUzum = (text: string) => /(?:^|[\s/.(])uzum\.uz\//i.test(text);
-/** Istalgan marketdagi tovar sahifasi. Faqat https va faqat manzilning o'zi: kuzatuv belgilari saqlanmaydi. */
+/** Istalgan marketdagi tovar sahifasi. Faqat https va faqat tovarni taniydigan qismi: kuzatuv belgilari saqlanmaydi. */
 export function rivalLink(text: string): RivalLink | null {
   if (isUzum(text)) return readLink(text);
   const raw = text.match(/https:\/\/[^\s<>"']+/i)?.[0];
   if (!raw || !URL.canParse(raw)) return null;
-  const { hostname, pathname, username, port } = new URL(raw);
+  const { hostname, pathname, username, port, searchParams } = new URL(raw);
   if (!hostname.includes(".") || /^[\d.]+$/.test(hostname) || username || port || pathname.length < 3) return null;
-  return { product: null, sku: null, url: `https://${hostname}${pathname}`.slice(0, 600), name: hostname.replace(/^(?:www|m)\./, "") };
+  // Ayrim do'konda tovar raqami so'rov qismida turadi: faqat o'sha qoladi.
+  const ids = [...searchParams].filter(([k, v]) => /^(?:id|pid|sku|skuid|item|itemid|offerid|variant|product|product_?id)$/i.test(k) && /^[\w-]{1,40}$/.test(v)).map(([k, v]) => `${k}=${v}`).join("&");
+  return { product: null, sku: null, url: `https://${hostname}${pathname}${ids && `?${ids}`}`.slice(0, 600), name: hostname.replace(/^(?:www|m)\./, "") };
 }
 export const hasLink = (text: string) => isUzum(text) || /https:\/\/\S/i.test(text);
