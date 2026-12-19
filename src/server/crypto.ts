@@ -37,6 +37,9 @@ function ring(): Ring {
   return (cached = parseKeys(text));
 }
 
+/** Sir noto'g'ri bo'lsa, buni birinchi do'kon ulanganda emas, ishga tushishda bilamiz. */
+export const checkSecrets = () => void ring();
+
 export function seal(plain: string, context: string, keys: Ring = ring()): string {
   const { name, key } = keys[0]!;
   const iv = randomBytes(12);

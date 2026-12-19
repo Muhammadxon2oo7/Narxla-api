@@ -1,5 +1,6 @@
 import { createBot, describe, sendAlerts } from "@/bot";
 import { db } from "@/db";
+import { checkSecrets } from "@/server/crypto";
 import { errorKind, log } from "@/server/log";
 import { appUrl } from "@/server/url";
 import { dueShops, syncShop } from "@/sync/shop";
@@ -13,6 +14,12 @@ export function boot() {
   if (holder.__narxlaBoot) return;
   holder.__narxlaBoot = true;
   installUzumGuard();
+  try {
+    checkSecrets();
+  } catch (e) {
+    console.error((e as Error).message);
+    process.exit(1);
+  }
 
   const token = process.env.BOT === "0" ? "" : (process.env.BOT_TOKEN ?? "");
   const bot = token ? createBot(token, db(), appUrl()) : null;
