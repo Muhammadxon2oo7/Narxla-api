@@ -20,7 +20,7 @@ flowchart LR
   vaqt --> bot
 ```
 
-Hammasi bitta jarayon: sayt, bot va davriy ish. Kod qayerda:
+Hammasi bitta jarayon: sayt, bot va davriy ish. Xohlansa, saytning o'zi alohida turadi (16-qaror). Kod qayerda:
 
 | Papka | Ichida |
 | --- | --- |
@@ -86,6 +86,10 @@ Do'kon sahifasining tepasida nima qilish kerakligi turadi: ko'pi bilan to'rtta i
 
 **15. Bir tovarning turlari bitta qatorda.**
 O'n xil o'lchamli ko'ylak o'nta qator bo'lsa, muhim tovar ko'rinmay qoladi. Turlar yig'iladi, bittasi zararda bo'lsa butun qator zarar belgisini oladi.
+
+**16. Sayt va server ajralishi mumkin, kod bitta.**
+Bazaga tegadigan hamma ish `src/server/back.ts` da. Sahifalar uni `src/server/api.ts` orqali chaqiradi: `BACKEND_URL` bo'lmasa to'g'ridan-to'g'ri, bo'lsa himoyalangan `/api/ichki` orqali. Kirmagan odamning sahifalari serverga umuman bormaydi, shuning uchun server to'xtasa ham hisob va namuna do'kon ishlaydi.
+Muqobil: ikkita alohida loyiha. Unda turlar va matnlar ikki joyda takrorlanadi. Narxi: kirgan odamning har sahifasi bitta qo'shimcha so'rov. Brauzer sinovlari ikkala holatda ham o'tkaziladi (`AJRAT=1 npm run e2e`), saytga esa ataylab yaroqsiz baza yo'li beriladi.
 
 ## Tezlik
 

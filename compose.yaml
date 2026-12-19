@@ -1,9 +1,29 @@
 services:
-  narxla:
+  narxla: &narxla
     build: .
+    image: narxla
     env_file: .env
-    ports: ["127.0.0.1:3000:3000"]
+    environment: { PORT: "3000", DATABASE_PATH: /data/narxla.db }
+    ports: ["127.0.0.1:${HOST_PORT:-3000}:3000"]
     volumes: ["malumot:/data"]
     restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    mem_limit: 1g
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+  # Har kuni bitta nusxa, 7 kun saqlanadi. Sirlar bu idishga berilmaydi.
+  zaxira:
+    <<: *narxla
+    env_file: []
+    ports: []
+    environment: { DATABASE_PATH: /data/narxla.db, BACKUP_DIR: /zaxira }
+    volumes: ["malumot:/data", "zaxira:/zaxira"]
+    command: ["node", "scripts/zaxira.mjs"]
+    healthcheck: { disable: true }
+    depends_on: { narxla: { condition: service_healthy } }
+    mem_limit: 256m
 volumes:
   malumot:
+  zaxira:

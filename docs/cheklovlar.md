@@ -37,6 +37,6 @@ Quyidagilar yurist tasdiqlashi kerak bo'lgan ochiq savollar, xulosa emas.
 
 ## Texnik chegaralar
 
-- Bitta server, bitta nusxa. Yuzlab do'kon uchun yetadi deb baholaymiz, yuklama sinovi o'tkazilmagan.
+- Bitta server, bitta nusxa. Sayt alohida tursa ham baza bitta joyda. Yuzlab do'kon uchun yetadi deb baholaymiz, yuklama sinovi o'tkazilmagan.
 - Narx kuniga 4 marta o'qiladi. Ikki o'qish orasidagi qisqa pasayish ko'rinmay qolishi mumkin.
 - Tariflar faylda turadi. Uzum tarifni o'zgartirsa, yangi fayl qo'shish kerak, tekshirilgan sana ekranda ko'rinadi.

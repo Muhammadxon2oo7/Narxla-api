@@ -62,17 +62,48 @@ domeningiz {
 
 Tekshirish: `curl https://domeningiz/api/holat` javobi `{"ok":true}` bo'lishi kerak.
 
-## 5. Zaxira nusxa
+## 5. Sayt Vercel'da, server o'zingizda
 
-Ishlab turgan bazani oddiy nusxalash buzilgan fayl berishi mumkin. To'g'ri yo'li:
+Sahifalarni Vercel chizadi. Baza, shifr siri, bot va Uzum kalitlari faqat serverda turadi.
+
+**Server.** 4-bo'limdagidek, `.env` da qo'shimcha:
+
+| O'zgaruvchi | Qiymat |
+| --- | --- |
+| `APP_URL` | saytning manzili: `https://domeningiz` |
+| `API_URL` | serverning manzili: `https://api.domeningiz` |
+| `BACKEND_SECRET` | `openssl rand -hex 32` bergan satr |
+| `WEBHOOK_SECRET` | yana bitta `openssl rand -hex 32`. Shunda Telegram xabarlarni o'zi yuboradi |
+| `HOST_PORT` | `8170` |
+
+nginx namunasi: [deploy/nginx.conf](../deploy/nginx.conf). Undan faqat `/api` ostidagi beshta manzil ochiladi.
+
+**Vercel.** Repo'ni import qiling va Production muhitiga yozing:
+
+| O'zgaruvchi | Qiymat |
+| --- | --- |
+| `APP_URL` | `https://domeningiz` |
+| `BACKEND_URL` | `https://api.domeningiz` |
+| `BACKEND_SECRET` | serverdagi bilan aynan bir xil |
+| `BOT_USERNAME` | bot nomi, @ belgisisiz |
+
+`SECRET_KEYS` va `BOT_TOKEN` Vercel'ga yozilmaydi. Preview muhitiga ham `BACKEND_SECRET` bermang: sinov nusxasi haqiqiy bazaga ulanib qoladi.
+
+Tekshirish: `https://domeningiz/api/holat` ham, `https://api.domeningiz/api/holat` ham `"ok":true` qaytaradi.
+
+Ikkalasini birga yangilang, avval serverni.
+
+## 6. Zaxira nusxa
+
+`zaxira` xizmati har kuni nusxa oladi, butunligini tekshiradi va oxirgi 7 tasini saqlaydi. Nusxa shu serverning o'zida turadi: disk ishdan chiqsa, u ham ketadi. Vaqti-vaqti bilan boshqa joyga ko'chiring. Hozir olish:
 
 ```bash
-docker compose exec narxla node -e "require('better-sqlite3')('/data/narxla.db').backup('/data/nusxa.db')"
+docker compose exec zaxira node scripts/zaxira.mjs --bir
 ```
 
 Nusxani va `SECRET_KEYS` ni alohida joylarda saqlang: ikkalasi birga o'g'irlansa, kalitlar ochiladi.
 
-## 6. Yangi tarif
+## 7. Yangi tarif
 
 [Uzum jadvalini](https://docs.google.com/spreadsheets/d/1J9EQEJqZcF3eRS4nLLAjR0M8jcb0QabZGFpfIP_mpRU) CSV qilib saqlang. Birinchi sana stavka amal qila boshlagan kun, ikkinchisi siz tekshirgan kun:
 

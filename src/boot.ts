@@ -4,7 +4,7 @@ import { ownerRepo } from "@/db/repo";
 import { checkSecrets } from "@/server/crypto";
 import { botState } from "@/server/bot-state";
 import { errorKind, log } from "@/server/log";
-import { appUrl } from "@/server/url";
+import { apiUrl, appUrl } from "@/server/url";
 import { dueShops, syncShop } from "@/sync/shop";
 import { pollService } from "@/watch/service";
 import { installUzumGuard } from "@/uzum/guard";
@@ -27,7 +27,7 @@ export function boot() {
 
   const token = process.env.BOT === "0" ? "" : (process.env.BOT_TOKEN ?? "");
   const secret = process.env.WEBHOOK_SECRET ?? "";
-  const webhook = secret !== "" && appUrl().startsWith("https:");
+  const webhook = secret !== "" && apiUrl().startsWith("https:");
   if (secret && !/^[\w-]{24,256}$/.test(secret)) {
     console.error("WEBHOOK_SECRET kamida 24 belgi bo'lsin: faqat harf, raqam, _ va -");
     process.exit(1);
@@ -74,7 +74,7 @@ export function boot() {
     try {
       if (webhook) {
         await bot.init();
-        await bot.api.setWebhook(`${appUrl()}/api/bot`, { secret_token: secret, allowed_updates: UPDATES, max_connections: 20 });
+        await bot.api.setWebhook(`${apiUrl()}/api/bot`, { secret_token: secret, allowed_updates: UPDATES, max_connections: 20 });
         Object.assign(botState, { bot, secret, now: "webhook" });
         log("bot_started");
       } else await bot.start({ allowed_updates: UPDATES, onStart: () => { botState.now = "polling"; log("bot_started"); } });

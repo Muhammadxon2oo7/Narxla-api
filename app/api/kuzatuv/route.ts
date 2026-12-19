@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
+import { forward } from "@/server/api";
 import { deviceUser } from "@/server/devices";
 import { allow } from "@/server/limit";
 import { applyPage, PageRead, watchState } from "@/server/page-read";
@@ -14,11 +15,15 @@ function enter(request: Request): number | NextResponse {
   if (user === null) return empty(401);
   return allow(`kuzatuv:${user}`, 90) ? user : empty(429);
 }
-export function GET(request: Request) {
+export async function GET(request: Request) {
+  const far = await forward(request);
+  if (far) return far;
   const user = enter(request);
   return typeof user === "number" ? NextResponse.json(watchState(db(), user), { headers: HEADERS }) : user;
 }
 export async function POST(request: Request) {
+  const far = await forward(request);
+  if (far) return far;
   const user = enter(request);
   if (typeof user !== "number") return user;
   if (Number(request.headers.get("content-length") ?? 0) > 60_000) return empty(413);

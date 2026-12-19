@@ -1,14 +1,10 @@
 import { NextResponse } from "next/server";
-import { board } from "@/server/board";
-import { exportCsv } from "@/server/csv";
-import { currentLang, owner } from "@/server/web";
-import { tashkentDay } from "@/tariffs";
+import { api } from "@/server/api";
 
 export async function GET() {
-  const o = await owner();
-  if (!o) return new NextResponse(null, { status: 401 });
-  const products = o.repo.products();
-  return new NextResponse(exportCsv(await currentLang(), board(o.user, products, () => []).items, products), {
-    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="narxla-${tashkentDay()}.csv"`, "Cache-Control": "no-store" },
+  const file = await api.costsFile();
+  if (!file) return new NextResponse(null, { status: 401 });
+  return new NextResponse(file.text, {
+    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${file.name}"`, "Cache-Control": "no-store" },
   });
 }

@@ -1,0 +1,319 @@
+import { after } from "next/server";
+import { z } from "zod";
+import { RULES } from "@/core/advice";
+import { MAX_FILE, MAX_SHOPS } from "@/core/market";
+import { MAX_SOM } from "@/core/money";
+import { db } from "@/db";
+import { ownerRepo, userByTelegram, type Lang, type OwnerRepo, type Shop, type User } from "@/db/repo";
+import { isLang, translator, type MessageKey } from "@/i18n";
+import { importTable } from "@/sync/table";
+import { keyContext, raiseAlerts, syncShop } from "@/sync/shop";
+import { category, tashkentDay } from "@/tariffs";
+import { createUzumReader, UzumError } from "@/uzum/client";
+import { board, groupCounts, grouped } from "./board";
+import { missingCosts } from "./costs";
+import { seal, verifyInitData } from "./crypto";
+import { exportCsv, readCosts } from "./csv";
+import { createDevice, devices, removeDevice } from "./devices";
+import { allow } from "./limit";
+import { productProps } from "./product-props";
+import { closeSession, openSession, peekLoginLink, sessionUser, useLoginLink as spendLoginLink } from "./session";
+import { statistics, statsFrom } from "./stats";
+import { COLUMNS, openTable, tableItems, type Column, type ColumnMap, type Table } from "./table";
+import { todo } from "./todo";
+import { advices, recordRival, rivalLink } from "./watch";
+
+/**
+ * Bazaga tegadigan hamma ish shu yerda. Sahifa va tugmalar uni `api` orqali chaqiradi:
+ * bitta serverda to'g'ridan-to'g'ri, sayt alohida joyda tursa ichki manzil orqali.
+ * Kim so'rayotgani har safar kirish belgisidan aniqlanadi, chaqiruvchi aytgan raqamga ishonilmaydi.
+ */
+export interface Caller {
+  token: string | null;
+  /** Odam tanlagan til. null: akkauntidagi til. */
+  lang: Lang | null;
+  ip: string | null;
+}
+export interface Outcome {
+  ok: boolean;
+  error?: MessageKey;
+  count?: number;
+  skipped?: number[];
+}
+export interface TableLook {
+  error?: MessageKey;
+  table?: { head: string[]; sample: string[][]; map: ColumnMap; count: number; skipped: string[]; skippedCount: number };
+}
+/** Forma: matn maydonlari va bitta fayl, base64. */
+export interface Sent {
+  fields: Record<string, string>;
+  file: string | null;
+}
+/** Shifrlangan kalit sahifalarga berilmaydi. */
+export type ShopInfo = Pick<Shop, "id" | "marketplace" | "name" | "commission" | "delivery" | "status" | "synced_at">;
+export type Entered = { state: "in"; session: string; lang: Lang } | { state: "other"; from: string; to: string } | { state: "no" } | { state: "busy" };
+
+interface Owner {
+  user: User;
+  repo: OwnerRepo;
+}
+const fail = (error: MessageKey): Outcome => ({ ok: false, error });
+const OK: Outcome = { ok: true };
+const info = ({ id, marketplace, name, commission, delivery, status, synced_at }: Shop): ShopInfo => ({ id, marketplace, name, commission, delivery, status, synced_at });
+
+function who(token: string | null): Owner | null {
+  const id = token ? sessionUser(db(), token) : null;
+  if (id === null) return null;
+  const repo = ownerRepo(db(), id);
+  const user = repo.user();
+  return user ? { user, repo } : null;
+}
+/** Kirmagan odamga null. */
+const mine = <A extends unknown[], R>(job: (o: Owner, c: Caller, ...args: A) => R) =>
+  async (c: Caller, ...args: A): Promise<Awaited<R> | null> => {
+    const o = who(c.token);
+    return o ? await job(o, c, ...args) : null;
+  };
+/** Odam qo'lda bunchalik tez saqlay olmaydi. */
+const calm = (o: Owner) => allow(`do:${o.user.id}`, 120);
+/** Egasi raqamni o'zgartirgach holatlar qayta hisoblanadi, lekin xabar yuborilmaydi. */
+function settle(o: Owner) {
+  for (const shop of o.repo.shops()) raiseAlerts(db(), shop, new Date().toISOString(), true);
+}
+
+const Settings = z.object({
+  tax_regime: z.enum(["yatt", "self", "company", "unknown"]),
+  payout: z.enum(["biweekly", "weekly", "daily", "urgent"]),
+  ads: z.int().min(0).max(5_000),
+  returns: z.int().min(0).max(5_000),
+  margin: z.int().min(100).max(6_000),
+  notify: z.union([z.literal(0), z.literal(1)]),
+  digest: z.union([z.literal(0), z.literal(1)]),
+  quiet_from: z.int().min(0).max(23),
+  quiet_to: z.int().min(0).max(23),
+}).partial().strict();
+export type SettingsPatch = z.infer<typeof Settings>;
+
+const day = z.iso.date();
+const ItemPatch = z.object({
+  cost: z.int().min(1).max(MAX_SOM),
+  litres: z.int().min(1).max(10_000).nullable(),
+  category_id: z.int().nullable(),
+  old_price: z.int().min(1).max(MAX_SOM).nullable(),
+  discount_start: day.nullable(),
+}).partial().strict();
+export type ItemValues = z.infer<typeof ItemPatch>;
+const money = z.int().min(1).max(MAX_SOM);
+const isId = (v: unknown): v is number => Number.isSafeInteger(v);
+
+const Terms = z.object({
+  market: z.enum(["yandex", "wildberries", "ozon", "other"]),
+  name: z.string().trim().max(80),
+  commission: z.string().trim().regex(/^\d{1,2}([.,]\d{1,2})?$/).transform((v) => Math.round(Number(v.replace(",", ".")) * 100)),
+  delivery: z.string().transform((v) => v.replace(/\D/g, "")).pipe(z.string().min(1)).transform(Number).pipe(z.int().max(MAX_SOM)),
+});
+const Columns = z.partialRecord(z.enum(COLUMNS), z.int().min(0).max(99));
+
+const fileOf = (s: Sent) => (s.file ? Buffer.from(s.file, "base64") : null);
+function tableFrom(s: Sent): Table | null {
+  const file = fileOf(s);
+  const text = s.fields.text ?? "";
+  if (file && file.length > 0) return file.length > MAX_FILE ? null : openTable({ file });
+  return text.trim() && text.length <= MAX_FILE ? openTable({ text }) : null;
+}
+/** Ustunlarni odam almashtirgan bo'lsa o'shaniki, bo'lmasa nomidan topilgani. */
+function mapFrom(s: Sent, table: Table): ColumnMap {
+  try {
+    const own = s.fields.map ? Columns.safeParse(JSON.parse(s.fields.map)) : null;
+    return own?.success ? (own.data as Partial<Record<Column, number>>) : table.map;
+  } catch {
+    return table.map;
+  }
+}
+
+const accountName = (u: Pick<User, "id" | "name">) => u.name ?? `#${u.id}`;
+/** IP noma'lum bo'lsa, hamma uchun bitta kengroq chegara. */
+const allowVisitor = (c: Caller, what: string, perMinute: number) => (c.ip ? allow(`${what}:${c.ip}`, perMinute) : allow(`${what}:all`, perMinute * 20));
+/**
+ * Brauzerda boshqa akkaunt ochiq tursa, uni jim almashtirmaymiz: begona havola odamni o'z akkauntiga kiritib,
+ * keyin ulangan do'konni qo'lga olishi mumkin. Almashtirish uchun rozilik kerak.
+ */
+function otherAccount(c: Caller, userId: number): Entered | null {
+  const now = who(c.token);
+  return !now || now.user.id === userId ? null : { state: "other", from: accountName(now.user), to: accountName(ownerRepo(db(), userId).user()!) };
+}
+const enter = (userId: number): Entered => ({ state: "in", session: openSession(db(), userId), lang: ownerRepo(db(), userId).user()?.lang ?? "uz" });
+
+export const back = {
+  // Kirish
+  async enterByLink(c: Caller, token: string, agree: boolean): Promise<Entered> {
+    if (!allowVisitor(c, "kirish", 10)) return { state: "busy" };
+    const known = peekLoginLink(db(), token);
+    const other = known === null || agree ? null : otherAccount(c, known);
+    if (other) return other;
+    const id = spendLoginLink(db(), token);
+    return id === null ? { state: "no" } : enter(id);
+  },
+  async enterByTelegram(c: Caller, initData: string, agree: boolean): Promise<Entered> {
+    if (!allowVisitor(c, "tg", 20)) return { state: "busy" };
+    const tg = verifyInitData(initData, process.env.BOT_TOKEN ?? "");
+    if (!tg) return { state: "no" };
+    const user = userByTelegram(db(), tg.id, tg.language_code === "ru" ? "ru" : "uz", typeof tg.first_name === "string" ? tg.first_name : undefined);
+    return (agree ? null : otherAccount(c, user.id)) ?? enter(user.id);
+  },
+  async leave(c: Caller): Promise<boolean> {
+    if (c.token) closeSession(db(), c.token);
+    return true;
+  },
+
+  // Sahifalar
+  me: mine((o) => ({ user: { ...o.user, telegram_id: null } as User, unseen: o.repo.unseen(), shops: o.repo.shops().map(info) })),
+  shopPage: mine((o) => {
+    const products = o.repo.products();
+    const advice = advices(o.repo, o.user, products);
+    const view = board(o.user, products, (id) => o.repo.history(id), advice);
+    const groups = grouped(view);
+    return { shops: o.repo.shops().map(info), left30: view.left30, groups, counts: groupCounts(groups), tasks: todo(view, advice), resting: o.repo.resting() };
+  }),
+  itemPage: mine((o, c, id: number) => {
+    const p = isId(id) ? o.repo.product(id) : undefined;
+    if (!p) return { item: null };
+    return { item: productProps({ ...o.user, lang: c.lang ?? o.user.lang }, p, o.repo.history(p.id), { rivals: o.repo.rivals(p.id), changes: o.repo.changes(20, p.id) }, o.repo.variants(p.id)) };
+  }),
+  costsPage: mine((o) => ({ shops: o.repo.shops().length, asks: missingCosts(o.repo.products()) })),
+  statsPage: mine((o) => {
+    if (o.repo.shops().length === 0) return { stats: null };
+    const now = new Date();
+    const from = statsFrom(now);
+    return { stats: statistics({ user: o.user, products: o.repo.products(), history: (id) => o.repo.history(id), changes: o.repo.changes(100, undefined, true), sales: o.repo.sales(from), read: o.repo.salesRead(from) }, now) };
+  }),
+  alertsPage: mine((o) => ({ alerts: o.repo.shops().length === 0 ? null : o.repo.alerts() })),
+  devices: mine((o) => devices(db(), o.user.id)),
+  costsFile: mine((o, c) => {
+    const products = o.repo.products();
+    return { name: `narxla-${tashkentDay()}.csv`, text: exportCsv(c.lang ?? o.user.lang, board(o.user, products, () => []).items, products) };
+  }),
+
+  // Tugmalar
+  setLang: mine((o, _, lang: Lang) => {
+    if (isLang(lang)) o.repo.updateSettings({ lang });
+    return true;
+  }),
+  connectShop: mine(async (o, _, sent: Sent): Promise<Outcome> => {
+    const key = (sent.fields.key ?? "").trim();
+    if (!key) return fail("connect.empty");
+    if (sent.fields.agree !== "on") return fail("connect.agree.need");
+    if (key.length > 4_096 || /[^\x21-\x7E]/.test(key)) return fail("connect.bad_key");
+    if (!allow(`connect:${o.user.id}`, 5)) return fail("connect.rate_limited");
+    let shops;
+    try {
+      shops = await createUzumReader(key, { maxAttempts: 2 }).shops();
+    } catch (e) {
+      return fail(`connect.${e instanceof UzumError ? e.kind : "unavailable"}`);
+    }
+    if (shops.length === 0) return fail("connect.noshops");
+    const ids = shops.map((s) => o.repo.saveShop(s.id, s.name.slice(0, 200), seal(key, keyContext(o.user.id, s.id))));
+    after(async () => {
+      for (const id of ids) {
+        const shop = o.repo.shop(id);
+        if (shop) await syncShop(db(), shop);
+      }
+    });
+    return OK;
+  }),
+  unplugShop: mine((o, _, id: number) => (isId(id) && o.repo.removeShop(id) ? OK : fail("error.save"))),
+  saveSettings: mine((o, _, values: SettingsPatch): Outcome => {
+    if (!calm(o)) return fail("error.busy");
+    const parsed = Settings.safeParse(values);
+    if (!parsed.success) return fail("error.save");
+    o.repo.updateSettings(parsed.data);
+    settle(o);
+    return OK;
+  }),
+  /** `all`: tannarx tovarning hamma turiga yoziladi. */
+  saveItem: mine((o, _, id: number, values: ItemValues, all: boolean): Outcome => {
+    if (!calm(o)) return fail("error.busy");
+    const parsed = ItemPatch.safeParse(values);
+    if (!isId(id) || !parsed.success) return fail("error.save");
+    const { cost, ...rest } = parsed.data;
+    if (rest.category_id != null && !category(rest.category_id)) return fail("error.save");
+    if (!o.repo.describeProduct(id, rest)) return fail("error.save");
+    if (cost !== undefined) for (const x of all === true ? o.repo.variants(id).map((v) => v.id) : [id]) if (!o.repo.setCost(x, cost, "hand")) return fail("error.save");
+    settle(o);
+    return OK;
+  }),
+  addRival: mine((o, _, productId: number, link: string, price: number): Outcome => {
+    if (!calm(o)) return fail("error.busy");
+    const product = isId(productId) ? o.repo.product(productId) : undefined;
+    const text = typeof link === "string" ? link.trim().slice(0, 600) : "";
+    if (!product || !money.safeParse(price).success) return fail("error.save");
+    const found = text ? rivalLink(text) : null;
+    if (text && !found) return fail("rival.badlink");
+    if (found?.product != null && product.marketplace === "uzum" && found.product === product.external_product) return fail("rival.own");
+    const id = o.repo.addRival(productId, {
+      external_product: found?.product ?? null, external_sku: found?.sku ?? null, url: found?.url ?? null,
+      title: found?.name || translator(o.user.lang)("rival.name"), seller: null, price, in_stock: true, source: "hand",
+    });
+    return id === null ? fail("rival.full") : OK;
+  }),
+  updateRival: mine((o, _, id: number, price: number): Outcome => {
+    if (!calm(o)) return fail("error.busy");
+    return isId(id) && money.safeParse(price).success && recordRival(db(), o.user.id, id, { price, in_stock: true, source: "hand" }) ? OK : fail("error.save");
+  }),
+  removeRival: mine((o, _, id: number) => (!calm(o) ? fail("error.busy") : isId(id) && o.repo.removeRival(id) ? OK : fail("error.save"))),
+  trustRival: mine((o, _, id: number) => (!calm(o) ? fail("error.busy") : isId(id) && o.repo.trustRival(id) ? OK : fail("error.save"))),
+  saveRule: mine((o, _, id: number, rule: (typeof RULES)[number]) => (!calm(o) ? fail("error.busy") : isId(id) && RULES.includes(rule) && o.repo.setRule(id, rule) ? OK : fail("error.save"))),
+  newDevice: mine((o) => (allow(`device:${o.user.id}`, 5) ? createDevice(db(), o.user.id) : null)),
+  dropDevice: mine((o, _, id: number) => (isId(id) && removeDevice(db(), o.user.id, id) ? OK : fail("error.save"))),
+  importCosts: mine((o, _, sent: Sent): Outcome => {
+    if (!calm(o)) return fail("error.busy");
+    const file = fileOf(sent);
+    if (!file || file.length === 0 || file.length > 900_000) return fail("shop.costs.bad");
+    const rows = readCosts(new TextDecoder().decode(file));
+    if (!rows) return fail("shop.costs.bad");
+    const known = new Map(o.repo.products().map((p) => [p.id, p.cost]));
+    let count = 0;
+    const skipped = [...rows.skipped];
+    db().transaction(() => {
+      for (const { id, cost } of rows.costs) {
+        if (!known.has(id)) skipped.push(id);
+        else if (known.get(id) !== cost && o.repo.setCost(id, cost, "file")) count++;
+      }
+    })();
+    settle(o);
+    return { ok: true, count, skipped: skipped.slice(0, 10) };
+  }),
+  /** Jadvaldan ko'rinadigan parcha. Fayl saqlanmaydi: saqlashda brauzer uni qayta yuboradi. */
+  lookTable: mine((o, _, sent: Sent): TableLook => {
+    if (!allow(`table:${o.user.id}`, 60)) return { error: "error.busy" };
+    const table = tableFrom(sent);
+    if (!table) return { error: "table.bad" };
+    const map = mapFrom(sent, table);
+    const { items, skipped } = tableItems(table, map);
+    const cut = (r: string[]) => r.slice(0, 100).map((v) => v.slice(0, 60));
+    return { table: { head: cut(table.head), sample: table.rows.slice(0, 3).map(cut), map, count: items.length, skipped: skipped.slice(0, 5), skippedCount: skipped.length } };
+  }),
+  saveTable: mine((o, _, sent: Sent): Outcome => {
+    if (!allow(`table:${o.user.id}`, 60)) return fail("error.busy");
+    const f = sent.fields;
+    const terms = Terms.safeParse({ market: f.market ?? "", name: f.name ?? "", commission: f.commission ?? "", delivery: f.delivery ?? "" });
+    if (!terms.success) return fail("table.terms");
+    if (terms.data.commission > 9_000) return fail("table.toomuch");
+    const table = tableFrom(sent);
+    if (!table) return fail("table.bad");
+    const { items } = tableItems(table, mapFrom(sent, table));
+    if (items.length === 0) return fail("table.empty");
+    const { market, name, commission, delivery } = terms.data;
+    const old = Number(f.shop || 0);
+    if (old > 0 ? !o.repo.setTerms(old, { commission, delivery }) : o.repo.shops().length >= MAX_SHOPS) return fail(old > 0 ? "error.save" : "table.full");
+    const id = old > 0 ? old : o.repo.addTableShop({ marketplace: market, name: name || translator(o.user.lang)(`market.${market}`), commission, delivery });
+    importTable(db(), o.user.id, id, items, { replace: f.replace === "on" });
+    return OK;
+  }),
+  markSeen: mine((o) => {
+    o.repo.markSeen();
+    return true;
+  }),
+  deleteAccount: mine((o) => o.repo.removeEverything()),
+};
+export type Back = typeof back;

@@ -35,6 +35,7 @@ Bu dastur ichidagi kafolat. Eng ishonchlisi Uzum tomonida: kalitni faqat ko'rish
 | Buzuq yoki shishirilgan Excel fayli | Fayl 3,5 MB gacha, ochilgan qismi 30 MB gacha, 20 000 qator va 100 ustundan ortig'i o'qilmaydi. O'qish vaqti fayl hajmiga mutanosib: yopilmagan teg yoki juda uzun son serverni band qilmaydi. Faqat matn va son olinadi, formula bajarilmaydi, fayl saqlanmaydi |
 | Jadval orqali Excel formulasi | `=`, `+`, `-`, `@` bilan boshlangan matn oldiga belgi qo'yiladi, matn doim qo'shtirnoqda |
 | Kirish havolasini messenjer oldindan ochib qo'yishi | Belgi `#` dan keyin turadi va faqat tugma bosilganda sarflanadi. 5 daqiqa, bir marta |
+| Sayt va server orasidagi eshikka begona kirishi | Kamida 32 belgili sir kerak, u berilmasa eshik yo'q. Sirning o'zi ham yetmaydi: har so'rovda odamning kirish belgisi tekshiriladi. Shifrlangan kalit va shifr siri saytga hech qachon chiqmaydi |
 | Ko'p so'rov yuborish | Har amalga alohida chegara |
 
 ## Xaridor ma'lumoti
