@@ -1,0 +1,275 @@
+[
+  {
+    "name": "ko'ylak, 25,5% komissiya, YaTT 1%",
+    "inputs": {
+      "cost": 50000,
+      "commission": 2550,
+      "logistics": 6000,
+      "ads": 500,
+      "tax": 100,
+      "returns": 0,
+      "returnCost": 0,
+      "unsellable": 0,
+      "payoutFee": 0,
+      "other": 0,
+      "capitalMonthly": 0,
+      "capitalDays": 0
+    },
+    "price": 116100,
+    "profit": 23528,
+    "floor": 81800,
+    "forMargin20": 115500
+  },
+  {
+    "name": "xuddi shu ko'ylak, MChJ 4%",
+    "inputs": {
+      "cost": 50000,
+      "commission": 2550,
+      "logistics": 6000,
+      "ads": 500,
+      "tax": 400,
+      "returns": 0,
+      "returnCost": 0,
+      "unsellable": 0,
+      "payoutFee": 0,
+      "other": 0,
+      "capitalMonthly": 0,
+      "capitalDays": 0
+    },
+    "price": 123800,
+    "profit": 25089,
+    "floor": 85500,
+    "forMargin20": 123100
+  },
+  {
+    "name": "shapka, 30% komissiya",
+    "inputs": {
+      "cost": 18000,
+      "commission": 3000,
+      "logistics": 5250,
+      "ads": 500,
+      "tax": 100,
+      "returns": 0,
+      "returnCost": 0,
+      "unsellable": 0,
+      "payoutFee": 0,
+      "other": 0,
+      "capitalMonthly": 0,
+      "capitalDays": 0
+    },
+    "price": 45000,
+    "profit": 5550,
+    "floor": 36400,
+    "forMargin20": 52900
+  },
+  {
+    "name": "termos, 25%, 100 tadan 8 tasi qaytadi",
+    "inputs": {
+      "cost": 62000,
+      "commission": 2500,
+      "logistics": 6000,
+      "ads": 500,
+      "tax": 100,
+      "returns": 800,
+      "returnCost": 6000,
+      "unsellable": 0,
+      "payoutFee": 0,
+      "other": 0,
+      "capitalMonthly": 0,
+      "capitalDays": 0
+    },
+    "price": 139000,
+    "profit": 27388,
+    "floor": 99400,
+    "forMargin20": 139900
+  },
+  {
+    "name": "telefon, 7%, reklamasiz",
+    "inputs": {
+      "cost": 2300000,
+      "commission": 700,
+      "logistics": 5500,
+      "ads": 0,
+      "tax": 100,
+      "returns": 0,
+      "returnCost": 0,
+      "unsellable": 0,
+      "payoutFee": 0,
+      "other": 0,
+      "capitalMonthly": 0,
+      "capitalDays": 0
+    },
+    "price": 2790000,
+    "profit": 261300,
+    "floor": 2506000,
+    "forMargin20": 3202100
+  },
+  {
+    "name": "pul har kuni yechiladi, 1,5%",
+    "inputs": {
+      "cost": 50000,
+      "commission": 2550,
+      "logistics": 6000,
+      "ads": 500,
+      "tax": 100,
+      "returns": 0,
+      "returnCost": 0,
+      "unsellable": 0,
+      "payoutFee": 150,
+      "other": 0,
+      "capitalMonthly": 0,
+      "capitalDays": 0
+    },
+    "price": 116100,
+    "profit": 22321,
+    "floor": 83000,
+    "forMargin20": 118000
+  },
+  {
+    "name": "shoshilinch yechish 2,5% va qadoq 1 200",
+    "inputs": {
+      "cost": 50000,
+      "commission": 2550,
+      "logistics": 6000,
+      "ads": 500,
+      "tax": 100,
+      "returns": 0,
+      "returnCost": 0,
+      "unsellable": 0,
+      "payoutFee": 250,
+      "other": 1200,
+      "capitalMonthly": 0,
+      "capitalDays": 0
+    },
+    "price": 119900,
+    "profit": 22848,
+    "floor": 85700,
+    "forMargin20": 122400
+  },
+  {
+    "name": "qaytganning 30 foizi yaroqsiz",
+    "inputs": {
+      "cost": 50000,
+      "commission": 2550,
+      "logistics": 6000,
+      "ads": 500,
+      "tax": 100,
+      "returns": 1500,
+      "returnCost": 6000,
+      "unsellable": 3000,
+      "payoutFee": 0,
+      "other": 0,
+      "capitalMonthly": 0,
+      "capitalDays": 0
+    },
+    "price": 129900,
+    "profit": 29275,
+    "floor": 87200,
+    "forMargin20": 123200
+  },
+  {
+    "name": "qarzga olingan tovar, oyiga 3%, 45 kun",
+    "inputs": {
+      "cost": 50000,
+      "commission": 2550,
+      "logistics": 6000,
+      "ads": 500,
+      "tax": 100,
+      "returns": 0,
+      "returnCost": 0,
+      "unsellable": 0,
+      "payoutFee": 0,
+      "other": 0,
+      "capitalMonthly": 300,
+      "capitalDays": 45
+    },
+    "price": 120000,
+    "profit": 23950,
+    "floor": 85100,
+    "forMargin20": 120200
+  },
+  {
+    "name": "o'lchami kiritilmagan tovar, 50 000 yetkazish",
+    "inputs": {
+      "cost": 50000,
+      "commission": 2550,
+      "logistics": 50000,
+      "ads": 500,
+      "tax": 100,
+      "returns": 0,
+      "returnCost": 0,
+      "unsellable": 0,
+      "payoutFee": 0,
+      "other": 0,
+      "capitalMonthly": 0,
+      "capitalDays": 0
+    },
+    "price": 116100,
+    "profit": -20472,
+    "floor": 146000,
+    "forMargin20": 206200
+  },
+  {
+    "name": "eng past komissiya 1%",
+    "inputs": {
+      "cost": 50000,
+      "commission": 100,
+      "logistics": 6000,
+      "ads": 500,
+      "tax": 100,
+      "returns": 0,
+      "returnCost": 0,
+      "unsellable": 0,
+      "payoutFee": 0,
+      "other": 0,
+      "capitalMonthly": 0,
+      "capitalDays": 0
+    },
+    "price": 79000,
+    "profit": 17470,
+    "floor": 60300,
+    "forMargin20": 76800
+  },
+  {
+    "name": "foizlar yig'indisi 100% dan oshadi",
+    "inputs": {
+      "cost": 50000,
+      "commission": 3500,
+      "logistics": 6000,
+      "ads": 6500,
+      "tax": 100,
+      "returns": 0,
+      "returnCost": 0,
+      "unsellable": 0,
+      "payoutFee": 0,
+      "other": 0,
+      "capitalMonthly": 0,
+      "capitalDays": 0
+    },
+    "price": 100000,
+    "profit": -57000,
+    "floor": null,
+    "forMargin20": null
+  },
+  {
+    "name": "hammasi birga",
+    "inputs": {
+      "cost": 83700,
+      "commission": 2150,
+      "logistics": 7250,
+      "ads": 700,
+      "tax": 400,
+      "returns": 1100,
+      "returnCost": 4300,
+      "unsellable": 1500,
+      "payoutFee": 100,
+      "other": 900,
+      "capitalMonthly": 250,
+      "capitalDays": 37
+    },
+    "price": 189900,
+    "profit": 30250,
+    "floor": 144600,
+    "forMargin20": 206500
+  }
+]

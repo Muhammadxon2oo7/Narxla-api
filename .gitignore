@@ -1,0 +1,20 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+
+# sirlar va mahalliy ma'lumot
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/var/
+*.db
+*.db-*
