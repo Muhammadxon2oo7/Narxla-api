@@ -18,6 +18,7 @@ Quyidagilar yurist tasdiqlashi kerak bo'lgan ochiq savollar, xulosa emas.
 - **Brauzer kengaytmasi haqiqiy Uzum sahifasida hali sinalmagan.** Haqiqiy Chromium ichida, sahifaning sinov nusxasi bilan ishladi. Uzum sahifa tuzilishini o'zgartirsa, kengaytma taxmin qilmaydi, narxni yozmay qo'yadi.
 - **Ma'lumot xizmati ulagichi haqiqiy kalit bilan sinalmagan.** Xizmat javob maydonlarining nomini ochiq yozmagan, shuning uchun maydon sozlamada ko'rsatiladi.
 - **Kengaytma hamma do'konda narxni topa olmaydi.** Do'kon sahifaga narxni ochiq yozuvda qo'ymagan bo'lsa, odam o'zi yozadi.
+- **Marketlarga tovar joylash hali yo'q**, bosh sahifada reja deb ko'rsatilgan. U qo'shilsa, yozish huquqi bor alohida kalit va har marketning ruxsati kerak bo'ladi. Hozirgi "faqat o'qiymiz" kafolati kuzatuv qismida o'zgarmay qolishi shart.
 - **Bozor narxi bir oy kechikadi** va mamlakat bo'yicha o'rtacha. Toifalarning 13 foizida aniq tovar turi bor, qolganida umumiy o'zgarish ko'rsatiladi. Nooziq-ovqatda so'mdagi o'rtacha narx ochiq bazada yo'q, faqat foiz bor. Manba sayti hali sinov rejimida.
 - Uzum API'si komissiya birligini yozmagan. Qiymat 0,5 dan 50 gacha bo'lsagina foiz deb olinadi, aks holda jadval ishlatiladi.
 - Uzum API'si chizilgan eski narxni, o'tgan narxlarni va raqobatchi narxini bermaydi.

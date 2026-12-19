@@ -100,6 +100,9 @@ Muqobil: savdo saytlarini yoppasiga o'qish. Ruxsatsiz va beqaror, shuning uchun 
 **18. Javob qayerdan chiqqani ochiq turadi.**
 Teskari hisobda faqat "17 700 so'mga oling" deyilsa, odam uni tovarning bozordagi narxi deb o'ylaydi. Shuning uchun sotuv narxidan nima ayrilgani javobning ostida yig'ilmasdan ko'rinadi. Qadoq o'lchami yozilmagan tovarda ham narxni ko'tarish tavsiya qilinmaydi: avval o'lcham yozilsin, shunda ortiqcha yetkazish haqi yo'qoladi.
 
+**19. Bosh sahifa forma bilan emas, misol bilan boshlanadi.**
+Avval birinchi ekranda hisob formasi turardi: kirgan odam bu nima va kim uchun ekanini bilmasdan savollarga javob berishi kerak edi. Endi bitta tovar ko'rsatiladi: foydaga o'xshaydi, aslida zarar. Hamma son namuna do'konning o'z hisobidan chiqadi, matnga yozib qo'yilmagan. Hisoblash `/kalkulyator` da, eski ulashilgan havolalar o'sha yerga o'tadi. Kirmagan odamning menyusida bo'sh turadigan bo'limlar yo'q.
+
 ## Tezlik
 
 2026-12-19, ishlab chiqish kompyuterida, yig'ilgan (production) holatda o'lchangan.
