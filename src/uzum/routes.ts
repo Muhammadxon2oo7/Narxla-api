@@ -30,6 +30,8 @@ export const pathOf = {
   orders: () => `${BASE}/v1/finance/orders`,
 } as const;
 
+export const READ_HEADERS: ReadonlySet<string> = new Set(["authorization", "accept"]);
+
 export class ReadOnlyViolation extends Error {
   constructor(detail: string) {
     super(`Faqat o'qishga ruxsat bor: ${detail}`);
@@ -38,9 +40,12 @@ export class ReadOnlyViolation extends Error {
 }
 
 /** So'rov faqat o'qish ekanini tekshiradi. Mos kelmasa, xato tashlaydi. */
-export function assertReadOnly(method: string, url: URL, hasBody: boolean): void {
+export function assertReadOnly(method: string, url: URL, hasBody: boolean, headers: string[] = []): void {
   if (method !== "GET") throw new ReadOnlyViolation(`metod ${method}`);
   if (hasBody) throw new ReadOnlyViolation("so'rov tanasi");
+  // Ba'zi serverlar "X-HTTP-Method-Override" kabi sarlavha bilan GET'ni yozuvga aylantiradi.
+  const extra = headers.find((h) => !READ_HEADERS.has(h.toLowerCase()));
+  if (extra) throw new ReadOnlyViolation(`sarlavha ${extra}`);
   if (url.origin !== UZUM_ORIGIN) throw new ReadOnlyViolation("boshqa manzil");
   if (url.username || url.password || url.hash) throw new ReadOnlyViolation("manzil shakli");
   const rule = Object.values(READ_ROUTES).find((r) => r.pattern.test(url.pathname));

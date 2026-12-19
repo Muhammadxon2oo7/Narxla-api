@@ -8,7 +8,7 @@ import { tashkentDay } from "@/tariffs";
  * Bazaga yozilmaydi, haqiqiy do'kon ma'lumoti bilan bitta joyda uchramaydi.
  */
 export const DEMO_USER: User = {
-  id: 0, telegram_id: null, lang: "uz", tax_regime: "yatt", ads: 500, returns: 500, payout: "biweekly", margin: 2_000, notify: 1,
+  id: 0, telegram_id: null, lang: "uz", tax_regime: "yatt", ads: 500, returns: 500, payout: "biweekly", margin: 2_000, notify: 1, name: null, digest: 0, quiet_from: 23, quiet_to: 8,
 };
 
 interface Seed {
@@ -48,7 +48,7 @@ export function demoShop(now = new Date(), lang: User["lang"] = "uz") {
     title: lang === "ru" ? s.ru : inScript(lang, s.title), variant: lang === "ru" ? s.variantRu : inScript(lang, s.variant),
     category_name: null, category_id: s.category, litres: s.litres, price: s.price, stock: s.stock,
     uzum_cost: null, uzum_commission: null, fact_commission: null, fact_logistics: null, fact_returns: null,
-    sold30: s.sold, old_price: s.old ?? null, discount_start: null, state: null, active: 1, seen_at: at,
+    sold30: s.sold, old_price: s.old ?? null, discount_start: null, state: null, active: 1, muted: 0, seen_at: at,
     cost: s.cost, cost_at: s.cost === null ? null : at,
   }));
   const histories = new Map<number, PriceDay[]>(

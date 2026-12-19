@@ -44,6 +44,17 @@ export async function logIn(userId: number, theme?: "light" | "dark") {
   if (user) jar.set(LANG, user.lang, { ...cookieBase(), maxAge: YEAR });
   if (theme) jar.set(THEME, theme, { ...cookieBase() });
 }
+/**
+ * Brauzerda boshqa akkaunt ochiq tursa, uni jim almashtirmaymiz: begona havola odamni o'z akkauntiga kiritib,
+ * keyin ulangan do'konni qo'lga olishi mumkin. null: to'siq yo'q. Aks holda almashtirish uchun rozilik kerak.
+ */
+export async function otherAccount(userId: number): Promise<{ from: string; to: string } | null> {
+  const now = await owner();
+  if (!now || now.user.id === userId) return null;
+  return { from: accountName(now.user), to: accountName(ownerRepo(db(), userId).user()!) };
+}
+export const accountName = (u: Pick<User, "id" | "name">) => u.name ?? `#${u.id}`;
+
 export async function logOut() {
   const jar = await cookies();
   const token = jar.get(SESSION)?.value;

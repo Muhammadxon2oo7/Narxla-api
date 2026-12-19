@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import http from "node:http";
+import http2 from "node:http2";
 import https from "node:https";
 import { join } from "node:path";
 import * as fc from "fast-check";
@@ -48,6 +49,24 @@ describe("Uzum API'dagi har bir amal", () => {
     for (const o of ["http://api-seller.uzum.uz", "https://api-seller.uzum.uz.evil.com", "https://uzum.uz", "https://a:b@api-seller.uzum.uz"])
       expect(() => assertReadOnly("GET", new URL(`${API}/v1/shops`, o), false)).toThrow(ReadOnlyViolation);
   });
+  it("har yo'lning parametrlari aniq ro'yxat", () => {
+    expect(Object.values(READ_ROUTES).map((r) => [...r.params])).toEqual([[], ["page", "size", "filter", "sortBy", "order"], ["page", "size", "group", "dateFrom", "dateTo", "shopIds"]]);
+  });
+  it("ruxsat etilgan yo'lda istalgan parametr bilan ham faqat tanasiz GET o'tadi", () => {
+    const params = fc.dictionary(fc.constantFrom("page", "size", "filter", "sortBy", "order", "group", "price", "action", "_method", "shopIds"), fc.oneof(fc.nat(12).map(String), fc.string()));
+    fc.assert(fc.property(fc.constantFrom(...ALLOWED), fc.constantFrom("GET", "POST", "PUT", "PATCH", "DELETE"), params, fc.boolean(), (path, method, query, body) => {
+      const url = fill(path);
+      for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
+      const known = Object.values(READ_ROUTES).find((r) => r.pattern.test(url.pathname))!.params;
+      const fine = method === "GET" && !body && Object.keys(query).every((k) => known.has(k));
+      if (fine) expect(() => assertReadOnly(method, url, body)).not.toThrow();
+      else expect(() => assertReadOnly(method, url, body)).toThrow(ReadOnlyViolation);
+    }), { numRuns: 2_000 });
+  });
+  it("metodni almashtiradigan sarlavha o'tmaydi", () => {
+    expect(() => assertReadOnly("GET", fill("/v1/shops"), false, ["Authorization", "accept"])).not.toThrow();
+    for (const h of ["X-HTTP-Method-Override", "x-method-override", "content-type"]) expect(() => assertReadOnly("GET", fill("/v1/shops"), false, [h])).toThrow(ReadOnlyViolation);
+  });
   it("tasodifiy metod va yo'llarda ham faqat uchta o'qish yo'li ochiq", () => {
     fc.assert(
       fc.property(fc.constantFrom("GET", "POST", "PUT", "PATCH", "DELETE"), fc.webPath(), fc.boolean(), (m, p, body) => {
@@ -92,13 +111,25 @@ describe("jarayon darajasidagi to'siq: mijoz chetlab o'tilsa ham", () => {
       expect(() => mod.request({ hostname: "api-seller.uzum.uz", method: "POST" })).toThrow(ReadOnlyViolation);
       expect(() => mod.request({ host: "api-seller.uzum.uz:443" })).toThrow(ReadOnlyViolation);
       expect(() => mod.get(new URL(UZUM_ORIGIN))).toThrow(ReadOnlyViolation);
+      expect(() => mod.request({ hostname: "", host: "api-seller.uzum.uz", method: "POST" })).toThrow(ReadOnlyViolation);
     }
+    expect(() => new http.ClientRequest({ host: "api-seller.uzum.uz", method: "POST" })).toThrow(ReadOnlyViolation);
+    expect(() => http2.connect(UZUM_ORIGIN)).toThrow(ReadOnlyViolation);
   });
   it("ruxsat etilgan o'qish chiqadi va yo'naltirish taqiqlanadi", async () => {
     network.mockClear();
     await fetch(fill("/v1/shops"));
     expect(network).toHaveBeenCalledOnce();
     expect(network.mock.calls[0]![1]).toMatchObject({ redirect: "error" });
+  });
+  it("keyin kimdir fetch'ni almashtirsa ham to'siq qoladi", async () => {
+    const before = globalThis.fetch;
+    const raw = vi.fn(async () => new Response("{}"));
+    globalThis.fetch = raw as unknown as typeof fetch;
+    await expect(fetch(fill("/v1/shops"), { method: "POST" })).rejects.toThrow(ReadOnlyViolation);
+    expect(raw).not.toHaveBeenCalled();
+    globalThis.fetch = before;
+    expect(globalThis.fetch).toBe(before);
   });
   it("boshqa saytlarga so'rovlar (masalan, Telegram) ishlayveradi", async () => {
     network.mockClear();
@@ -119,8 +150,15 @@ describe("manba kodi", () => {
     expect(all.filter((f) => f.text.includes("api-seller.uzum")).map((f) => f.p)).toEqual(["src/uzum/routes.ts"]);
   });
   it("to'siqni aylanib o'tadigan past darajali tarmoq modullari ishlatilmaydi", () => {
-    const low = /from\s+["'](?:node:)?(?:http2|net|tls|dgram|child_process|undici|axios|got)["']|require\(\s*["'](?:node:)?(?:http2|net|tls|undici|child_process)["']/;
-    expect(all.filter((f) => low.test(f.text)).map((f) => f.p)).toEqual([]);
+    const low = /(?:from|import|require\(|import\()\s*["'`](?:node:)?(?:https?|http2|net|tls|dgram|child_process|worker_threads|undici|axios|got|module)["'`]|ClientRequest|getBuiltinModule|createRequire/;
+    expect(all.filter((f) => low.test(f.text)).map((f) => f.p)).toEqual(["src/uzum/guard.ts"]);
+    // Nomi o'zgaruvchidan olinadigan import ham bo'lmasin: uni bu test o'qiy olmaydi.
+    expect(all.filter((f) => /(?:\bimport|\brequire)\(\s*[^"'\s]/.test(f.text)).map((f) => f.p)).toEqual([]);
+  });
+  it("serverda tarmoqqa faqat Uzum mijozi chiqadi, brauzer faqat o'z saytiga", () => {
+    const calls = all.filter((f) => !f.p.startsWith("scripts") && /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon/.test(f.text));
+    expect(calls.filter((f) => !f.text.startsWith('"use client"')).map((f) => f.p)).toEqual(["src/uzum/client.ts"]);
+    for (const f of calls.filter((c) => c.p !== "src/uzum/client.ts")) expect(f.text, f.p).not.toMatch(/fetch\(\s*["'`]https?:/);
   });
   it("Uzum papkasida yozishga oid birorta metod yoki amal nomi yo'q", () => {
     const write = /["'`](POST|PUT|PATCH|DELETE)["'`]|sendPriceData|\/confirm|\/cancel/;

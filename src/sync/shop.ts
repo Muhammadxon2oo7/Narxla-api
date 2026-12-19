@@ -26,28 +26,41 @@ function categoryByName(name: string | null): number | null {
 }
 
 export interface SyncResult {
-  status: Shop["status"];
+  /** gone: o'qish paytida do'kon uzilgan yoki kalit almashgan, hech narsa yozilmadi. */
+  status: Shop["status"] | "gone";
   products: number;
   alerts: number;
 }
+
+class ShopGone extends Error {}
 
 /** Bitta do'konni o'qiydi. Qayta ishga tushsa ham natija bir xil: hamma yozuv takrorga chidamli. */
 export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReader; now?: Date } = {}): Promise<SyncResult> {
   const now = options.now ?? new Date();
   const at = now.toISOString();
   const started = Date.now();
+  let cipher = shop.key_cipher;
+  /** Uzum javobini kutgan paytda do'kon uzilgan bo'lishi mumkin. Har yozuvdan oldin shu tekshiriladi. */
+  const still = () =>
+    db.prepare("SELECT 1 FROM shops WHERE id = ? AND user_id = ? AND external_id = ? AND key_cipher = ?").get(shop.id, shop.user_id, shop.external_id, cipher) !== undefined;
   const finish = (status: Shop["status"], products = 0, alerts = 0): SyncResult => {
+    if (!still()) throw new ShopGone();
     db.prepare("UPDATE shops SET status = ?, tried_at = ?, synced_at = CASE WHEN ? = 'ok' THEN ? ELSE synced_at END WHERE id = ?").run(status, at, status, at, shop.id);
     log("sync", { shop: shop.id, status, count: products, ms: Date.now() - started });
     return { status, products, alerts };
   };
 
   try {
+    if (!still()) throw new ShopGone();
     const context = keyContext(shop.user_id, shop.external_id);
     let reader = options.reader;
     if (!reader) {
       const key = unseal(shop.key_cipher, context);
-      if (needsRotation(shop.key_cipher)) db.prepare("UPDATE shops SET key_cipher = ? WHERE id = ?").run(seal(key, context), shop.id);
+      if (needsRotation(shop.key_cipher)) {
+        const fresh = seal(key, context);
+        db.prepare("UPDATE shops SET key_cipher = ? WHERE id = ? AND key_cipher = ?").run(fresh, shop.id, cipher);
+        cipher = fresh;
+      }
       reader = createUzumReader(key);
     }
     const products = await reader.products(shop.external_id);
@@ -79,6 +92,7 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
 
     let count = 0;
     db.transaction(() => {
+      if (!still()) throw new ShopGone();
       db.prepare("UPDATE products SET active = 0 WHERE shop_id = ?").run(shop.id);
       for (const p of products) {
         for (const s of p.skuList) {
@@ -106,6 +120,7 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
     const alerts = raiseAlerts(db, shop, at);
     return finish("ok", count, alerts);
   } catch (e) {
+    if (e instanceof ShopGone || !still()) return { status: "gone", products: 0, alerts: 0 };
     const status = e instanceof UzumError ? e.kind : "unavailable";
     if (!(e instanceof UzumError)) log("sync_failed", { shop: shop.id, kind: e instanceof Error ? e.name : "unknown" });
     if (status === "bad_key" && shop.status !== "bad_key") addAlert(db, { user_id: shop.user_id, shop_id: shop.id, kind: "sync", created_at: at });
@@ -130,7 +145,7 @@ export function raiseAlerts(db: Db, shop: Pick<Shop, "id" | "user_id">, at: stri
     const state = `${j.state}${old.status === "too_high" ? "+old" : ""}`;
     if (state === p.state) continue;
     // Egasi raqamni o'zi kiritganda natija ekranda turibdi, xabar kerak emas.
-    if (silent) {
+    if (silent || p.muted) {
       db.prepare("UPDATE products SET state = ? WHERE id = ?").run(state, p.id);
       continue;
     }

@@ -107,4 +107,75 @@ export const MIGRATIONS: string[] = [
     updated_at TEXT NOT NULL
   ) STRICT;
   `,
+  /* sql */ `
+  -- O'chgan do'kon yoki tovar raqami boshqaga berilmaydi: eski havola va kechikkan sinxron begona yozuvga tegmaydi.
+  CREATE TABLE users_yangi (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    telegram_id INTEGER UNIQUE,
+    lang TEXT NOT NULL DEFAULT 'uz' CHECK (lang IN ('uz','uzc','ru')),
+    tax_regime TEXT NOT NULL DEFAULT 'yatt' CHECK (tax_regime IN ('yatt','self','company','unknown')),
+    ads INTEGER NOT NULL DEFAULT 500 CHECK (ads BETWEEN 0 AND 10000),
+    returns INTEGER NOT NULL DEFAULT 500 CHECK (returns BETWEEN 0 AND 9000),
+    payout TEXT NOT NULL DEFAULT 'biweekly' CHECK (payout IN ('biweekly','weekly','daily','urgent')),
+    margin INTEGER NOT NULL DEFAULT 2000 CHECK (margin BETWEEN 100 AND 9000),
+    notify INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    name TEXT,
+    digest INTEGER NOT NULL DEFAULT 0,
+    quiet_from INTEGER NOT NULL DEFAULT 23 CHECK (quiet_from BETWEEN 0 AND 23),
+    quiet_to INTEGER NOT NULL DEFAULT 8 CHECK (quiet_to BETWEEN 0 AND 23)
+  ) STRICT;
+  INSERT INTO users_yangi (id, telegram_id, lang, tax_regime, ads, returns, payout, margin, notify, created_at) SELECT id, telegram_id, lang, tax_regime, ads, returns, payout, margin, notify, created_at FROM users;
+  DROP TABLE users;
+  ALTER TABLE users_yangi RENAME TO users;
+  CREATE TABLE shops_yangi (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    marketplace TEXT NOT NULL CHECK (marketplace IN ('uzum')),
+    external_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    key_cipher TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','ok','bad_key','rate_limited','unavailable','changed')),
+    synced_at TEXT,
+    tried_at TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE (user_id, marketplace, external_id)
+  ) STRICT;
+  INSERT INTO shops_yangi (id, user_id, marketplace, external_id, name, key_cipher, status, synced_at, tried_at, created_at) SELECT id, user_id, marketplace, external_id, name, key_cipher, status, synced_at, tried_at, created_at FROM shops;
+  DROP TABLE shops;
+  ALTER TABLE shops_yangi RENAME TO shops;
+  CREATE TABLE products_yangi (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+    marketplace TEXT NOT NULL,
+    external_product INTEGER NOT NULL,
+    external_sku INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    variant TEXT,
+    category_name TEXT,
+    category_id INTEGER,
+    litres INTEGER,
+    price INTEGER NOT NULL CHECK (price >= 0),
+    stock INTEGER,
+    uzum_cost INTEGER,
+    uzum_commission INTEGER,
+    fact_commission INTEGER,
+    fact_logistics INTEGER,
+    fact_returns INTEGER,
+    sold30 INTEGER,
+    old_price INTEGER,
+    discount_start TEXT,
+    state TEXT,
+    active INTEGER NOT NULL DEFAULT 1,
+    seen_at TEXT NOT NULL,
+    muted INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (shop_id, external_sku)
+  ) STRICT;
+  INSERT INTO products_yangi (id, shop_id, marketplace, external_product, external_sku, title, variant, category_name, category_id, litres, price, stock, uzum_cost, uzum_commission, fact_commission, fact_logistics, fact_returns, sold30, old_price, discount_start, state, active, seen_at) SELECT id, shop_id, marketplace, external_product, external_sku, title, variant, category_name, category_id, litres, price, stock, uzum_cost, uzum_commission, fact_commission, fact_logistics, fact_returns, sold30, old_price, discount_start, state, active, seen_at FROM products;
+  DROP TABLE products;
+  ALTER TABLE products_yangi RENAME TO products;
+
+  -- Telegram bitta xabarni ikki marta yuborishi mumkin.
+  CREATE TABLE updates (id INTEGER PRIMARY KEY, at TEXT NOT NULL) STRICT;
+  `,
 ];

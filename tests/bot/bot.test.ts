@@ -56,6 +56,17 @@ describe("bot", () => {
     }
     expect(Buffer.from(db.serialize()).includes(key)).toBe(false);
   });
+  it("rasm ostiga yozilgan kalit ham o'chiriladi, juda uzun buyruq botni to'xtatmaydi", async () => {
+    const photo = text("x") as unknown as { message: Record<string, unknown> };
+    delete photo.message.text;
+    photo.message.photo = [{ file_id: "a", file_unique_id: "a", width: 1, height: 1 }];
+    photo.message.caption = "q1w2e3r4t5y6u7i8o9p0a1s2d3f4g5h6";
+    await bot.handleUpdate(photo as unknown as Update);
+    expect(calls[0]!.method).toBe("deleteMessage");
+    const started = performance.now();
+    await bot.handleUpdate(text(`/hisob termos 1${" ".repeat(4_000)}!!!!!!!!!!!!`));
+    expect(performance.now() - started).toBeLessThan(500);
+  });
   it("guruhda jim turadi", async () => {
     await bot.handleUpdate(text("/start", 5, { id: -100, type: "supergroup", title: "g" }));
     expect(calls).toEqual([]);

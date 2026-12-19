@@ -25,6 +25,9 @@ export function createLoginLink(db: Db, userId: number, now = Date.now()): strin
   db.prepare("INSERT INTO login_links (token_hash, user_id, expires_at) VALUES (?, ?, ?)").run(hashToken(token), userId, iso(now + 5 * 60_000));
   return token;
 }
+/** Kim uchun berilganini belgini sarflamay aytadi. */
+export const peekLoginLink = (db: Db, token: string, now = Date.now()): number | null =>
+  (db.prepare("SELECT user_id FROM login_links WHERE token_hash = ? AND expires_at > ?").get(hashToken(token), iso(now)) as { user_id: number } | undefined)?.user_id ?? null;
 export function useLoginLink(db: Db, token: string, now = Date.now()): number | null {
   const row = db.prepare("DELETE FROM login_links WHERE token_hash = ? RETURNING user_id, expires_at").get(hashToken(token)) as
     | { user_id: number; expires_at: string }

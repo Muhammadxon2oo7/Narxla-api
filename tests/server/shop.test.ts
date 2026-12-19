@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/db";
 import { createLocalUser, ownerRepo, userByTelegram, type Shop } from "@/db/repo";
@@ -82,6 +85,54 @@ describe("yig'ish", () => {
     await syncShop(db, shop, { reader: reader([product(2, sku(21, 2_000))]) });
     expect(ownerRepo(db, alice).products().map((p) => p.external_sku)).toEqual([21]);
     expect(db.prepare("SELECT count(*) n FROM price_days").get()).toEqual({ n: 2 });
+  });
+  it("o'qish paytida do'kon uzilsa hech narsa yozilmaydi, raqami ham boshqaga berilmaydi", async () => {
+    const old = shopOf(alice);
+    let open = () => {};
+    const wait = new Promise<void>((r) => (open = r));
+    const slow: UzumReader = { ...reader([product(1, sku(11, 5_000))]), products: async () => { await wait; return [product(1, sku(11, 5_000))]; } };
+    const running = syncShop(db, old, { reader: slow });
+    ownerRepo(db, alice).removeShop(old.id);
+    const fresh = shopOf(bob, 20);
+    open();
+    expect((await running).status).toBe("gone");
+    expect(fresh.id).not.toBe(old.id);
+    expect(ownerRepo(db, bob).products()).toEqual([]);
+    expect(ownerRepo(db, bob).shop(fresh.id)!.status).toBe("new");
+  });
+  it("kalit almashsa, eski kalit bilan boshlangan o'qish natijasi tashlanadi", async () => {
+    const shop = shopOf(alice);
+    const r: UzumReader = { ...reader([]), products: async () => { ownerRepo(db, alice).saveShop(10, "Do'kon", "yangi shifr"); return [product(1, sku(11, 5_000))]; } };
+    expect((await syncShop(db, shop, { reader: r })).status).toBe("gone");
+    expect(ownerRepo(db, alice).products()).toEqual([]);
+  });
+  it("kuzatuv o'chirilgan tovar haqida xabar bo'lmaydi", async () => {
+    const shop = shopOf(alice);
+    const repo = ownerRepo(db, alice);
+    await syncShop(db, shop, { reader: reader([product(1, sku(11, 120_000))]) });
+    const id = repo.products()[0]!.id;
+    repo.setCost(id, 50_000, "hand");
+    raiseAlerts(db, shop, "x", true);
+    expect(repo.muteProduct(id, true)).toBe(true);
+    expect(ownerRepo(db, bob).muteProduct(id, true)).toBe(false);
+    await syncShop(db, shop, { reader: reader([product(1, sku(11, 60_000))]) });
+    expect(repo.alerts()).toEqual([]);
+  });
+  it("akkaunt o'chsa, bazada kalit, nom va suhbatdan iz qolmaydi", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "narxla-"));
+    const file = join(dir, "t.db");
+    const disk = openDb(file);
+    const user = userByTelegram(disk, 77, "uz", "Iz Qoldirgan");
+    const repo = ownerRepo(disk, user.id);
+    const shop = repo.shop(repo.saveShop(10, "Yashirin dokon", "maxfiy-shifr-1234"))!;
+    disk.prepare("INSERT INTO chats VALUES (77, '{\"cost\":58123}', 'x')").run();
+    await syncShop(disk, shop, { reader: reader([{ ...product(1, sku(11, 5_000)), title: "Maxsus termos" }]) });
+    repo.removeEverything();
+    expect(disk.prepare("SELECT count(*) n FROM chats").get()).toEqual({ n: 0 });
+    const bytes = ["", "-wal"].map((s) => readFileSync(file + s).toString("latin1")).join("");
+    for (const trace of ["maxfiy-shifr", "Yashirin", "Maxsus termos", "Iz Qoldirgan", "58123"]) expect(bytes).not.toContain(trace);
+    disk.close();
+    rmSync(dir, { recursive: true });
   });
   it("toifa nomi jadvalda yagona bo'lsa bog'lanadi", async () => {
     await syncShop(db, shopOf(alice), { reader: reader([product(1, sku(11, 1_000))]) });

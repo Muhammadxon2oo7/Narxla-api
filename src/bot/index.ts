@@ -33,7 +33,7 @@ export function keyboard(reply: Reply, appUrl: string): InlineKeyboard | undefin
 export function createBot(token: string, db: Db, appUrl: string, options: ConstructorParameters<typeof Bot>[1] = {}): Bot {
   const bot = new Bot(token, options);
   const say = (ctx: Context, r: Reply) => ctx.reply(r.text, { parse_mode: "HTML", reply_markup: keyboard(r, appUrl), link_preview_options: { is_disabled: true } });
-  const who = (ctx: Context): User => userByTelegram(db, ctx.from!.id, ctx.from!.language_code === "ru" ? "ru" : "uz");
+  const who = (ctx: Context): User => userByTelegram(db, ctx.from!.id, ctx.from!.language_code === "ru" ? "ru" : "uz", ctx.from!.first_name);
   const take = async (ctx: Context, turn: Turn) => {
     write(db, ctx.chat!.id, turn.state);
     for (const r of turn.replies) await say(ctx, r);
@@ -50,15 +50,15 @@ export function createBot(token: string, db: Db, appUrl: string, options: Constr
     if (allow(`bot:${ctx.from.id}`, 40)) await next();
   });
   // Kalit tekshiruvi hammasidan oldin turadi: buyruq ichida yozilsa ham ushlanadi.
-  pm.on("message:text", async (ctx, next) => {
-    if (!ctx.message.text.split(/\s+/).some(looksLikeKey)) return next();
+  pm.on(["message:text", "message:caption"], async (ctx, next) => {
+    if (!(ctx.message.text ?? ctx.message.caption ?? "").split(/\s+/).some(looksLikeKey)) return next();
     const gone = await ctx.deleteMessage().then(() => true, () => false);
     const t = translator(who(ctx).lang);
     await ctx.reply(t(gone ? "bot.key" : "bot.key.left"));
   });
   pm.command(["start", "hisob", "calc"], async (ctx) => {
     const u = who(ctx);
-    await take(ctx, ctx.match && ctx.message.text.startsWith("/start") === false ? onText(START, ctx.match, u) : start(u));
+    await take(ctx, ctx.match && ctx.message.text.startsWith("/start") === false ? onText(START, ctx.match.slice(0, 300), u) : start(u));
   });
   pm.command("dokon", (ctx) => say(ctx, shop(who(ctx))));
   pm.command("til", (ctx) => say(ctx, pickLang(who(ctx))));

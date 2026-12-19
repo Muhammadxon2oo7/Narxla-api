@@ -8,7 +8,8 @@ const cell = (v: string | number | null) => {
   if (v === null) return "";
   if (typeof v === "number") return String(v);
   const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-  return /[";\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  // Matn doim qo'shtirnoqda: vergul bilan ajratadigan Excel ham uni bo'lib tashlamaydi.
+  return `"${safe.replace(/"/g, '""')}"`;
 };
 
 export function exportCsv(lang: Lang, items: ItemView[], products: Product[]): string {
@@ -38,10 +39,14 @@ export function parseCsv(text: string): string[][] {
       else if (c === '"') quoted = false;
       else value += c;
     } else if (c === '"' && value === "") quoted = true;
-    else if (c === sep) row = [...row, value], (value = "");
+    else if (c === sep) {
+      row.push(value);
+      value = "";
+    }
     else if (c === "\n" || c === "\r") {
       if (c === "\r" && src[i + 1] === "\n") i++;
-      rows.push([...row, value]);
+      row.push(value);
+      rows.push(row);
       [row, value] = [[], ""];
     } else value += c;
   }

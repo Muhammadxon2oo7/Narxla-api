@@ -69,6 +69,7 @@ export const hashToken = (token: string) => createHash("sha256").update(token).d
 
 export interface TelegramUser {
   id: number;
+  first_name?: string;
   language_code?: string;
 }
 

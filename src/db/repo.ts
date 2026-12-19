@@ -1,6 +1,6 @@
 import type { Bp, Som } from "@/core/money";
 import type { PayoutKey, TaxRegime } from "@/tariffs";
-import type { Db } from "./index";
+import { scrub, type Db } from "./index";
 
 export type Lang = "uz" | "uzc" | "ru";
 export type ShopStatus = "new" | "ok" | "bad_key" | "rate_limited" | "unavailable" | "changed";
@@ -16,6 +16,13 @@ export interface User {
   payout: PayoutKey;
   margin: Bp;
   notify: number;
+  /** Telegram'dagi ism: qaysi akkauntga kirilgani ko'rinib turishi uchun. */
+  name: string | null;
+  /** 1: ogohlantirishlar kuniga bitta xabarda. */
+  digest: number;
+  /** Tinch soatlar, Toshkent vaqti. Ikkisi teng bo'lsa, tinch soat yo'q. */
+  quiet_from: number;
+  quiet_to: number;
 }
 export interface Shop {
   id: number;
@@ -49,6 +56,8 @@ export interface Product {
   discount_start: string | null;
   state: string | null;
   active: number;
+  /** 1: bu tovar haqida xabar berilmaydi. */
+  muted: number;
   seen_at: string;
   /** Egasi kiritgan oxirgi tannarx. */
   cost: Som | null;
@@ -93,8 +102,8 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
 
   return {
     user: () => db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as User | undefined,
-    updateSettings(v: Partial<Pick<User, "lang" | "tax_regime" | "ads" | "returns" | "payout" | "margin" | "notify">>) {
-      const allowed = ["lang", "tax_regime", "ads", "returns", "payout", "margin", "notify"] as const;
+    updateSettings(v: Partial<Pick<User, "lang" | "tax_regime" | "ads" | "returns" | "payout" | "margin" | "notify" | "digest" | "quiet_from" | "quiet_to">>) {
+      const allowed = ["lang", "tax_regime", "ads", "returns", "payout", "margin", "notify", "digest", "quiet_from", "quiet_to"] as const;
       const keys = allowed.filter((k) => v[k] !== undefined);
       if (keys.length === 0) return;
       db.prepare(`UPDATE users SET ${keys.map((k) => `${k} = @${k}`).join(", ")} WHERE id = @id`).run({ ...v, id: userId });
@@ -112,8 +121,21 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
       return row.id;
     },
     /** Do'konni uzish: kalit, tovarlar, tannarx, tarix va ogohlantirishlar birga o'chadi. */
-    removeShop: (id: number) => db.prepare("DELETE FROM shops WHERE id = ? AND user_id = ?").run(id, userId).changes > 0,
-    removeEverything: () => db.prepare("DELETE FROM users WHERE id = ?").run(userId).changes > 0,
+    removeShop(id: number): boolean {
+      const gone = db.prepare("DELETE FROM shops WHERE id = ? AND user_id = ?").run(id, userId).changes > 0;
+      scrub(db);
+      return gone;
+    },
+    /** Akkaunt va botdagi suhbat holati (unda oxirgi tannarx turadi) birga o'chadi. */
+    removeEverything(): boolean {
+      const gone = db.transaction(() => {
+        db.prepare("DELETE FROM chats WHERE chat_id = (SELECT telegram_id FROM users WHERE id = ?)").run(userId);
+        return db.prepare("DELETE FROM users WHERE id = ?").run(userId).changes > 0;
+      })();
+      scrub(db);
+      return gone;
+    },
+    muteProduct: (productId: number, muted: boolean) => owns(productId) && db.prepare("UPDATE products SET muted = ? WHERE id = ?").run(muted ? 1 : 0, productId).changes > 0,
     products: () => db.prepare(`${WITH_COST} WHERE s.user_id = ? AND p.active = 1 ORDER BY p.id`).all(userId) as Product[],
     product: (id: number) => db.prepare(`${WITH_COST} WHERE p.id = ? AND s.user_id = ?`).get(id, userId) as Product | undefined,
     setCost(productId: number, cost: Som, source: "hand" | "file"): boolean {
@@ -141,8 +163,9 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
 }
 export type OwnerRepo = ReturnType<typeof ownerRepo>;
 
-export function userByTelegram(db: Db, telegramId: number, lang: Lang = "uz"): User {
+export function userByTelegram(db: Db, telegramId: number, lang: Lang = "uz", name?: string): User {
   db.prepare("INSERT INTO users (telegram_id, lang, created_at) VALUES (?, ?, ?) ON CONFLICT (telegram_id) DO NOTHING").run(telegramId, lang, new Date().toISOString());
+  if (name) db.prepare("UPDATE users SET name = @name WHERE telegram_id = @id AND name IS NOT @name").run({ name: name.slice(0, 64), id: telegramId });
   return db.prepare("SELECT * FROM users WHERE telegram_id = ?").get(telegramId) as User;
 }
 export function createLocalUser(db: Db, lang: Lang = "uz"): number {
