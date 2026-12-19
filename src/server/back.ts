@@ -6,6 +6,7 @@ import { MAX_SOM } from "@/core/money";
 import { db } from "@/db";
 import { ownerRepo, userByTelegram, type Lang, type OwnerRepo, type Shop, type User } from "@/db/repo";
 import { isLang, translator, type MessageKey } from "@/i18n";
+import { storedMarket, type MarketPack } from "@/market";
 import { importTable } from "@/sync/table";
 import { keyContext, raiseAlerts, syncShop } from "@/sync/shop";
 import { category, tashkentDay } from "@/tariffs";
@@ -13,14 +14,16 @@ import { createUzumReader, UzumError } from "@/uzum/client";
 import { board, groupCounts, grouped } from "./board";
 import { missingCosts } from "./costs";
 import { seal, verifyInitData } from "./crypto";
-import { exportCsv, readCosts } from "./csv";
+import { exportCsv, exportRivals, readCosts, readRivals } from "./csv";
 import { createDevice, devices, removeDevice } from "./devices";
 import { allow } from "./limit";
+import { marketTypes } from "./market-view";
 import { productProps } from "./product-props";
 import { closeSession, openSession, peekLoginLink, sessionUser, useLoginLink as spendLoginLink } from "./session";
 import { statistics, statsFrom } from "./stats";
-import { COLUMNS, openTable, tableItems, type Column, type ColumnMap, type Table } from "./table";
+import { COLUMNS, fileRows, openTable, tableItems, type Column, type ColumnMap, type Table } from "./table";
 import { todo } from "./todo";
+import { importRivalRows } from "./rival-file";
 import { advices, recordRival, rivalLink } from "./watch";
 
 /**
@@ -167,6 +170,10 @@ export const back = {
   },
 
   // Sahifalar
+  /** Ochiq statistika: shaxsiy emas, kirmagan odam ham ko'radi. */
+  async market(_: Caller): Promise<MarketPack> {
+    return storedMarket(db());
+  },
   me: mine((o) => ({ user: { ...o.user, telegram_id: null } as User, unseen: o.repo.unseen(), shops: o.repo.shops().map(info) })),
   shopPage: mine((o) => {
     const products = o.repo.products();
@@ -178,14 +185,15 @@ export const back = {
   itemPage: mine((o, c, id: number) => {
     const p = isId(id) ? o.repo.product(id) : undefined;
     if (!p) return { item: null };
-    return { item: productProps({ ...o.user, lang: c.lang ?? o.user.lang }, p, o.repo.history(p.id), { rivals: o.repo.rivals(p.id), changes: o.repo.changes(20, p.id) }, o.repo.variants(p.id)) };
+    return { item: productProps({ ...o.user, lang: c.lang ?? o.user.lang }, p, o.repo.history(p.id), { rivals: o.repo.rivals(p.id), changes: o.repo.changes(20, p.id) }, o.repo.variants(p.id), storedMarket(db())) };
   }),
   costsPage: mine((o) => ({ shops: o.repo.shops().length, asks: missingCosts(o.repo.products()) })),
-  statsPage: mine((o) => {
-    if (o.repo.shops().length === 0) return { stats: null };
+  statsPage: mine((o, c) => {
+    if (o.repo.shops().length === 0) return { stats: null, market: null };
     const now = new Date();
     const from = statsFrom(now);
-    return { stats: statistics({ user: o.user, products: o.repo.products(), history: (id) => o.repo.history(id), changes: o.repo.changes(100, undefined, true), sales: o.repo.sales(from), read: o.repo.salesRead(from) }, now) };
+    const products = o.repo.products();
+    return { market: marketTypes(storedMarket(db()), products, c.lang ?? o.user.lang), stats: statistics({ user: o.user, products, history: (id) => o.repo.history(id), changes: o.repo.changes(100, undefined, true), sales: o.repo.sales(from), read: o.repo.salesRead(from) }, now) };
   }),
   alertsPage: mine((o) => ({ alerts: o.repo.shops().length === 0 ? null : o.repo.alerts() })),
   devices: mine((o) => devices(db(), o.user.id)),
@@ -193,6 +201,8 @@ export const back = {
     const products = o.repo.products();
     return { name: `narxla-${tashkentDay()}.csv`, text: exportCsv(c.lang ?? o.user.lang, board(o.user, products, () => []).items, products) };
   }),
+
+  rivalsFile: mine((o, c) => ({ name: `narxla-raqobatchilar-${tashkentDay()}.csv`, text: exportRivals(c.lang ?? o.user.lang, o.repo.products(), o.repo.rivals()) })),
 
   // Tugmalar
   setLang: mine((o, _, lang: Lang) => {
@@ -269,7 +279,7 @@ export const back = {
     if (!calm(o)) return fail("error.busy");
     const file = fileOf(sent);
     if (!file || file.length === 0 || file.length > 900_000) return fail("shop.costs.bad");
-    const rows = readCosts(new TextDecoder().decode(file));
+    const rows = readCosts(fileRows(file) ?? []);
     if (!rows) return fail("shop.costs.bad");
     const known = new Map(o.repo.products().map((p) => [p.id, p.cost]));
     let count = 0;
@@ -282,6 +292,14 @@ export const back = {
     })();
     settle(o);
     return { ok: true, count, skipped: skipped.slice(0, 10) };
+  }),
+  importRivals: mine((o, _, sent: Sent): Outcome => {
+    if (!calm(o)) return fail("error.busy");
+    const file = fileOf(sent);
+    const read = file && file.length > 0 && file.length <= MAX_FILE ? readRivals(fileRows(file) ?? []) : null;
+    if (!read) return fail("rcsv.bad");
+    const { count, skipped } = importRivalRows(db(), o.user, read.rows);
+    return { ok: true, count, skipped: [...read.skipped, ...skipped].sort((a, b) => a - b).slice(0, 10) };
   }),
   /** Jadvaldan ko'rinadigan parcha. Fayl saqlanmaydi: saqlashda brauzer uni qayta yuboradi. */
   lookTable: mine((o, _, sent: Sent): TableLook => {

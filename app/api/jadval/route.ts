@@ -1,10 +1,4 @@
-import { NextResponse } from "next/server";
 import { api } from "@/server/api";
+import { download } from "@/server/download";
 
-export async function GET() {
-  const file = await api.costsFile();
-  if (!file) return new NextResponse(null, { status: 401 });
-  return new NextResponse(file.text, {
-    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${file.name}"`, "Cache-Control": "no-store" },
-  });
-}
+export const GET = async () => download(await api.costsFile());

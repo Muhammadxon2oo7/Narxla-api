@@ -188,13 +188,16 @@ export function matchKnown<T extends Known>(items: TableItem[], known: T[]): Map
 /** Fayl yoki Excel'dan ko'chirib qo'yilgan kataklar. null: o'qib bo'lmadi. */
 export function openTable(source: { file: Buffer } | { text: string }): Table | null {
   // Ko'p hisobotning birinchi varag'i izoh: tovar nomi va narxi bor varaq izlanadi.
-  const rows = "text" in source ? parseCsv(source.text) : source.file.subarray(0, 2).toString("latin1") === "PK" ? readXlsx(source.file, hasGoods) : source.file.includes(0) ? null : parseCsv(decode(source.file));
+  const rows = "text" in source ? parseCsv(source.text) : fileRows(source.file, hasGoods);
   return rows && rows.length > 0 ? readTable(rows) : null;
 }
 const hasGoods = (rows: string[][]) => {
   const t = readTable(rows);
   return t !== null && t.head.some(Boolean) && t.map.title !== undefined && t.map.price !== undefined;
 };
+/** Excel yoki CSV fayl qatorlari. Boshqa turdagi fayl: null. */
+export const fileRows = (file: Buffer, wanted?: (rows: string[][]) => boolean): string[][] | null =>
+  file.subarray(0, 2).toString("latin1") === "PK" ? readXlsx(file, wanted) : file.includes(0) ? null : parseCsv(decode(file));
 /** Ruscha Excel CSV faylini Windows-1251 da saqlaydi. */
 function decode(file: Buffer): string {
   try {

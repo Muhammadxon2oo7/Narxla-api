@@ -39,6 +39,9 @@ describe("sayt va server orasidagi eshik", () => {
     for (const n of ["me", "shopPage", "costsFile", "deleteAccount"]) expect(await (await call(n)).json()).toBeNull();
     expect(await (await call("me", [], "soxta-belgi")).json()).toBeNull();
   });
+  it("ochiq statistika kirmagan odamga ham beriladi, unda shaxsiy narsa yo'q", async () => {
+    expect(Object.keys(await (await call("market")).json()).sort()).toEqual(["checkedOn", "index", "store"]);
+  });
   it("har kim faqat o'zinikini ko'radi va o'zgartiradi, shifrlangan kalit chiqmaydi", async () => {
     const shop = ownerRepo(db, a).saveShop(1, "A do'koni", "a1.shifr");
     const [ta, tb] = [openSession(db, a), openSession(db, b)];
