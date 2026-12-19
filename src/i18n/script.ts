@@ -23,16 +23,17 @@ const STEMS: [string, string][] = [
   ["ventilyatsiya", "вентиляция"], ["reabilitatsiya", "реабилитация"], ["mototsikl", "мотоцикл"], ["kanselyariya", "канцелярия"], ["manikyur", "маникюр"], ["pedikyur", "педикюр"], ["trenajyor", "тренажёр"],
 ];
 /** Tarjima qilinmaydigan nomlar. */
-const KEEP = new Set(["uzum", "market", "telegram", "fbo", "fbs", "dbs", "csv", "excel", "api", "openapi", "id"]);
+const KEEP = new Set(["uzum", "market", "telegram", "fbo", "fbs", "dbs", "csv", "excel", "api", "openapi", "id", "yandex", "wildberries", "ozon"]);
 
 const isUpper = (s: string) => s !== s.toLowerCase() && s === s.toUpperCase();
 
 function wordToCyrillic(word: string): string {
   const lower = word.toLowerCase();
   // "Narxla" mahsulot nomi, u lotinda qoladi.
-  if (KEEP.has(lower) || word === "Narxla") return word;
+  // "Uzum Market" nom, "market" esa oddiy so'z.
+  if ((KEEP.has(lower) && word !== "market") || word === "Narxla") return word;
   // Lotincha nomga o'zbekcha qo'shimcha: "Uzumning" -> "Uzumнинг".
-  const brand = /^(Uzum|Telegram|Narxla)([a-z\u02BB]+)$/.exec(word);
+  const brand = /^(Uzum|Telegram|Narxla|Yandex|Wildberries|Ozon)([a-z\u02BB]+)$/.exec(word);
   if (brand) return brand[1]! + wordToCyrillic(brand[2]!);
   const stem = STEMS.find(([l]) => lower.startsWith(l));
   if (stem) return stem[1].replace(/^./, (c) => (isUpper(word[0]!) ? c.toUpperCase() : c)) + wordToCyrillic(word.slice(stem[0].length));

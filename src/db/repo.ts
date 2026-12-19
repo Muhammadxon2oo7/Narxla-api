@@ -1,5 +1,6 @@
 import type { RivalPrice, Rule } from "@/core/advice";
 import type { Bp, Som } from "@/core/money";
+import type { Market } from "@/core/market";
 import type { PayoutKey, TaxRegime } from "@/tariffs";
 import { tashkentDay } from "@/tariffs";
 import { scrub, type Db } from "./index";
@@ -31,9 +32,14 @@ export interface User {
 export interface Shop {
   id: number;
   user_id: number;
+  marketplace: Market;
   external_id: number;
   name: string;
-  key_cipher: string;
+  /** Faqat Uzumda bor. null: tovarlari jadvaldan keladi. */
+  key_cipher: string | null;
+  /** Jadvaldan kelgan do'konda egasi aytgan shartlar. */
+  commission: Bp | null;
+  delivery: Som | null;
   status: ShopStatus;
   synced_at: string | null;
   tried_at: string | null;
@@ -41,8 +47,11 @@ export interface Shop {
 export interface Product {
   id: number;
   shop_id: number;
+  marketplace: Market;
   external_product: number;
   external_sku: number;
+  /** Jadvaldagi artikul. */
+  code: string | null;
   title: string;
   variant: string | null;
   category_name: string | null;
@@ -54,11 +63,23 @@ export interface Product {
   uzum_commission: Bp | null;
   fact_commission: Bp | null;
   fact_logistics: Som | null;
+  /** Kabinetdagi o'lchamdan, litr. 0: o'lcham kiritilmagan. */
+  uzum_litres: number | null;
+  own_commission: Bp | null;
+  own_logistics: Som | null;
+  shop_commission: Bp | null;
+  shop_delivery: Som | null;
+  promo_price: Som | null;
+  promo_name: string | null;
+  promo_until: string | null;
+  /** 1: tovar hozir aksiyada qatnashyapti. */
+  promo_in: number;
   fact_returns: Bp | null;
   sold30: number | null;
   old_price: Som | null;
   discount_start: string | null;
   state: string | null;
+  /** 1: sotuvda. 0: kabinetda yo'q yoki arxivda. 2: tugagan va 30 kunda sotilmagan, ro'yxatda ko'rinmaydi. */
   active: number;
   /** 1: bu tovar haqida xabar berilmaydi. */
   muted: number;
@@ -125,8 +146,13 @@ export interface Alert {
   variant: string | null;
 }
 
+export interface ShopTerms {
+  commission: Bp;
+  delivery: Som;
+}
+
 const WITH_COST = /* sql */ `
-  SELECT p.*, c.cost, c.created_at AS cost_at FROM products p
+  SELECT p.*, c.cost, c.created_at AS cost_at, s.commission AS shop_commission, s.delivery AS shop_delivery FROM products p
   JOIN shops s ON s.id = p.shop_id
   LEFT JOIN costs c ON c.id = (SELECT id FROM costs WHERE product_id = p.id ORDER BY id DESC LIMIT 1)`;
 
@@ -181,6 +207,22 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
       scrub(db);
       return gone;
     },
+    /** Jadvaldan kelgan do'kon. Kalit yo'q, shartlarni egasi aytadi. */
+    addTableShop(v: { marketplace: Exclude<Market, "uzum">; name: string } & ShopTerms): number {
+      const next = (db.prepare("SELECT coalesce(max(external_id), 0) + 1 n FROM shops WHERE user_id = ? AND marketplace = ?").get(userId, v.marketplace) as { n: number }).n;
+      return Number(
+        db
+          .prepare("INSERT INTO shops (user_id, marketplace, external_id, name, commission, delivery, created_at) VALUES (@user, @marketplace, @next, @name, @commission, @delivery, @at)")
+          .run({ ...v, user: userId, next, at: now() }).lastInsertRowid,
+      );
+    },
+    setTerms: (shopId: number, v: ShopTerms) =>
+      db.prepare("UPDATE shops SET commission = @commission, delivery = @delivery WHERE id = @id AND user_id = @user AND marketplace != 'uzum'").run({ ...v, id: shopId, user: userId }).changes > 0,
+    /** Omborda tugagan va 30 kunda sotilmagan turlar soni. */
+    resting: () => (db.prepare("SELECT count(*) n FROM products p JOIN shops s ON s.id = p.shop_id WHERE s.user_id = ? AND p.active = 2").get(userId) as { n: number }).n,
+    /** Shu tovarning sotuvdagi hamma turi, o'zi bilan birga. */
+    variants: (productId: number) =>
+      db.prepare(`${WITH_COST} JOIN products me ON me.id = ? WHERE s.user_id = ? AND p.shop_id = me.shop_id AND p.external_product = me.external_product AND p.active = 1 ORDER BY p.id`).all(productId, userId) as Product[],
     muteProduct: (productId: number, muted: boolean) => owns(productId) && db.prepare("UPDATE products SET muted = ? WHERE id = ?").run(muted ? 1 : 0, productId).changes > 0,
     products: () => db.prepare(`${WITH_COST} WHERE s.user_id = ? AND p.active = 1 ORDER BY p.id`).all(userId) as Product[],
     product: (id: number) => db.prepare(`${WITH_COST} WHERE p.id = ? AND s.user_id = ?`).get(id, userId) as Product | undefined,
@@ -210,7 +252,7 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
     addRival(productId: number, v: { external_product: number | null; external_sku: number | null; url: string | null; title: string; seller: string | null; price: Som; in_stock: boolean; source: RivalSource }): number | null {
       if (!owns(productId)) return null;
       return db.transaction(() => {
-        const same = v.external_product === null ? undefined : (db.prepare("SELECT id FROM rivals WHERE product_id = ? AND external_product = ? AND external_sku IS ?").get(productId, v.external_product, v.external_sku) as { id: number } | undefined);
+        const same = v.external_product === null && v.url === null ? undefined : (db.prepare("SELECT id FROM rivals WHERE product_id = @productId AND external_product IS @external_product AND external_sku IS @external_sku AND (external_product IS NOT NULL OR url = @url)").get({ productId, external_product: v.external_product, external_sku: v.external_sku, url: v.url }) as { id: number } | undefined);
         if (same) {
           this.seeRival(same.id, v);
           return same.id;
@@ -248,11 +290,12 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
         .prepare("SELECT d.day, d.low, d.high, d.last FROM rival_days d JOIN rivals r ON r.id = d.rival_id JOIN products p ON p.id = r.product_id JOIN shops s ON s.id = p.shop_id WHERE d.rival_id = ? AND s.user_id = ? ORDER BY d.day DESC LIMIT ?")
         .all(id, userId, days) as PriceDay[]).reverse(),
 
-    changes: (limit = 100, productId?: number) =>
+    /** `live`: faqat kunlik sotuvi o'qiladigan Uzum tovarlari. Jadval qayta yuklanganda yuzlab o'zgarish ularni siqib chiqarmaydi. */
+    changes: (limit = 100, productId?: number, live = false) =>
       db
         .prepare(
           `SELECT c.* FROM price_changes c JOIN products p ON p.id = c.product_id JOIN shops s ON s.id = p.shop_id
-           WHERE s.user_id = ? ${productId === undefined ? "" : "AND c.product_id = ?"} ORDER BY c.id DESC LIMIT ?`,
+           WHERE s.user_id = ? ${productId === undefined ? "" : "AND c.product_id = ?"} ${live ? "AND p.marketplace = 'uzum'" : ""} ORDER BY c.id DESC LIMIT ?`,
         )
         .all(...(productId === undefined ? [userId, limit] : [userId, productId, limit])) as PriceChange[],
     /** Kunlik sotuv. Faqat to'liq o'qilgan kunlar; sotuv bo'lmagan kun qator bermaydi. */

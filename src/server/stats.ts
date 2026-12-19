@@ -1,5 +1,6 @@
-import type { CostInputs } from "@/core/calc";
+import { breakdown, COST_KEYS, type CostInputs, type CostKey } from "@/core/calc";
 import { bestPrice, effectOf, kept, type BestPrice, type Day, type Effect } from "@/core/insight";
+import type { Market } from "@/core/market";
 import type { Som } from "@/core/money";
 import type { PriceChange, PriceDay, Product, SalesDay, User } from "@/db/repo";
 import { tashkentDay } from "@/tariffs";
@@ -17,7 +18,8 @@ export interface Source {
 export interface ItemStat {
   id: number;
   title: string;
-  variant: string | null;
+  /** Nechta turi birlashtirilgan. */
+  variants: number;
   kept: Som;
   sold: number;
 }
@@ -28,15 +30,30 @@ export interface ChangeStat extends PriceChange {
   /** Tavsiya qilingan narxning o'zi qo'yilgan. */
   byAdvice: boolean;
 }
+/** 30 kunlik savdo hozirgi narx va xarajatda nimalarga bo'linadi. Yig'indi savdoga so'migacha teng. */
+export interface Month {
+  revenue: Som;
+  left: Som;
+  sold: number;
+  /** Tannarxi yoki komissiyasi noma'lum bo'lgani uchun kirmagan sotuvlar. */
+  missed: number;
+  parts: { key: CostKey; sum: Som }[];
+  items: ItemStat[];
+  /** Bir nechta marketda sotilsa, har birida qancha qolishi. */
+  markets: { market: Market; revenue: Som; left: Som; sold: number }[];
+  /** Foydaning 80 foizini beradigan tovarlar soni. */
+  main: number;
+}
 export interface Stats {
+  month: Month | null;
+  /** Kunlik sotuvi o'qiladigan do'kon bor (hozircha Uzum). */
+  live: boolean;
   /** Hamma do'konda o'qilgan kunlar soni. */
   days: number;
   week: { sum: Som; before: Som | null; missed: number } | null;
   daily: { day: string; sum: Som; sold: number }[];
-  top: ItemStat[];
-  low: ItemStat[];
   changes: ChangeStat[];
-  best: (Pick<ItemStat, "id" | "title" | "variant"> & { price: Som; found: Extract<BestPrice, { kind: "best" }> })[];
+  best: ({ id: number; title: string; variant: string | null; price: Som; found: Extract<BestPrice, { kind: "best" }> })[];
 }
 
 export const STATS_DAYS = 60;
@@ -54,15 +71,51 @@ export function daysOf(history: PriceDay[], sales: Map<string, SalesDay>, read: 
   });
 }
 
+export function month(products: Product[], user: User): Month | null {
+  const known = products.filter((p) => p.sold30 !== null);
+  if (known.length === 0) return null;
+  const parts = new Map<CostKey, Som>(COST_KEYS.map((k) => [k, 0]));
+  const items = new Map<string, ItemStat>();
+  const markets = new Map<Market, Month["markets"][number]>();
+  let revenue = 0, left = 0, sold = 0, missed = 0;
+  for (const p of known) {
+    const n = p.sold30!;
+    const inputs = resolveInputs(p, user).inputs;
+    if (n === 0) continue;
+    if (!inputs) { missed += n; continue; }
+    const b = breakdown(inputs, p.price);
+    for (const k of COST_KEYS) parts.set(k, parts.get(k)! + b.parts[k] * n);
+    revenue += p.price * n;
+    left += b.profit * n;
+    sold += n;
+    const m = markets.get(p.marketplace) ?? { market: p.marketplace, revenue: 0, left: 0, sold: 0 };
+    markets.set(p.marketplace, { ...m, revenue: m.revenue + p.price * n, left: m.left + b.profit * n, sold: m.sold + n });
+    const key = `${p.shop_id}:${p.external_product}`;
+    const item = items.get(key) ?? { id: p.id, title: p.title, variants: 0, kept: 0, sold: 0 };
+    items.set(key, { ...item, variants: item.variants + 1, kept: item.kept + b.profit * n, sold: item.sold + n });
+  }
+  const list = [...items.values()].sort((a, b) => b.kept - a.kept || a.id - b.id);
+  const gain = list.reduce((s, i) => s + Math.max(0, i.kept), 0);
+  let sum = 0, main = 0;
+  for (const i of list) {
+    if (gain === 0 || sum * 10 >= gain * 8) break;
+    sum += i.kept;
+    main++;
+  }
+  return { revenue, left, sold, missed, items: list, main, markets: [...markets.values()].sort((a, b) => b.left - a.left), parts: [...parts].filter(([, v]) => v !== 0).map(([key, v]) => ({ key, sum: v })).sort((a, b) => b.sum - a.sum) };
+}
+
 export function statistics(src: Source, now = new Date()): Stats {
   const all = Array.from({ length: STATS_DAYS }, (_, i) => back(now, STATS_DAYS - i));
   const readBy = Map.groupBy(src.read, (r) => r.shop_id);
-  const shops = [...new Set(src.products.map((p) => p.shop_id))];
+  // Jadvaldan kelgan do'konda kunlik sotuv yo'q. U Uzumdagi kunma-kun hisobni to'xtatib qo'ymasin.
+  const daily = src.products.filter((p) => p.marketplace === "uzum");
+  const shops = [...new Set(daily.map((p) => p.shop_id))];
   const readOf = new Map(shops.map((id) => [id, new Set((readBy.get(id) ?? []).map((r) => r.day))]));
   const salesOf = Map.groupBy(src.sales, (s) => s.product_id);
   const full = all.filter((d) => shops.length > 0 && shops.every((id) => readOf.get(id)!.has(d)));
 
-  const rows = src.products.map((p) => {
+  const rows = daily.map((p) => {
     const inputs: CostInputs | null = resolveInputs(p, src.user).inputs;
     const days = daysOf(src.history(p.id), new Map((salesOf.get(p.id) ?? []).map((s) => [s.day, s])), readOf.get(p.shop_id)!, all);
     return { p, inputs, days, byDay: new Map(days.map((d) => [d.day, { d, sum: inputs ? kept(inputs, d) : d.sold === 0 ? 0 : null }])) };
@@ -84,18 +137,14 @@ export function statistics(src: Source, now = new Date()): Stats {
   const [now7, was7] = [total(last7), total(prev7)];
   const week = ready(last7) ? { sum: now7.sum, missed: now7.missed, before: ready(prev7) && was7.missed === 0 && now7.missed === 0 ? was7.sum : null } : null;
 
-  const items = rows.map(({ p, byDay }): ItemStat => {
-    const days = last7.map((d) => byDay.get(d)!);
-    return { id: p.id, title: p.title, variant: p.variant, sold: days.reduce((a, x) => a + (x.d.sold ?? 0), 0), kept: days.reduce((a, x) => a + (x.sum ?? 0), 0) };
-  });
   const byId = new Map(rows.map((r) => [r.p.id, r]));
   return {
+    month: month(src.products, src.user),
+    live: shops.length > 0,
     days: full.length,
     week,
     daily: full.slice(-30).map((day) => ({ day, ...total([day]) })).map(({ day, sum, sold }) => ({ day, sum, sold })),
-    top: week ? items.filter((i) => i.kept > 0).sort((a, b) => b.kept - a.kept).slice(0, 5) : [],
-    low: week ? items.filter((i) => i.kept < 0).sort((a, b) => a.kept - b.kept).slice(0, 5) : [],
-    changes: src.changes.slice(0, 30).flatMap((c): ChangeStat[] => {
+    changes: src.changes.filter((c) => byId.has(c.product_id)).slice(0, 30).flatMap((c): ChangeStat[] => {
       const r = byId.get(c.product_id);
       return r ? [{ ...c, title: r.p.title, variant: r.p.variant, effect: r.inputs && effectOf(r.inputs, r.days, c), byAdvice: c.advised !== null && c.advised === c.price }] : [];
     }),

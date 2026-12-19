@@ -55,3 +55,7 @@ export function summarize(list: PortfolioItem[]): Summary {
   items.sort((a, b) => ORDER[a.j.state] - ORDER[b.j.state] || a.weight - b.weight || a.j.id.localeCompare(b.j.id));
   return { items: items.map((x) => x.j), counts, left30: covered > 0 ? left : null, coveredItems: covered };
 }
+
+/** Ro'yxat saralanadigan holatlar; manzildagi ?f= ham shundan. */
+export const FILTERS = ["loss", "attention", "unknown", "ok", "promo"] as const;
+export type Filter = (typeof FILTERS)[number];

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { z } from "zod";
 import { installUzumGuard } from "./guard";
 import { assertReadOnly, pathOf, UZUM_ORIGIN } from "./routes";
@@ -37,9 +38,36 @@ export interface ReaderOptions {
   /** Testlar uchun: tarmoq o'rniga tayyor javob. */
   transport?: (url: URL, headers: Record<string, string>, signal: AbortSignal) => Promise<Response>;
   sleep?: (ms: number) => Promise<void>;
-  /** So'rovlar orasidagi eng kam tanaffus. */
+  /** So'rovlar orasidagi eng kam tanaffus. Uzum bitta kalitga sekundiga 2 ta so'rov beradi. */
   minGapMs?: number;
   maxAttempts?: number;
+  /** Testlar uchun: alohida navbat. Odatda bitta kalitning hamma o'quvchilari bitta navbatda turadi. */
+  lane?: Lane;
+  now?: () => number;
+}
+
+/**
+ * Sotuvchining do'koni haqiqiy, uni so'rov bilan to'ldirib blokka tushirib qo'yish mumkin emas.
+ * Uzum bitta kalitga sekundiga 2 ta va kuniga 100 000 ta so'rov beradi. Biz undan ancha pastda yuramiz:
+ * sekundiga 1 ta, kuniga 2 000 ta. Uzum bir marta "ko'p" desa, shu kalit bilan bir soat hech narsa so'ralmaydi.
+ */
+export const DAY_CAP = 2_000;
+const REST_MS = 3_600_000;
+export interface Lane {
+  chain: Promise<unknown>;
+  pause: number;
+  day: number;
+  used: number;
+  restUntil: number;
+}
+export const newLane = (): Lane => ({ chain: Promise.resolve(), pause: 0, day: 0, used: 0, restUntil: 0 });
+const lanes = new Map<string, Lane>();
+/** Kalitning o'zi emas, izi bo'yicha: bir kalitda bir necha do'kon bo'lsa ham navbat bitta. */
+function laneOf(apiKey: string): Lane {
+  const id = createHash("sha256").update(apiKey).digest("hex");
+  const found = lanes.get(id) ?? newLane();
+  lanes.set(id, found);
+  return found;
 }
 
 const PAGE = 50;
@@ -57,15 +85,17 @@ const seconds = (value: string | null): number | null => {
 
 export function createUzumReader(apiKey: string, options: ReaderOptions = {}): UzumReader {
   installUzumGuard();
-  const { transport = defaultTransport, minGapMs = 400, maxAttempts = 4 } = options;
+  const { transport = defaultTransport, minGapMs = 1_000, maxAttempts = 4, now = Date.now } = options;
+  const lane = options.lane ?? laneOf(apiKey);
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-  // Bitta kalit bo'yicha so'rovlar navbat bilan ketadi.
-  let chain: Promise<unknown> = Promise.resolve();
-  let pause = 0;
 
   async function once<T>(url: URL, schema: z.ZodType<T>): Promise<T> {
     assertReadOnly("GET", url, false);
-    if (pause > 0) await sleep(pause);
+    if (lane.pause > 0) await sleep(lane.pause);
+    const today = Math.floor(now() / 86_400_000);
+    if (lane.day !== today) [lane.day, lane.used] = [today, 0];
+    if (now() < lane.restUntil || lane.used >= DAY_CAP) throw new UzumError("rate_limited");
+    lane.used++;
     let response: Response;
     try {
       response = await transport(url, { Authorization: apiKey, Accept: "application/json" }, AbortSignal.timeout(TIMEOUT_MS));
@@ -74,7 +104,7 @@ export function createUzumReader(apiKey: string, options: ReaderOptions = {}): U
       throw new UzumError("unavailable");
     }
     const left = Number(response.headers.get("x-ratelimit-remaining") ?? Number.NaN);
-    pause = left <= 1 ? Math.max(minGapMs, 1_500) : minGapMs;
+    lane.pause = left <= 1 ? Math.max(minGapMs, 2_000) : minGapMs;
     if (response.status === 401 || response.status === 403) throw new UzumError("bad_key", null, response.status);
     if (response.status === 429) {
       const dayLeft = response.headers.get("x-ratelimit-remaining-per-day");
@@ -94,6 +124,7 @@ export function createUzumReader(apiKey: string, options: ReaderOptions = {}): U
       } catch (e) {
         if (!(e instanceof UzumError)) throw e;
         const dayLimitGone = e.kind === "rate_limited" && e.retryAfterMs === null;
+        if (e.kind === "rate_limited" && (dayLimitGone || attempt >= maxAttempts)) lane.restUntil = Math.max(lane.restUntil, now() + REST_MS);
         if (e.kind === "bad_key" || e.kind === "changed" || dayLimitGone || attempt >= maxAttempts) throw e;
         const wait = e.retryAfterMs ?? 1_000 * 2 ** (attempt - 1);
         if (wait > MAX_WAIT_MS) throw e;
@@ -103,8 +134,8 @@ export function createUzumReader(apiKey: string, options: ReaderOptions = {}): U
   }
 
   const queued = <T>(url: URL, schema: z.ZodType<T>): Promise<T> => {
-    const next = chain.then(() => read(url, schema));
-    chain = next.catch(() => undefined);
+    const next = lane.chain.then(() => read(url, schema));
+    lane.chain = next.catch(() => undefined);
     return next;
   };
 

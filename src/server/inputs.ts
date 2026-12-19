@@ -1,5 +1,6 @@
 import type { CostInputs } from "@/core/calc";
 import { ASSUMED_LITRES } from "@/core/form";
+import type { Bp, Som } from "@/core/money";
 import type { Product, User } from "@/db/repo";
 import { category, logisticsFee, payoutFees, taxRate } from "@/tariffs";
 
@@ -24,9 +25,40 @@ export interface Resolved {
 
 type Source = Pick<
   Product,
-  "cost" | "uzum_cost" | "fact_commission" | "uzum_commission" | "category_id" | "fact_logistics" | "litres" | "fact_returns"
+  | "marketplace" | "cost" | "uzum_cost" | "fact_commission" | "uzum_commission" | "category_id" | "uzum_litres" | "fact_logistics" | "litres" | "fact_returns"
+  | "own_commission" | "own_logistics" | "shop_commission" | "shop_delivery"
 >;
 type Prefs = Pick<User, "tax_regime" | "ads" | "returns" | "payout">;
+
+/** Tarifini bilganimiz faqat Uzum. Boshqa marketda komissiya va yetkazishni egasi aytadi, biz o'ylab topmaymiz. */
+const listed = (p: Source) => p.marketplace === "uzum";
+
+function commissionOf(p: Source): [Bp, Origin] | null {
+  if (!listed(p)) {
+    const own = p.own_commission ?? p.shop_commission;
+    return own === null ? null : [own, "you"];
+  }
+  if (p.fact_commission !== null) return [p.fact_commission, "sales"];
+  if (p.uzum_commission !== null) return [p.uzum_commission, "uzum"];
+  const rates = p.category_id === null ? null : category(p.category_id)?.rates;
+  const rate = rates ? (rates.fbo ?? rates.fbs ?? rates.dbs) : null;
+  return rate === null ? null : [rate, "table"];
+}
+
+function logisticsOf(p: Source): [Som, Origin] {
+  if (!listed(p)) {
+    const own = p.own_logistics ?? p.shop_delivery;
+    return own === null ? [0, "assumed"] : [own, "you"];
+  }
+  // Uzum haqni kabinetdagi o'lchamdan oladi, shuning uchun u eski sotuvlardagi haqdan ham yangiroq.
+  if (p.uzum_litres !== null) return [logisticsFee(p.uzum_litres || null), "uzum"];
+  if (p.fact_logistics !== null) return [p.fact_logistics, "sales"];
+  if (p.litres !== null) return [logisticsFee(p.litres), "table"];
+  return [logisticsFee(ASSUMED_LITRES), "assumed"];
+}
+
+/** Uzum kabinetida o'lcham yo'q: har sotuvdan eng yuqori yetkazish haqi ketadi. */
+export const sizeMissing = (p: Pick<Product, "marketplace" | "uzum_litres">) => p.marketplace === "uzum" && p.uzum_litres === 0;
 
 export function resolveInputs(p: Source, u: Prefs): Resolved {
   const origins: Resolved["origins"] = {};
@@ -39,24 +71,19 @@ export function resolveInputs(p: Source, u: Prefs): Resolved {
   else missing.push("cost");
 
   let commission: number | null = null;
-  const table = p.category_id === null ? null : category(p.category_id);
-  const tableRate = table ? (table.rates.fbo ?? table.rates.fbs ?? table.rates.dbs) : null;
-  if (p.fact_commission !== null) [commission, origins.commission] = [p.fact_commission, "sales"];
-  else if (p.uzum_commission !== null) [commission, origins.commission] = [p.uzum_commission, "uzum"];
-  else if (tableRate !== null) [commission, origins.commission] = [tableRate, "table"];
+  const rate = commissionOf(p);
+  if (rate) [commission, origins.commission] = rate;
   else missing.push("commission");
 
-  let logistics: number;
-  if (p.fact_logistics !== null) [logistics, origins.logistics] = [p.fact_logistics, "sales"];
-  else if (p.litres !== null) [logistics, origins.logistics] = [logisticsFee(p.litres), "table"];
-  else [logistics, origins.logistics] = [logisticsFee(ASSUMED_LITRES), "assumed"];
+  const [logistics, from] = logisticsOf(p);
+  origins.logistics = from;
 
   let returns = u.returns;
   origins.returns = "assumed";
   if (p.fact_returns !== null) [returns, origins.returns] = [p.fact_returns, "sales"];
   origins.ads = "assumed";
   origins.tax = "table";
-  origins.payoutFee = "table";
+  origins.payoutFee = listed(p) ? "table" : "you";
 
   if (cost === null || commission === null) return { inputs: null, origins, missing, approximate: true };
   return {
@@ -70,7 +97,7 @@ export function resolveInputs(p: Source, u: Prefs): Resolved {
       // Uzum qaytgan tovar uchun yetkazish pulini qaytaradi. Qayta qadoqlash va yo'l uchun ehtiyotkor taxmin: yana bitta yetkazish puli.
       returnCost: logistics,
       unsellable: 0,
-      payoutFee: payoutFees().find((f) => f.key === u.payout)!.fee,
+      payoutFee: listed(p) ? payoutFees().find((f) => f.key === u.payout)!.fee : 0,
       other: 0,
       capitalMonthly: 0,
       capitalDays: 0,

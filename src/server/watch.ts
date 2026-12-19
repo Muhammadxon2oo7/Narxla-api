@@ -38,10 +38,11 @@ export interface RivalView extends RivalPrice {
 export const rivalView = (r: Rival, now: number): RivalView => ({ ...asPrice(r), title: r.title, seller: r.seller, source: r.source, url: r.url, fresh: isFresh(r, now) });
 
 /** Hamma tovar uchun tavsiya: bitta so'rovda o'qilib, tovar bo'yicha ajratiladi. */
-export function advices(repo: OwnerRepo, user: User, products: Product[], now = new Date()): Map<number, { advice: Advice; rival: Som | null; watched: number }> {
+export const advices = (repo: OwnerRepo, user: User, products: Product[], now = new Date()) => adviceMap(user, products, repo.rivals(), repo.changes(10_000), now);
+export function adviceMap(user: User, products: Product[], allRivals: Rival[], allChanges: PriceChange[], now = new Date()): Map<number, { advice: Advice; rival: Som | null; watched: number }> {
   const group = <T extends { product_id: number }>(list: T[]) => Map.groupBy(list, (x) => x.product_id);
-  const rivals = group(repo.rivals());
-  const changes = group(repo.changes(1_000));
+  const rivals = group(allRivals);
+  const changes = group(allChanges);
   return new Map(
     products.map((p) => {
       const mine = rivals.get(p.id) ?? [];
@@ -84,8 +85,9 @@ export function recordRival(db: Db, userId: number, rivalId: number, seen: Seen,
   return true;
 }
 
-export interface UzumLink {
-  product: number;
+export interface RivalLink {
+  /** Uzumdagi raqami. null: boshqa market, u holda tovar havolasi bilan taniladi. */
+  product: number | null;
   sku: number | null;
   /** Havolaning faqat kerakli qismi: kuzatuv belgilari olib tashlanadi. */
   url: string;
@@ -93,7 +95,7 @@ export interface UzumLink {
   name: string;
 }
 /** Uzum tovar havolasi: raqam havola oxirida turadi. */
-export function readLink(text: string): UzumLink | null {
+export function readLink(text: string): (RivalLink & { product: number }) | null {
   const raw = text.match(/(?:https?:\/\/)?(?:www\.|m\.)?uzum\.uz\/[^\s<>"']+/i)?.[0];
   if (!raw) return null;
   const href = /^https?:/i.test(raw) ? raw : `https://${raw}`;
@@ -111,3 +113,15 @@ export function readLink(text: string): UzumLink | null {
   } catch { /* buzilgan belgi bo'lsa, borligicha qoladi */ }
   return { product, sku: known, url: `https://uzum.uz${path.replace(/\/$/, "")}${known ? `?skuId=${known}` : ""}`, name: name.replace(/-+/g, " ").trim().slice(0, 120) };
 }
+
+const isUzum = (text: string) => /(?:^|[\s/.(])uzum\.uz\//i.test(text);
+/** Istalgan marketdagi tovar sahifasi. Faqat https va faqat manzilning o'zi: kuzatuv belgilari saqlanmaydi. */
+export function rivalLink(text: string): RivalLink | null {
+  if (isUzum(text)) return readLink(text);
+  const raw = text.match(/https:\/\/[^\s<>"']+/i)?.[0];
+  if (!raw || !URL.canParse(raw)) return null;
+  const { hostname, pathname, username, port } = new URL(raw);
+  if (!hostname.includes(".") || /^[\d.]+$/.test(hostname) || username || port || pathname.length < 3) return null;
+  return { product: null, sku: null, url: `https://${hostname}${pathname}`.slice(0, 600), name: hostname.replace(/^(?:www|m)\./, "") };
+}
+export const hasLink = (text: string) => isUzum(text) || /https:\/\/\S/i.test(text);

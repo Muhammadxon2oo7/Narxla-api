@@ -1,7 +1,7 @@
 import type { Alert, PriceChange, PriceDay, Product, Rival, SalesDay, User } from "@/db/repo";
 import { inScript } from "@/i18n";
 import { board, oldPriceOf } from "@/server/board";
-import { asPrice, adviceFor } from "@/server/watch";
+import { adviceFor, adviceMap, asPrice } from "@/server/watch";
 import { advisedPrice, cheapest } from "@/core/advice";
 import { tashkentDay } from "@/tariffs";
 
@@ -12,6 +12,12 @@ import { tashkentDay } from "@/tariffs";
 export const DEMO_USER: User = {
   id: 0, telegram_id: null, lang: "uz", tax_regime: "yatt", ads: 500, returns: 500, payout: "biweekly", margin: 2_000, notify: 1, name: null, digest: 0, quiet_from: 23, quiet_to: 8,
 };
+
+/** Ikkinchi do'kon jadvaldan qo'shilgan: undagi foiz va yetkazish puli ham namuna. */
+export const DEMO_SHOPS = [
+  { id: 0, marketplace: "uzum", commission: null, delivery: null },
+  { id: 1, marketplace: "yandex", commission: 1_500, delivery: 9_000 },
+] as const;
 
 interface Seed {
   title: string;
@@ -29,20 +35,32 @@ interface Seed {
   path: [number, number][];
   /** Kunlik sotuv har narxda: `path` bilan bir xil tartibda. */
   pace: number[];
+  /** Bir tovarning turlari shu raqam bilan birlashadi. */
+  group?: number;
+  /** Uzum aksiyasi: taklif qilingan narx yoki null, agar tovar allaqachon qatnashayotgan bo'lsa. */
+  promo?: number;
+  /** Kabinetda qadoq o'lchami yozilmagan. */
+  noSize?: true;
+  /** Ikkinchi namuna do'kon: tarifini egasi o'zi yozgan. */
+  table?: true;
   rivals?: { seller: string; price: number; prev?: number; hours: number; out?: true }[];
 }
 
 const SEEDS: Seed[] = [
-  { title: "Ayollar ko'ylagi, uzun yengli", ru: "Женское платье с длинным рукавом", variant: "ko'k, M", variantRu: "синий, M", category: 14546, litres: 4, price: 79_000, cost: 50_000, sold: 34, stock: 41, path: [[59, 119_000], [24, 99_000], [9, 79_000]], pace: [0.5, 0.9, 1.4] },
+  { title: "Ayollar ko'ylagi, uzun yengli", ru: "Женское платье с длинным рукавом", variant: "ko'k, M", variantRu: "синий, M", category: 14546, litres: 4, price: 79_000, cost: 50_000, sold: 34, stock: 41, path: [[59, 119_000], [24, 99_000], [9, 79_000]], pace: [0.5, 0.9, 1.4], group: 1 },
   { title: "Termos, po'lat, 1 litr", ru: "Термос стальной, 1 литр", variant: "kumushrang", variantRu: "серебристый", category: 11931, litres: 3, price: 109_000, cost: 58_000, sold: 22, stock: 18, old: 159_000, path: [[59, 119_000], [6, 109_000]], pace: [0.7, 0.9],
     rivals: [{ seller: "Namuna Idish", price: 104_000, prev: 112_000, hours: 2 }, { seller: "Uy Bezagi (namuna)", price: 118_000, hours: 5 }, { seller: "Oshxona 24 (namuna)", price: 129_000, hours: 20 }] },
   { title: "Bolalar shapkasi, jun", ru: "Детская шапка, шерсть", variant: "qizil, 4-6 yosh", variantRu: "красный, 4-6 лет", category: 11597, litres: 1, price: 39_000, cost: 17_500, sold: 51, stock: 64, path: [[59, 45_000], [18, 42_000], [5, 39_000]], pace: [1.4, 1.7, 1.9], rivals: [{ seller: "Issiq Qish (namuna)", price: 33_000, prev: 41_000, hours: 3 }] },
   { title: "Oshxona sochiqlari to'plami", ru: "Набор кухонных полотенец", variant: "5 dona", variantRu: "5 штук", category: 12674, litres: 2, price: 56_000, cost: 22_000, sold: 73, stock: 120, path: [[59, 56_000]], pace: [2.4] },
-  { title: "Telefon chexoli, shaffof", ru: "Чехол для телефона, прозрачный", variant: "universal", variantRu: "универсальный", category: 11937, litres: 1, price: 29_000, cost: 8_000, sold: 96, stock: 210, path: [[59, 32_000], [30, 29_000]], pace: [2.6, 3.2] },
+  { title: "Telefon chexoli, shaffof", ru: "Чехол для телефона, прозрачный", variant: "universal", variantRu: "универсальный", category: 11937, litres: 1, price: 29_000, cost: 8_000, sold: 96, stock: 210, path: [[59, 32_000], [30, 29_000]], pace: [2.6, 3.2], promo: 26_900 },
   { title: "Simsiz quloqchin", ru: "Беспроводные наушники", variant: "oq", variantRu: "белый", category: 12980, litres: 1, price: 189_000, cost: 112_000, sold: 17, stock: 9, old: 229_000, path: [[59, 229_000], [12, 189_000]], pace: [0.3, 0.7] },
-  { title: "Choyshablar to'plami, ikki kishilik", ru: "Комплект постельного белья, двуспальный", variant: "kulrang", variantRu: "серый", category: 13358, litres: 9, price: 249_000, cost: 148_000, sold: 12, stock: 15, path: [[59, 259_000], [20, 249_000]], pace: [0.4, 0.4] },
+  { title: "Choyshablar to'plami, ikki kishilik", ru: "Комплект постельного белья, двуспальный", variant: "kulrang", variantRu: "серый", category: 13358, litres: 9, price: 249_000, cost: 148_000, sold: 12, stock: 15, path: [[59, 259_000], [20, 249_000]], pace: [0.4, 0.4], promo: 219_000 },
   { title: "Yumshoq o'yinchoq, ayiq", ru: "Мягкая игрушка, медведь", variant: "40 sm", variantRu: "40 см", category: 12336, litres: 14, price: 95_000, cost: null, sold: 8, stock: 22, path: [[59, 95_000]], pace: [0.3] },
-  { title: "Erkaklar futbolkasi, paxta", ru: "Мужская футболка, хлопок", variant: "qora, L", variantRu: "чёрный, L", category: 12147, litres: null, price: 69_000, cost: 31_000, sold: 45, stock: 77, path: [[59, 75_000], [27, 69_000]], pace: [1.1, 1.6] },
+  { title: "Erkaklar futbolkasi, paxta", ru: "Мужская футболка, хлопок", variant: "qora, L", variantRu: "чёрный, L", category: 12147, litres: null, price: 69_000, cost: 31_000, sold: 45, stock: 77, path: [[59, 75_000], [27, 69_000]], pace: [1.1, 1.6], noSize: true },
+  { title: "Ayollar ko'ylagi, uzun yengli", ru: "Женское платье с длинным рукавом", variant: "ko'k, L", variantRu: "синий, L", category: 14546, litres: 4, price: 79_000, cost: 50_000, sold: 21, stock: 17, path: [[59, 119_000], [24, 99_000], [9, 79_000]], pace: [0.3, 0.6, 0.9], group: 1 },
+  { title: "Ayollar ko'ylagi, uzun yengli", ru: "Женское платье с длинным рукавом", variant: "qora, M", variantRu: "чёрный, M", category: 14546, litres: 4, price: 99_000, cost: 50_000, sold: 18, stock: 26, path: [[59, 119_000], [24, 99_000]], pace: [0.4, 0.6], group: 1 },
+  { title: "Yozuv daftari, 96 varaq", ru: "Тетрадь, 96 листов", variant: "5 dona", variantRu: "5 штук", category: 0, litres: null, price: 48_000, cost: 21_000, sold: 37, stock: 140, path: [[59, 48_000]], pace: [1.2], table: true },
+  { title: "Stol chirog'i, quvvatlanadigan", ru: "Настольная лампа, аккумуляторная", variant: "oq", variantRu: "белая", category: 0, litres: null, price: 115_000, cost: 88_000, sold: 14, stock: 11, path: [[59, 115_000]], pace: [0.5], table: true },
 ];
 
 const dayBack = (now: Date, n: number) => tashkentDay(new Date(now.getTime() - n * 86_400_000));
@@ -50,9 +68,12 @@ const dayBack = (now: Date, n: number) => tashkentDay(new Date(now.getTime() - n
 export function demoShop(now = new Date(), lang: User["lang"] = "uz") {
   const at = new Date(now.getTime() - 48 * 60_000).toISOString();
   const products: Product[] = SEEDS.map((s, i) => ({
-    id: i + 1, shop_id: 0, external_product: 900_001 + i, external_sku: 910_001 + i,
+    id: i + 1, shop_id: s.table ? 1 : 0, marketplace: s.table ? "yandex" : "uzum", external_product: 900_000 + (s.group ?? i + 1), external_sku: 910_001 + i, code: null,
     title: lang === "ru" ? s.ru : inScript(lang, s.title), variant: lang === "ru" ? s.variantRu : inScript(lang, s.variant),
-    category_name: null, category_id: s.category, litres: s.litres, price: s.price, stock: s.stock,
+    category_name: null, category_id: s.table ? null : s.category, litres: s.litres, price: s.price, stock: s.stock,
+    uzum_litres: s.noSize ? 0 : null, own_commission: null, own_logistics: null,
+    shop_commission: s.table ? DEMO_SHOPS[1]!.commission : null, shop_delivery: s.table ? DEMO_SHOPS[1]!.delivery : null,
+    promo_price: s.promo ?? null, promo_name: null, promo_until: s.promo ? new Date(now.getTime() + 12 * 86_400_000).toISOString() : null, promo_in: 0,
     uzum_cost: null, uzum_commission: null, fact_commission: null, fact_logistics: null, fact_returns: null,
     sold30: s.sold, old_price: s.old ?? null, discount_start: null, state: null, active: 1, muted: 0, rule: "cheaper", seen_at: at,
     cost: s.cost, cost_at: s.cost === null ? null : at,
@@ -78,6 +99,7 @@ export function demoShop(now = new Date(), lang: User["lang"] = "uz") {
   ).sort((a, b) => (a.day < b.day ? 1 : -1));
   // Kunlik sotuv o'rtachadan tekis chiqariladi: tasodif yo'q, har ochilganda bir xil.
   const sales = SEEDS.flatMap((s, i) => {
+    if (s.table) return [];
     let carry = (i * 0.37) % 1;
     return Array.from({ length: 59 }, (_, k): SalesDay => {
       const back = 59 - k;
@@ -90,7 +112,8 @@ export function demoShop(now = new Date(), lang: User["lang"] = "uz") {
     }).filter((d) => d.sold > 0);
   });
   const read = Array.from({ length: 59 }, (_, k) => ({ shop_id: 0, day: dayBack(now, 59 - k) }));
-  return { user: { ...DEMO_USER, lang }, products, history: (id: number) => histories.get(id) ?? [], rivals, changes, sales, read, syncedAt: at };
+  const user = { ...DEMO_USER, lang };
+  return { user, advices: adviceMap(user, products, rivals, changes, now), products, history: (id: number) => histories.get(id) ?? [], rivals, changes, sales, read, syncedAt: at };
 }
 
 /** Namuna ogohlantirishlar namuna do'konning o'z hisobidan olinadi, alohida o'ylab topilmaydi. */

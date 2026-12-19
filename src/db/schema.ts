@@ -275,4 +275,40 @@ export const MIGRATIONS: string[] = [
   -- Eskirgan raqobatchi narxlari haqida oxirgi eslatma kuni.
   ALTER TABLE users ADD COLUMN nudged_on TEXT;
   `,
+  /* sql */ `
+  -- Uzumdan boshqa marketlar: kaliti yo'q, tovarlari jadvaldan keladi, komissiya va yetkazishni egasi aytadi.
+  CREATE TABLE shops_yangi (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    marketplace TEXT NOT NULL CHECK (marketplace IN ('uzum','yandex','wildberries','ozon','other')),
+    external_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    key_cipher TEXT,
+    commission INTEGER CHECK (commission BETWEEN 0 AND 9000),
+    delivery INTEGER CHECK (delivery >= 0),
+    status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','ok','bad_key','rate_limited','unavailable','changed')),
+    synced_at TEXT,
+    tried_at TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE (user_id, marketplace, external_id),
+    CHECK ((marketplace = 'uzum') = (key_cipher IS NOT NULL))
+  ) STRICT;
+  INSERT INTO shops_yangi (id, user_id, marketplace, external_id, name, key_cipher, status, synced_at, tried_at, created_at) SELECT id, user_id, marketplace, external_id, name, key_cipher, status, synced_at, tried_at, created_at FROM shops;
+  -- O'chgan do'kon raqami qayta berilmasligi uchun hisoblagich ham ko'chadi.
+  DELETE FROM sqlite_sequence WHERE name = 'shops_yangi';
+  INSERT INTO sqlite_sequence (name, seq) SELECT 'shops_yangi', seq FROM sqlite_sequence WHERE name = 'shops';
+  DROP TABLE shops;
+  ALTER TABLE shops_yangi RENAME TO shops;
+
+  ALTER TABLE products ADD COLUMN code TEXT;
+  ALTER TABLE products ADD COLUMN own_commission INTEGER;
+  ALTER TABLE products ADD COLUMN own_logistics INTEGER;
+  -- Uzum kabinetidagi qadoq hajmi. 0: o'lcham kiritilmagan, Uzum eng yuqori yetkazish haqini oladi.
+  ALTER TABLE products ADD COLUMN uzum_litres INTEGER;
+  -- Uzum taklif qilgan aksiya. Muddati o'tgani saqlanmaydi.
+  ALTER TABLE products ADD COLUMN promo_price INTEGER;
+  ALTER TABLE products ADD COLUMN promo_name TEXT;
+  ALTER TABLE products ADD COLUMN promo_until TEXT;
+  ALTER TABLE products ADD COLUMN promo_in INTEGER NOT NULL DEFAULT 0;
+  `,
 ];

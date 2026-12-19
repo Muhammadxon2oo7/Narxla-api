@@ -16,9 +16,9 @@ const reader = {
   shops: async () => [],
   products: async () => [{ productId: 1, title: "Termos", category: null, commission: null, skuList: [{ skuId: 11, skuTitle: null, skuFullTitle: null, characteristics: "ko'k", price, purchasePrice: 50_000, commission: 15, archived: false, quantityActive: stock, quantityFbs: 0 }] }],
   sales: async (_: number, from: Date, to: Date) => {
-    if (to.getTime() - from.getTime() > 2 * 86_400_000) return [];
-    const n = sold(from);
-    return n ? [{ skuId: 11, amount: n, amountReturns: 0, sellPrice: price, commission: 15_000 * n, logisticDeliveryFee: 6_000 * n, sellerProfit: (price - 21_000) * n }] : [];
+    const month = to.getTime() - from.getTime() > 2 * 86_400_000;
+    const n = sold(from) * (month ? 30 : 1);
+    return n ? [{ skuId: 11, amount: n, amountReturns: 0, sellPrice: price * n, commission: 15_000 * n, logisticDeliveryFee: 6_000 * n, purchasePrice: null }] : [];
   },
 } as unknown as UzumReader;
 
@@ -126,9 +126,10 @@ describe("o'z narxi va sotuvi", () => {
     for (let h = 12; h < 16; h++) await sync(day("19", h));
     const s = stats();
     expect(s.week!.missed).toBe(0);
-    expect(s.week!.sum).toBe(s.top[0]!.kept);
+    expect(s.month!.items[0]!.kept).toBe(s.month!.left);
+    expect(s.month!.parts.reduce((a, p) => a + p.sum, s.month!.left)).toBe(s.month!.revenue);
     expect(s.week!.sum).toBe(s.week!.before! * 2);
-    expect(s.top[0]!.sold).toBe(14);
+    expect(s.live).toBe(true);
   });
   it("har soatda o'qiladi, Uzum cheklasa 6 soat kutiladi", () => {
     const at = (h: number) => dueShops(db, day("19").getTime() + h * 3_600_000).length;
@@ -158,6 +159,7 @@ it("namunada ham hamma holat bor: foydali tavsiya, ergashmaslik, tahlil", () => 
   expect(s.week!.sum).toBeGreaterThan(0);
   expect(s.best.length).toBeGreaterThan(0);
   expect(s.changes.some((c) => c.effect)).toBe(true);
-  expect(s.low.length).toBeGreaterThan(0);
+  expect(s.month!.items.some((i) => i.kept < 0)).toBe(true);
+  expect(s.month!.items.find((i) => i.title.startsWith("Yozuv"))!.kept).toBeGreaterThan(0);
   expect(new Set(demoAlerts(now).map((a) => a.kind))).toEqual(new Set(["loss", "attention", "old_price", "rival", "rival_floor"]));
 });

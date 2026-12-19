@@ -9,7 +9,7 @@ import { log } from "@/server/log";
 import { adviceFor } from "@/server/watch";
 import { categories, tashkentDay } from "@/tariffs";
 import { createUzumReader, UzumError, type UzumReader } from "@/uzum/client";
-import { percentToBp, saleFacts, type SaleFacts } from "@/uzum/facts";
+import { litresIn, percentToBp, promoOf, saleFacts, type SaleFacts } from "@/uzum/facts";
 
 export const keyContext = (userId: number, externalShopId: number) => `uzum:${userId}:${externalShopId}`;
 
@@ -72,6 +72,7 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
   const at = now.toISOString();
   const started = Date.now();
   let cipher = shop.key_cipher;
+  if (cipher === null) return { status: shop.status, products: 0, alerts: 0 };
   /** Uzum javobini kutgan paytda do'kon uzilgan bo'lishi mumkin. Har yozuvdan oldin shu tekshiriladi. */
   const still = () =>
     db.prepare("SELECT 1 FROM shops WHERE id = ? AND user_id = ? AND external_id = ? AND key_cipher = ?").get(shop.id, shop.user_id, shop.external_id, cipher) !== undefined;
@@ -87,8 +88,8 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
     const context = keyContext(shop.user_id, shop.external_id);
     let reader = options.reader;
     if (!reader) {
-      const key = unseal(shop.key_cipher, context);
-      if (needsRotation(shop.key_cipher)) {
+      const key = unseal(cipher, context);
+      if (needsRotation(cipher)) {
         const fresh = seal(key, context);
         db.prepare("UPDATE shops SET key_cipher = ? WHERE id = ? AND key_cipher = ?").run(fresh, shop.id, cipher);
         cipher = fresh;
@@ -108,17 +109,18 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
 
     const upsert = db.prepare(/* sql */ `
       INSERT INTO products (shop_id, marketplace, external_product, external_sku, title, variant, category_name, category_id, price, stock,
-        uzum_cost, uzum_commission, fact_commission, fact_logistics, fact_returns, sold30, active, seen_at)
+        uzum_cost, uzum_commission, uzum_litres, fact_commission, fact_logistics, fact_returns, sold30, promo_price, promo_name, promo_until, promo_in, active, seen_at)
       VALUES (@shop, 'uzum', @product, @sku, @title, @variant, @categoryName, @categoryId, @price, @stock,
-        @uzumCost, @uzumCommission, @factCommission, @factLogistics, @factReturns, @sold30, 1, @at)
+        @uzumCost, @uzumCommission, @litres, @factCommission, @factLogistics, @factReturns, @sold30, @promoPrice, @promoName, @promoUntil, @promoIn, @active, @at)
       ON CONFLICT (shop_id, external_sku) DO UPDATE SET
         title = excluded.title, variant = excluded.variant, category_name = excluded.category_name,
         category_id = coalesce(products.category_id, excluded.category_id), price = excluded.price, stock = excluded.stock,
-        uzum_cost = excluded.uzum_cost, uzum_commission = excluded.uzum_commission,
+        uzum_cost = coalesce(excluded.uzum_cost, products.uzum_cost), uzum_commission = excluded.uzum_commission, uzum_litres = excluded.uzum_litres,
+        promo_price = excluded.promo_price, promo_name = excluded.promo_name, promo_until = excluded.promo_until, promo_in = excluded.promo_in,
         fact_commission = coalesce(excluded.fact_commission, products.fact_commission),
         fact_logistics = coalesce(excluded.fact_logistics, products.fact_logistics),
         fact_returns = coalesce(excluded.fact_returns, products.fact_returns),
-        sold30 = excluded.sold30, active = 1, seen_at = excluded.seen_at
+        sold30 = excluded.sold30, active = excluded.active, seen_at = excluded.seen_at
       RETURNING id`);
     const point = db.prepare(/* sql */ `
       INSERT INTO price_days (product_id, day, low, high, last, stock) VALUES (@id, @day, @price, @price, @price, @stock)
@@ -137,26 +139,34 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
       const today = tashkentDay(now);
       db.prepare("UPDATE products SET active = 0 WHERE shop_id = ?").run(shop.id);
       for (const p of products) {
+        if (p.status?.value === "ARCHIVED") continue;
         for (const s of p.skuList) {
           if (s.price === null || s.price <= 0 || s.archived) continue;
           const f = facts.get(s.skuId);
           const shipped = f ? f.sold + f.returned : 0;
           const stock = s.quantityActive === null && s.quantityFbs === null ? null : (s.quantityActive ?? 0) + (s.quantityFbs ?? 0);
           const old = before.get(s.skuId);
+          // Haqiqiy do'konda turlarning ko'pi tugagan bo'ladi. Ular ro'yxatni to'ldirmaydi, lekin qayta sotuvga chiqsa tannarxi joyida turadi.
+          const live = !s.blocked && (stock === null || stock > 0 || (sales === null ? old !== undefined : (f?.sold ?? 0) > 0));
+          const promo = live ? promoOf(s, now) : null;
           // Narxni egasi o'zgartirgan. O'sha paytdagi tavsiya bilan birga yozib qo'yamiz: keyin natijasini ko'rsatamiz.
-          if (old && old.price !== s.price) moved.run(old.id, old.price, s.price, advisedPrice(adviceFor(user, old, repo.rivals(old.id), repo.changes(20, old.id), now)), today, at);
+          if (live && old && old.price !== s.price) moved.run(old.id, old.price, s.price, advisedPrice(adviceFor(user, old, repo.rivals(old.id), repo.changes(20, old.id), now)), today, at);
           const { id } = upsert.get({
             shop: shop.id, product: p.productId, sku: s.skuId,
             title: (p.title ?? s.skuFullTitle ?? s.skuTitle ?? `SKU ${s.skuId}`).slice(0, 300),
             variant: (s.characteristics ?? s.skuTitle)?.slice(0, 200) ?? null,
             categoryName: p.category, categoryId: categoryByName(p.category), price: s.price,
             stock,
-            uzumCost: s.purchasePrice, uzumCommission: percentToBp(s.commission ?? p.commission),
+            // Xarid narxi tovar ro'yxatida ko'pincha bo'sh, sotuv hisobotida esa bor.
+            uzumCost: s.purchasePrice || f?.cost || null, litres: litresIn(s.skuDimension), uzumCommission: percentToBp(s.commission ?? p.commission),
             factCommission: f?.commission ?? null, factLogistics: f?.logistics ?? null,
             // 20 tadan kam jo'natmada qaytish ulushi tasodifga bog'liq, taxmin ishonchliroq.
             factReturns: f && shipped >= 20 ? Math.min(9_000, Math.round((f.returned * 10_000) / shipped)) : null,
-            sold30: sales === null ? null : (f?.sold ?? 0), at,
+            sold30: sales === null ? null : (f?.sold ?? 0),
+            promoPrice: promo?.price ?? null, promoName: promo?.name ?? null, promoUntil: promo?.until ?? null, promoIn: promo?.joined ? 1 : 0,
+            active: live ? 1 : 2, at,
           }) as { id: number };
+          if (!live) continue;
           point.run({ id, day: today, price: s.price, stock });
           for (const d of days) {
             const f = d.sold.get(s.skuId);
@@ -191,6 +201,12 @@ export function raiseAlerts(db: Db, shop: Pick<Shop, "id" | "user_id">, at: stri
   const repo = ownerRepo(db, shop.user_id);
   const user = repo.user() as User;
   let raised = 0;
+  // Bitta tovarning o'nlab turi bo'lishi mumkin: bir xil xabar bir marta boradi.
+  const told = new Set<string>();
+  const first = (p: Product, kind: AlertKind) => {
+    const key = `${p.external_product}:${kind}`;
+    return !told.has(key) && told.add(key) !== undefined;
+  };
   for (const p of repo.products().filter((x) => x.shop_id === shop.id)) {
     const j = judge({ id: String(p.id), price: p.price, inputs: resolveInputs(p, user).inputs, sold30: p.sold30 });
     const old = oldPriceOf(p, repo.history(p.id));
@@ -202,11 +218,11 @@ export function raiseAlerts(db: Db, shop: Pick<Shop, "id" | "user_id">, at: stri
       continue;
     }
     const [was, wasOld] = (p.state ?? "").split("+");
-    if ((j.state === "loss" && was !== "loss") || (j.state === "attention" && was !== "attention" && was !== "loss")) {
+    if (((j.state === "loss" && was !== "loss") || (j.state === "attention" && was !== "attention" && was !== "loss")) && first(p, j.state)) {
       addAlert(db, { user_id: shop.user_id, shop_id: shop.id, product_id: p.id, kind: j.state, price: p.price, floor: j.floor, profit: j.result!.profit, created_at: at });
       raised++;
     }
-    if (old.status === "too_high" && !wasOld) {
+    if (old.status === "too_high" && !wasOld && first(p, "old_price")) {
       addAlert(db, { user_id: shop.user_id, shop_id: shop.id, product_id: p.id, kind: "old_price", price: p.old_price!, lowest: old.lowest, created_at: at });
       raised++;
     }
@@ -220,6 +236,6 @@ const HOUR = 3_600_000;
 export function dueShops(db: Db, now = Date.now()): Shop[] {
   const ago = (hours: number) => new Date(now - hours * HOUR).toISOString();
   return db
-    .prepare("SELECT * FROM shops WHERE status != 'bad_key' AND (tried_at IS NULL OR tried_at < CASE status WHEN 'rate_limited' THEN ? ELSE ? END) ORDER BY coalesce(tried_at, '') LIMIT 20")
+    .prepare("SELECT * FROM shops WHERE key_cipher IS NOT NULL AND status != 'bad_key' AND (tried_at IS NULL OR tried_at < CASE status WHEN 'rate_limited' THEN ? ELSE ? END) ORDER BY coalesce(tried_at, '') LIMIT 20")
     .all(ago(6), ago(1)) as Shop[];
 }

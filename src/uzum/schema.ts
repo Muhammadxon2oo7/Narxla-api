@@ -6,6 +6,10 @@ const nullish = <T extends z.ZodType>(t: T) => t.nullish().transform((v) => v ??
 
 export const ShopsResponse = z.array(z.object({ id: int.positive(), name: z.string().nullish().transform((v) => v ?? "") }));
 
+/** O'lchamlar millimetrda keladi. */
+const Dimension = z.object({ length: nullish(z.number()), width: nullish(z.number()), height: nullish(z.number()) });
+const Offer = z.object({ inOffer: nullish(z.boolean()), mechanicPrice: nullish(int), endDate: nullish(int), promoName: nullish(z.string()) });
+
 const Sku = z.object({
   skuId: int.positive(),
   skuTitle: nullish(z.string()),
@@ -21,12 +25,15 @@ const Sku = z.object({
   quantitySold: nullish(int),
   archived: nullish(z.boolean()),
   blocked: nullish(z.boolean()),
+  skuDimension: nullish(Dimension),
+  specialOffer: nullish(Offer),
 });
 const Product = z.object({
   productId: int.positive(),
   title: nullish(z.string()),
   category: nullish(z.string()),
   commission: nullish(z.number()),
+  status: nullish(z.object({ value: nullish(z.string()) })),
   skuList: z.array(Sku).nullish().transform((v) => v ?? []),
 });
 export const ProductsResponse = z.object({
@@ -41,7 +48,7 @@ const SoldSku = z.object({
   sellPrice: nullish(int),
   commission: nullish(int),
   logisticDeliveryFee: nullish(int),
-  sellerProfit: nullish(int),
+  purchasePrice: nullish(int),
 });
 /** `group=true` bo'lganda sotuvlar tovar ichida, SKU bo'yicha yig'ilgan holda keladi. */
 const SoldProduct = z.object({ productId: int.positive(), items: z.array(SoldSku).nullish().transform((v) => v ?? []) });

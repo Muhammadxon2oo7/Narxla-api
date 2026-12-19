@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createUzumReader, UzumError } from "@/uzum/client";
-import { percentToBp, saleFacts } from "@/uzum/facts";
+import { createUzumReader, DAY_CAP, newLane, UzumError } from "@/uzum/client";
+import { litresIn, percentToBp, promoOf, saleFacts } from "@/uzum/facts";
 
 const KEY = "maxfiy-sinov-kaliti";
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers });
@@ -16,7 +16,7 @@ function setup(...replies: (Response | Error)[]) {
     if (r instanceof Error) throw r;
     return r;
   });
-  const reader = createUzumReader(KEY, { transport, sleep: async (ms) => void sleeps.push(ms) });
+  const reader = createUzumReader(KEY, { transport, lane: newLane(), minGapMs: 400, sleep: async (ms) => void sleeps.push(ms) });
   return { reader, calls, sleeps, transport };
 }
 
@@ -76,6 +76,35 @@ describe("Uzum o'qish mijozi", () => {
     expect(e).toBeInstanceOf(UzumError);
     expect(`${(e as Error).stack}${JSON.stringify(e)}${String((e as Error).cause)}`).not.toContain(KEY);
   });
+  it("bir kalitdagi hamma do'kon bitta navbatda: sekundiga bittadan ko'p so'rov ketmaydi", async () => {
+    const lane = newLane();
+    const sleeps: number[] = [];
+    const make = () => createUzumReader(KEY, { lane, sleep: async (ms) => void sleeps.push(ms), transport: async () => json([]) });
+    await Promise.all([make().shops(), make().shops(), make().shops()]);
+    expect(sleeps).toEqual([1_000, 1_000]);
+  });
+  it("kunlik chegaramizga yetsa, ertagacha so'ramaydi", async () => {
+    const lane = newLane();
+    let clock = 10 * 86_400_000;
+    const transport = vi.fn(async () => json([]));
+    const reader = createUzumReader(KEY, { lane, transport, sleep: async () => {}, now: () => clock });
+    for (let i = 0; i < DAY_CAP; i++) await reader.shops();
+    await expect(reader.shops()).rejects.toMatchObject({ kind: "rate_limited" });
+    expect(transport).toHaveBeenCalledTimes(DAY_CAP);
+    clock += 86_400_000;
+    await expect(reader.shops()).resolves.toEqual([]);
+  });
+  it("Uzum cheklasa, shu kalitning boshqa do'konlari ham bir soat jim turadi", async () => {
+    const lane = newLane();
+    let clock = 5 * 86_400_000;
+    const transport = vi.fn(async () => json({}, 429, { "x-ratelimit-remaining-per-day": "0" }));
+    const make = () => createUzumReader(KEY, { lane, transport, sleep: async () => {}, now: () => clock });
+    for (let i = 0; i < 3; i++) await expect(make().shops()).rejects.toMatchObject({ kind: "rate_limited" });
+    expect(transport).toHaveBeenCalledOnce();
+    clock += 3_600_001;
+    await expect(make().shops()).rejects.toBeInstanceOf(UzumError);
+    expect(transport).toHaveBeenCalledTimes(2);
+  });
   it("so'rovlar bir vaqtda emas, navbat bilan ketadi", async () => {
     let active = 0;
     let peak = 0;
@@ -94,16 +123,28 @@ describe("Uzum o'qish mijozi", () => {
 });
 
 describe("sotuv hisobotidan haqiqiy xarajat", () => {
-  const s = (o: object) => saleFacts({ skuId: 1, amount: 1, amountReturns: 0, sellPrice: 100_000, commission: 25_500, logisticDeliveryFee: 6_000, sellerProfit: 68_500, ...o });
-  it("bitta sotuv", () => expect(s({})).toEqual({ sold: 1, returned: 0, price: 100_000, commission: 2_550, logistics: 6_000 }));
-  it("bir necha dona narxi faqat hisob to'g'ri chiqsa olinadi", () => {
-    expect(s({ amount: 3, commission: 76_500, logisticDeliveryFee: 18_000, sellerProfit: 205_500 }).price).toBe(100_000);
-    expect(s({ amount: 3 }).price).toBeNull();
+  const s = (o: object) => saleFacts({ skuId: 1, amount: 1, amountReturns: 0, sellPrice: 100_000, commission: 25_500, logisticDeliveryFee: 6_000, purchasePrice: 60_000, ...o });
+  it("bitta sotuv", () => expect(s({})).toEqual({ sold: 1, returned: 0, price: 100_000, commission: 2_550, logistics: 6_000, cost: 60_000 }));
+  it("bir necha dona: hamma summa qatorning jami, bittasiga bo'linadi", () =>
+    expect(s({ amount: 2, sellPrice: 200_000, commission: 51_000, logisticDeliveryFee: 12_000, purchasePrice: 120_000 })).toEqual({ sold: 2, returned: 0, price: 100_000, commission: 2_550, logistics: 6_000, cost: 60_000 }));
+  it("har xil narxda sotilgan bo'lsa, narx noma'lum, foiz esa aniq", () => expect(s({ amount: 3, sellPrice: 290_000, commission: 73_950 })).toMatchObject({ price: null, commission: 2_550 }));
+  it("soni nol qator hech narsa bermaydi", () => expect(s({ amount: 0, sellPrice: 0, commission: 0, logisticDeliveryFee: 0, purchasePrice: 0 })).toEqual({ sold: 0, returned: 0, price: null, commission: null, logistics: null, cost: null }));
+  it("aql bovar qilmas foiz olinmaydi", () => expect(s({ commission: 80_000 }).commission).toBeNull());
+  it("qadoq hajmi millimetrdan litrga yuqoriga, o'lchamsiz tovar nol", () => {
+    expect(litresIn({ length: 250, width: 180, height: 100 })).toBe(5);
+    expect(litresIn({ length: 10, width: 11, height: 10 })).toBe(1);
+    expect(litresIn({ length: 0, width: 180, height: null })).toBe(0);
+    expect(litresIn(null)).toBeNull();
   });
-  it("summalar jami kelsa", () =>
-    expect(s({ amount: 3, commission: 76_500, logisticDeliveryFee: 18_000, sellerProfit: 205_500 })).toMatchObject({ commission: 2_550, logistics: 6_000 }));
-  it("summalar donaga kelsa", () => expect(s({ amount: 3 })).toMatchObject({ sold: 3, commission: 2_550, logistics: 6_000 }));
-  it("tenglik chiqmasa, taxmin qilmaydi", () => expect(s({ sellerProfit: 10_000 })).toMatchObject({ commission: null, logistics: null }));
+  it("aksiya: tugagani tashlanadi, qatnashayotgani narxsiz ham qoladi", () => {
+    const now = new Date("2026-12-19T00:00:00Z");
+    const offer = (o: object) => promoOf({ specialOffer: { inOffer: false, mechanicPrice: 89_000, endDate: now.getTime() + 1_000, promoName: "Hafta", ...o } }, now);
+    expect(offer({})).toMatchObject({ price: 89_000, joined: false, name: "Hafta" });
+    expect(offer({ endDate: now.getTime() - 1 })).toBeNull();
+    expect(offer({ mechanicPrice: null })).toBeNull();
+    expect(offer({ mechanicPrice: null, inOffer: true })).toMatchObject({ price: null, joined: true });
+    expect(promoOf({ specialOffer: null }, now)).toBeNull();
+  });
   it("foizga o'xshamagan qiymat ishlatilmaydi", () => {
     expect(percentToBp(25.5)).toBe(2_550);
     for (const v of [null, 0, 0.255, 25_500, Number.NaN]) expect(percentToBp(v)).toBeNull();

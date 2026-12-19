@@ -2,13 +2,17 @@
 
 exports[`ko'rinish > namuna do'kon hamma holatni ko'rsatadi 1`] = `
 [
+  "loss Erkaklar futbolkasi, paxta",
+  "loss Stol chirogʻi, quvvatlanadigan",
+  "loss Ayollar koʻylagi, uzun yengli",
   "loss Ayollar koʻylagi, uzun yengli",
   "attention Bolalar shapkasi, jun",
   "unknown Yumshoq oʻyinchoq, ayiq",
+  "ok Ayollar koʻylagi, uzun yengli",
   "ok Termos, poʻlat, 1 litr",
   "ok Choyshablar toʻplami, ikki kishilik",
+  "ok Yozuv daftari, 96 varaq",
   "ok Simsiz quloqchin",
-  "ok Erkaklar futbolkasi, paxta",
   "ok Telefon chexoli, shaffof",
   "ok Oshxona sochiqlari toʻplami",
 ]

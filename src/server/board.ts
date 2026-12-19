@@ -1,14 +1,28 @@
-import { suggest } from "@/core/scenarios";
+import { suggest, verdictOf, type Verdict } from "@/core/scenarios";
 import { checkOldPrice, guessDiscountStart, type OldPriceCheck } from "@/core/oldPrice";
 import { summarize, type ItemState } from "@/core/portfolio";
-import type { CostInputs, Breakdown } from "@/core/calc";
+import { breakdown, type CostInputs, type Breakdown } from "@/core/calc";
+import type { Market } from "@/core/market";
 import type { Advice, Rule } from "@/core/advice";
 import type { PriceChange, PriceDay, Product, Rival, User } from "@/db/repo";
-import { resolveInputs, type Resolved } from "./inputs";
+import { resolveInputs, sizeMissing, type Resolved } from "./inputs";
 import { adviceFor, rivalView, today, type RivalView } from "./watch";
 
+export interface PromoView {
+  /** null: tovar aksiyada qatnashyapti, narxini Uzum bermagan. */
+  price: number | null;
+  name: string | null;
+  until: string;
+  joined: boolean;
+  /** Aksiya narxida nima bo'ladi; tannarx noma'lum bo'lsa null. */
+  result: Breakdown | null;
+  state: Verdict | null;
+}
 export interface ItemView {
   id: number;
+  /** Bitta tovarning turlari shu kalit bilan birlashadi. */
+  group: string;
+  market: Market;
   title: string;
   variant: string | null;
   price: number;
@@ -22,7 +36,9 @@ export interface ItemView {
   missing: Resolved["missing"];
   approximate: boolean;
   oldPrice: OldPriceCheck["status"];
-  trend: number[];
+  promo: PromoView | null;
+  /** Kabinetda qadoq o'lchami yozilmagan: eng yuqori yetkazish haqi ketadi. */
+  noSize: boolean;
   /** Shu tovardan arzon sotayotgan eng arzon raqobatchi. */
   rival: number | null;
 }
@@ -41,6 +57,12 @@ export function oldPriceOf(p: Product, history: PriceDay[]): OldPriceCheck {
   return checkOldPrice(days, p.price, p.old_price, p.discount_start ?? guessDiscountStart(days, p.price));
 }
 
+function promoView(p: Product, inputs: CostInputs | null): PromoView | null {
+  if (!p.promo_until) return null;
+  const result = inputs && p.promo_price ? breakdown(inputs, p.promo_price) : null;
+  return { price: p.promo_price, name: p.promo_name, until: p.promo_until, joined: p.promo_in === 1, result, state: result && verdictOf(result) };
+}
+
 export function board(user: User, products: Product[], historyOf: (id: number) => PriceDay[], rivals?: Map<number, { rival: number | null }>): BoardView {
   const resolved = new Map(products.map((p) => [p.id, resolveInputs(p, user)]));
   const summary = summarize(products.map((p) => ({ id: String(p.id), price: p.price, inputs: resolved.get(p.id)!.inputs, sold30: p.sold30 })));
@@ -54,6 +76,8 @@ export function board(user: User, products: Product[], historyOf: (id: number) =
     if (oldPrice === "too_high") risks++;
     return {
       id: p.id,
+      group: `${p.shop_id}:${p.external_product}`,
+      market: p.marketplace,
       title: p.title,
       variant: p.variant,
       price: p.price,
@@ -67,14 +91,64 @@ export function board(user: User, products: Product[], historyOf: (id: number) =
       missing: r.missing,
       approximate: r.approximate,
       oldPrice,
-      trend: history.slice(-30).map((d) => d.last),
+      promo: promoView(p, r.inputs),
+      noSize: sizeMissing(p),
       rival: rivals?.get(p.id)?.rival ?? null,
     };
   });
   return { items, counts: summary.counts, left30: summary.left30, covered: summary.coveredItems, oldPriceRisks: risks };
 }
 
+/** Ro'yxat qatori: brauzerga faqat ko'rinadigan narsa ketadi. */
+export interface RowView {
+  id: number;
+  variant: string | null;
+  price: number;
+  stock: number | null;
+  sold30: number | null;
+  state: ItemState;
+  profit: number | null;
+  approximate: boolean;
+  need: "cost" | "commission" | null;
+  rival: number | null;
+  oldRisk: boolean;
+  noSize: boolean;
+  promo: { price: number | null; profit: number | null; state: Verdict | null } | null;
+}
+export interface GroupView {
+  key: string;
+  title: string;
+  market: Market;
+  /** Turlarining eng yomon holati. */
+  state: ItemState;
+  items: RowView[];
+}
+/** Bitta tovarning hamma turi bitta qatorda. Tartib `board` dagidek: eng muhimi tepada. */
+export function grouped(view: BoardView): GroupView[] {
+  return [...Map.groupBy(view.items, (i) => i.group)].map(([key, items]) => ({
+    key,
+    title: items[0]!.title,
+    market: items[0]!.market,
+    state: items[0]!.state,
+    items: items.map((i) => ({
+      id: i.id, variant: i.variant, price: i.price, stock: i.stock, sold30: i.sold30, state: i.state, profit: i.result?.profit ?? null, approximate: i.approximate,
+      need: i.missing[0] ?? null, rival: i.rival !== null && i.rival < i.price ? i.rival : null, oldRisk: i.oldPrice === "too_high", noSize: i.noSize,
+      promo: i.promo && { price: i.promo.price, profit: i.promo.result?.profit ?? null, state: i.promo.state },
+    })),
+  }));
+}
+export const groupCounts = (groups: GroupView[]): Record<ItemState, number> => {
+  // Har tovar bitta holatda sanaladi (eng yomon turi bo'yicha), shunda yig'indi hamma tovarga teng.
+  const n = (s: ItemState) => groups.filter((g) => g.state === s).length;
+  return { loss: n("loss"), attention: n("attention"), unknown: n("unknown"), ok: n("ok") };
+};
+
 export interface ProductView extends ItemView {
+  shopId: number;
+  /** Shu tovarning hamma turi, o'zi bilan. Bitta turi bo'lsa bo'sh. */
+  siblings: { id: number; variant: string | null; price: number; state: ItemState; /** Yozilgan yoki Uzumdan o'qilgan tannarx. */ cost: number | null }[];
+  /** Qadoq o'lchami kabinetda bor: hajmni qo'lda so'ramaymiz. */
+  sized: boolean;
   /** Tannarxdan boshqa hamma raqam tayyor; null: komissiya ham noma'lum. */
   base: CostInputs | null;
   cost: number | null;
@@ -98,10 +172,15 @@ export interface Watch {
   changes: PriceChange[];
 }
 
-export function productView(user: User, p: Product, history: PriceDay[], watch: Watch = { rivals: [], changes: [] }, now = new Date()): ProductView {
+export function productView(user: User, p: Product, history: PriceDay[], watch: Watch = { rivals: [], changes: [] }, now = new Date(), variants: Product[] = []): ProductView {
   const item = board(user, [p], () => history).items[0]!;
+  const kin = variants.length > 1 ? board(user, variants, () => []).items : [];
+  const costOf = new Map(variants.map((v) => [v.id, v.cost ?? v.uzum_cost]));
   return {
     ...item,
+    shopId: p.shop_id,
+    siblings: kin.map(({ id, variant, price, state }) => ({ id, variant, price, state, cost: costOf.get(id) ?? null })).sort((a, b) => a.id - b.id),
+    sized: (p.uzum_litres ?? 0) > 0,
     base: resolveInputs({ ...p, cost: p.cost ?? p.uzum_cost ?? 0 }, user).inputs,
     cost: p.cost,
     uzumCost: p.uzum_cost || null,

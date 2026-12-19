@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "@/db";
 import { createLocalUser, ownerRepo, userByTelegram, type Shop } from "@/db/repo";
 import { board, productView } from "@/server/board";
+import { resolveInputs, sizeMissing } from "@/server/inputs";
 import { closeSession, createLoginLink, openSession, sessionUser, useLoginLink } from "@/server/session";
 import { demoShop } from "@/demo";
 import { dueShops, raiseAlerts, syncShop } from "@/sync/shop";
@@ -13,10 +14,10 @@ import type { UzumProduct, UzumSku, UzumSoldSku } from "@/uzum/schema";
 
 const sku = (skuId: number, price: number, o: Partial<UzumSku> = {}): UzumSku => ({
   skuId, skuTitle: null, skuFullTitle: null, characteristics: "ko'k", price, purchasePrice: null, commission: 25.5, dimensionalGroup: null,
-  returnedPercentage: null, quantityActive: 3, quantityFbs: 1, quantitySold: 0, archived: false, blocked: false, ...o,
+  returnedPercentage: null, quantityActive: 3, quantityFbs: 1, quantitySold: 0, archived: false, blocked: false, skuDimension: null, specialOffer: null, ...o,
 });
-const product = (id: number, ...skuList: UzumSku[]): UzumProduct => ({ productId: id, title: `Tovar ${id}`, category: "Термосы", commission: null, skuList });
-const sold = (skuId: number, o: Partial<UzumSoldSku> = {}): UzumSoldSku => ({ skuId, amount: 4, amountReturns: 0, sellPrice: 100_000, commission: 102_000, logisticDeliveryFee: 24_000, sellerProfit: 274_000, ...o });
+const product = (id: number, ...skuList: UzumSku[]): UzumProduct => ({ productId: id, title: `Tovar ${id}`, category: "Термосы", commission: null, status: null, skuList });
+const sold = (skuId: number, o: Partial<UzumSoldSku> = {}): UzumSoldSku => ({ skuId, amount: 4, amountReturns: 0, sellPrice: 400_000, commission: 102_000, logisticDeliveryFee: 24_000, purchasePrice: null, ...o });
 const reader = (products: UzumProduct[] | UzumError, sales: UzumSoldSku[] | UzumError = []): UzumReader => ({
   shops: async () => [],
   products: async () => { if (products instanceof UzumError) throw products; return products; },
@@ -49,6 +50,47 @@ describe("yig'ish", () => {
     expect(repo.history(list[0]!.id)).toHaveLength(1);
     expect(list[0]).toMatchObject({ price: 100_000, stock: 4, sold30: 4, fact_commission: 2_550, fact_logistics: 6_000, uzum_commission: 2_550 });
     expect(list[1]).toMatchObject({ sold30: 0, fact_commission: null });
+  });
+  it("tugagan, to'xtatilgan va arxivdagi turlar ro'yxatni to'ldirmaydi", async () => {
+    const shop = shopOf(alice);
+    const gone = { quantityActive: 0, quantityFbs: 0 };
+    const list = [product(1, sku(11, 100_000), sku(12, 100_000, gone), sku(13, 100_000, gone), sku(14, 100_000, { blocked: true })), { ...product(2, sku(21, 5_000)), status: { value: "ARCHIVED" } }];
+    await syncShop(db, shop, { reader: reader(list, [sold(13)]) });
+    const repo = ownerRepo(db, alice);
+    expect(repo.products().map((p) => p.external_sku)).toEqual([11, 13]);
+    expect(repo.resting()).toBe(2);
+    expect(db.prepare("SELECT count(*) n FROM price_days").get()).toEqual({ n: 2 });
+  });
+  it("tugagan tur qayta kelsa, tannarxi joyida turadi", async () => {
+    const shop = shopOf(alice);
+    const repo = ownerRepo(db, alice);
+    await syncShop(db, shop, { reader: reader([product(1, sku(11, 100_000))]) });
+    repo.setCost(repo.products()[0]!.id, 50_000, "hand");
+    await syncShop(db, shop, { reader: reader([product(1, sku(11, 100_000, { quantityActive: 0, quantityFbs: 0 }))]) });
+    expect(repo.products()).toEqual([]);
+    await syncShop(db, shop, { reader: reader([product(1, sku(11, 100_000))]) });
+    expect(repo.products()[0]!.cost).toBe(50_000);
+  });
+  it("xarid narxi, qadoq hajmi va aksiya Uzumdan olinadi", async () => {
+    const shop = shopOf(alice);
+    const now = at("2026-12-19");
+    const offer = { inOffer: false, mechanicPrice: 90_000, endDate: at("2026-12-25").getTime(), promoName: "Hafta" };
+    const size = { length: 250, width: 180, height: 100 };
+    await syncShop(db, shop, { reader: reader([product(1, sku(11, 100_000, { skuDimension: size, specialOffer: offer }), sku(12, 100_000, { skuDimension: { length: 0, width: 0, height: 0 } }))], [sold(11, { purchasePrice: 240_000 })]), now });
+    const [a, b] = ownerRepo(db, alice).products();
+    expect(a).toMatchObject({ uzum_cost: 60_000, uzum_litres: 5, promo_price: 90_000, promo_name: "Hafta", promo_in: 0 });
+    const user = ownerRepo(db, alice).user()!;
+    expect(resolveInputs(a!, user)).toMatchObject({ inputs: { cost: 60_000, commission: 2_550, logistics: 6_250 }, origins: { cost: "uzum", logistics: "uzum" }, approximate: false });
+    expect(sizeMissing(b!)).toBe(true);
+    expect(resolveInputs({ ...b!, cost: 1 }, user).inputs!.logistics).toBe(50_000);
+    // Uzum keyin xarid narxini bermasa ham, bilganimiz qoladi.
+    await syncShop(db, shop, { reader: reader([product(1, sku(11, 100_000))]), now: at("2026-12-26") });
+    expect(ownerRepo(db, alice).products()[0]).toMatchObject({ uzum_cost: 60_000, promo_price: null });
+  });
+  it("bitta tovarning ko'p turi zararga tushsa ham xabar bitta", async () => {
+    const shop = shopOf(alice);
+    await syncShop(db, shop, { reader: reader([product(1, ...[11, 12, 13].map((i) => sku(i, 50_000, { purchasePrice: 60_000 })))]) });
+    expect(ownerRepo(db, alice).alerts().map((a) => a.kind)).toEqual(["loss"]);
   });
   it("kun ichidagi eng past narx saqlanadi", async () => {
     const shop = shopOf(alice);
@@ -228,7 +270,7 @@ describe("ko'rinish", () => {
     expect(b.items.map((i) => `${i.state} ${i.title}`)).toMatchSnapshot();
     for (const n of Object.values(b.counts)) expect(n).toBeGreaterThan(0);
     expect(b.oldPriceRisks).toBe(1);
-    expect(b.covered).toBe(8);
+    expect(b.covered).toBe(12);
   });
   it("tannarx yo'q bo'lsa, raqam o'rniga nima yetishmasligi aytiladi", () => {
     const d = demoShop();
