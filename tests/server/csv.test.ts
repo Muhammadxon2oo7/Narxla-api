@@ -1,10 +1,10 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { demoShop } from "@/demo";
+import { testShop } from "../fixtures/shop";
 import { board } from "@/server/board";
 import { exportCsv, parseCsv, readCosts } from "@/server/csv";
 
-const demo = demoShop(new Date("2026-12-19T10:00:00Z"));
+const demo = testShop(new Date("2026-12-19T10:00:00Z"));
 const items = board(demo.user, demo.products, demo.history).items;
 
 describe("tannarx jadvali", () => {

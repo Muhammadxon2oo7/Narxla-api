@@ -7,7 +7,7 @@ import { createLocalUser, ownerRepo, userByTelegram, type Shop } from "@/db/repo
 import { board, productView } from "@/server/board";
 import { resolveInputs, sizeMissing } from "@/server/inputs";
 import { closeSession, createLoginLink, openSession, sessionUser, useLoginLink } from "@/server/session";
-import { demoShop } from "@/demo";
+import { testShop } from "../fixtures/shop";
 import { dueShops, raiseAlerts, syncShop } from "@/sync/shop";
 import { UzumError, type UzumReader } from "@/uzum/client";
 import type { UzumProduct, UzumSku, UzumSoldSku } from "@/uzum/schema";
@@ -265,7 +265,7 @@ describe("kirish", () => {
 
 describe("ko'rinish", () => {
   it("namuna do'kon hamma holatni ko'rsatadi", () => {
-    const d = demoShop(new Date("2026-12-19T10:00:00Z"));
+    const d = testShop(new Date("2026-12-19T10:00:00Z"));
     const b = board(d.user, d.products, d.history);
     expect(b.items.map((i) => `${i.state} ${i.title}`)).toMatchSnapshot();
     for (const n of Object.values(b.counts)) expect(n).toBeGreaterThan(0);
@@ -273,7 +273,7 @@ describe("ko'rinish", () => {
     expect(b.covered).toBe(12);
   });
   it("tannarx yo'q bo'lsa, raqam o'rniga nima yetishmasligi aytiladi", () => {
-    const d = demoShop();
+    const d = testShop();
     const v = productView(d.user, d.products.find((p) => p.cost === null)!, []);
     expect(v).toMatchObject({ state: "unknown", result: null, floor: null, missing: ["cost"] });
   });

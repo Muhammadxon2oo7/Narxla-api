@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import prices from "../../data/demo/narxlar-2026-12-19.json";
+import { likeness, SAME } from "@/core/same";
+import { DEMO_AT, demoAlerts, demoShop } from "@/demo";
+import { run } from "@/analysis";
+import { demoContext, demoPage } from "@/demo/pages";
+import { SNAPSHOT } from "@/market";
+import { RATES } from "@/market/cbu";
+import { SHOPS } from "@/collect/shops";
+import { SOURCES } from "@/sources/registry";
+import { statistics } from "@/server/stats";
+
+const { shop, overview } = demoPage("uz");
+const real = Object.values(prices.goods).flat();
+
+describe("namuna do'kon", () => {
+  it("raqobatchi narxi o'ylab topilmaydi: har biri havolasi va o'qilgan vaqti bilan yozib olingan", () => {
+    expect(shop.rivals.length).toBeGreaterThan(40);
+    for (const r of shop.rivals) {
+      expect(real.find((o) => o.url === r.url), r.title).toMatchObject({ price: r.price, seen_at: r.seen_at, title: r.title });
+      // Bitta o'qishdan tarix chiqmaydi: o'zgarish ham, eski narx ham yozilmaydi.
+      expect([r.prev, r.changed_at, shop.rivalDays(r.id).length]).toEqual([null, null, 1]);
+    }
+    expect(overview.moves).toEqual([]);
+  });
+  it("har havola ruxsat berilgan do'konning tovar sahifasiga olib boradi va namuna vaqtidan keyin emas", () => {
+    for (const o of [...real, ...prices.near]) {
+      expect(SOURCES.find((s) => s.id === o.source)?.light, o.source).toBe("green");
+      expect(SHOPS.find((s) => s.id === o.source)!.goods.test(o.url), o.url).toBe(true);
+      expect(Date.parse(o.seen_at)).toBeLessThanOrEqual(DEMO_AT.getTime());
+      expect(DEMO_AT.getTime() - Date.parse(o.seen_at)).toBeLessThan(86_400_000);
+    }
+  });
+  it("solishtirilgan tovar aynan shu tovar", () => {
+    const own = new Map(shop.products.map((p) => [p.id, p.title]));
+    for (const r of shop.rivals) expect(likeness(own.get(r.product_id)!, r.title), `${own.get(r.product_id)} | ${r.title}`).toBeGreaterThanOrEqual(SAME);
+  });
+  it("har holat bor: zarar, ergashmaslik, tannarxi yo'q, o'lchami yo'q, aksiya, chizilgan narx", () => {
+    expect([overview.loss > 0, overview.dear > 0, overview.raise > 0]).toEqual([true, true, true]);
+    expect(new Set([...shop.advices.values()].map((a) => a.advice.kind))).toEqual(new Set(["move", "below_floor", "no_data"]));
+    expect(new Set(demoAlerts().map((a) => a.kind))).toEqual(new Set(["loss", "attention", "old_price"]));
+    const s = statistics(shop, DEMO_AT);
+    expect(s.changes.some((c) => c.effect)).toBe(true);
+    expect(s.best.length).toBeGreaterThan(0);
+  });
+  it("sizda bor tovar yangi tovarlar ro'yxatiga tushmaydi, u yerda ham faqat haqiqiy narx", () => {
+    const r = run("yangi", demoContext("uz", SNAPSHOT, RATES));
+    expect(r.rows.length).toBeGreaterThan(5);
+    for (const row of r.rows) {
+      expect(shop.products.some((p) => likeness(p.title, row.title) >= SAME), row.title).toBe(false);
+      expect(prices.near.find((o) => o.url === row.url)?.price).toBe(row.cells.low);
+    }
+  });
+  it("rus tilida ham to'liq", () => expect(demoShop("ru").products.every((p) => !/[a-z]['\u02BB]/.test(p.title))).toBe(true));
+});

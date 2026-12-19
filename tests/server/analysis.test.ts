@@ -7,7 +7,7 @@ import { maxCost } from "@/core/calc";
 import { DUTIES, landed } from "@/core/landed";
 import { openDb } from "@/db";
 import { createLocalUser, ownerRepo, VIEWS_MAX, type Product } from "@/db/repo";
-import { demoContext } from "@/demo/pages";
+import { testContext } from "../fixtures/shop";
 import { SNAPSHOT } from "@/market";
 import { RATES } from "@/market/cbu";
 import { sheet } from "@/server/csv";
@@ -17,7 +17,7 @@ import { xlsx } from "@/server/xlsx-write";
 import { SOURCES } from "@/sources/registry";
 
 const now = new Date("2026-12-19T09:00:00Z");
-const demo = (params: Record<string, string> = {}) => demoContext("uz", SNAPSHOT, RATES, params, now);
+const demo = (params: Record<string, string> = {}) => testContext("uz", SNAPSHOT, RATES, params, now);
 const again = (c: Context, p: Partial<Context>) => { const { view: _, ...rest } = { ...c, ...p }; return context(rest); };
 const offer = (o: Partial<OfferView>): OfferView => ({ id: 1, shop: "Olcha", title: "x", url: "https://olcha.uz/x", price: 1, inStock: true, seen_at: now.toISOString(), score: 95, same: true, odd: false, watched: false, ...o });
 
@@ -29,7 +29,7 @@ describe("tahlil ro'yxati", () => {
   it.each(["uz", "uzc", "ru"] as const)("har natijada javob, manba, vaqt va taxmin bor: %s", (lang) => {
     const known = new Set(SOURCES.map((s) => s.id));
     for (const m of MODULES) {
-      const r = m.run(demoContext(lang, SNAPSHOT, RATES, {}, now));
+      const r = m.run(testContext(lang, SNAPSHOT, RATES, {}, now));
       expect(r.headline, m.id).toMatch(/\S/);
       expect(r.headline, m.id).not.toMatch(/\{|undefined|NaN/);
       expect(r.rows.length > 0 || r.empty !== null, m.id).toBe(true);

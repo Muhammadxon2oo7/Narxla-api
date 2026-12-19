@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { onButton, onText, start, START, type State, type Turn } from "@/bot/flow";
-import { DEMO_USER } from "@/demo";
+import { DEMO_USER } from "@/demo/build";
 import { uz } from "@/i18n/uz";
 
 const u = { ...DEMO_USER };

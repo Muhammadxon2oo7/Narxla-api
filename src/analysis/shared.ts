@@ -1,7 +1,7 @@
 import { breakdown, type CostInputs } from "@/core/calc";
 import { isFresh } from "@/core/advice";
 import type { Som } from "@/core/money";
-import type { Product } from "@/db/repo";
+import type { Product, Rival } from "@/db/repo";
 import { resolveInputs } from "@/server/inputs";
 import { asPrice } from "@/server/watch";
 import { SOURCES } from "@/sources/registry";
@@ -28,6 +28,8 @@ export const atMost = (kind: "risk" | "cost", high: Som): Impact | null => (high
 export interface Around { count: number; low: Som; mid: Som; high: Som; cheaper: number; seen: string; from: string[] }
 const seen = new WeakMap<Context, Map<number, Around | null>>();
 const sourceId = (shop: string) => SOURCES.find((s) => s.name === shop)?.id;
+/** Raqobatchi narxi qayerdan kelgan: manbalar ro'yxatidagi raqami. */
+export const rivalSource = (r: Pick<Rival, "source" | "seller">) => (r.source === "page" ? "extension" : r.source === "market" ? (sourceId(r.seller ?? "") ?? "hand") : "hand");
 /**
  * Tovarning bozordagi narxlari: kuzatuvdagi raqobatchilar va do'konlardan topilgan aynan shu tovar.
  * Faqat sotuvda turgani va 72 soat ichida ko'rilgani. Bitta do'kondan bitta, eng arzon narx olinadi.
@@ -37,7 +39,7 @@ export function around(c: Context, p: Product): Around | null {
   if (memo.has(p.id)) return memo.get(p.id)!;
   const now = c.now.getTime();
   const list = [
-    ...c.rivals.filter((r) => r.product_id === p.id && r.in_stock === 1 && isFresh(asPrice(r), now)).map((r) => ({ name: r.seller ?? r.title, price: r.price, at: r.seen_at, from: r.source === "page" ? "extension" : r.source === "market" ? (sourceId(r.seller ?? "") ?? "hand") : "hand" })),
+    ...c.rivals.filter((r) => r.product_id === p.id && r.in_stock === 1 && isFresh(asPrice(r), now)).map((r) => ({ name: r.seller ?? r.title, price: r.price, at: r.seen_at, from: rivalSource(r) })),
     ...c.offers(p).filter((o) => o.same && !o.odd && o.inStock && now - Date.parse(o.seen_at) <= 3 * DAY).map((o) => ({ name: o.shop, price: o.price, at: o.seen_at, from: sourceId(o.shop) ?? "hand" })),
   ];
   const best = [...Map.groupBy(list, (x) => x.name.toLowerCase()).values()].map((same) => same.reduce((a, b) => (b.price < a.price ? b : a))).sort((a, b) => a.price - b.price);

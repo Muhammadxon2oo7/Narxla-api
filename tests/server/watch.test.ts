@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { outgoing } from "@/bot/alerts";
 import { openDb, type Db } from "@/db";
 import { createLocalUser, ownerRepo, RIVALS_MAX, userByTelegram } from "@/db/repo";
-import { demoAlerts, demoShop } from "@/demo";
+import { testAlerts, testShop } from "../fixtures/shop";
 import { statistics, statsFrom } from "@/server/stats";
 import { readLink, recordRival } from "@/server/watch";
 import { dueShops, raiseAlerts, syncShop } from "@/sync/shop";
@@ -155,11 +155,11 @@ describe("Uzum havolasi", () => {
 
 it("namunada ham hamma holat bor: foydali tavsiya, ergashmaslik, tahlil", () => {
   const now = new Date("2026-12-19T10:00:00Z");
-  const s = statistics(demoShop(now), now);
+  const s = statistics(testShop(now), now);
   expect(s.week!.sum).toBeGreaterThan(0);
   expect(s.best.length).toBeGreaterThan(0);
   expect(s.changes.some((c) => c.effect)).toBe(true);
   expect(s.month!.items.some((i) => i.kept < 0)).toBe(true);
   expect(s.month!.items.find((i) => i.title.startsWith("Yozuv"))!.kept).toBeGreaterThan(0);
-  expect(new Set(demoAlerts(now).map((a) => a.kind))).toEqual(new Set(["loss", "attention", "old_price", "rival", "rival_floor"]));
+  expect(new Set(testAlerts(now).map((a) => a.kind))).toEqual(new Set(["loss", "attention", "old_price", "rival", "rival_floor"]));
 });

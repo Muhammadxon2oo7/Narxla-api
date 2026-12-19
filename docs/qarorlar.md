@@ -126,6 +126,10 @@ Qidiruv, saralash va tanlov manzilda turadi. Shuning uchun havola yuborish, saql
 **24. Excel faylini o'zimiz yozamiz.**
 Kerak bo'lgani matn va raqam, formula va rang emas. Bir necha o'n qator kod kifoya qildi, kutubxona qo'shilmadi. Kataklar formula sifatida yozilmaydi, begona nom ichidagi "=" ishga tushmaydi.
 
+**25. Namuna do'konda raqobatchilar haqiqiy.**
+Avval hamma narsa o'ylab topilgan edi va mahsulot o'yinchoqdek ko'rinardi. Endi olti ochiq do'kondan 2026-yil 19-dekabrda o'qilgan narxlar turadi, har birining havolasi va vaqti bor (`data/demo/`). Sotuvchining narxi, tannarxi va savdosi namuna ekani har sahifada yozilgan. Narxlar bir marta o'qilgani uchun raqobatchi tarixi ko'rsatilmaydi: o'zgarish bo'lmasa, yo'q deymiz. Yig'uvchi shu sahifalarni kuzatib boradi, tarix keyin shundan olinadi.
+Sinovlar uchun hamma holati bor o'ylab topilgan do'kon `tests/fixtures/` da qoldi, u saytga chiqmaydi.
+
 ## Tezlik
 
 2026-12-19, ishlab chiqish kompyuterida, yig'ilgan (production) holatda o'lchangan.

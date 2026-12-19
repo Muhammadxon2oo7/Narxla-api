@@ -26,6 +26,8 @@ export interface FoesView {
   gap: number | null;
   /** Kunma-kun: nechta tovarda sizdan arzon raqobatchi bo'lgan. Narxi ma'lum bo'lmagan kun kirmaydi. */
   days: { day: string; dear: number; of: number }[];
+  /** Necha kundan beri kuzatiladi, ko'pi bilan 30. O'zgarishlar soni shu kunlarga tegishli. */
+  since: number;
 }
 export const FOE_DAYS = 30;
 
@@ -88,5 +90,6 @@ export function foesOf(products: Product[], rivals: Rival[], history: (product: 
     up: tracks.reduce((s, x) => s + x.up, 0),
     gap: gaps.length === 0 ? null : Math.round((gaps[(gaps.length - 1) >> 1]! + gaps[gaps.length >> 1]!) / 20) * 10,
     days,
+    since: FOE_DAYS - Math.max(0, axis.findIndex((_, i) => tracks.some((x) => x.line[i] !== null))),
   };
 }

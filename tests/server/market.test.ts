@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openDb } from "@/db";
-import { demoShop } from "@/demo";
+import { testShop } from "../fixtures/shop";
 import { change, GOODS, marketOf, newer, refreshMarket, SNAPSHOT, storedMarket, storePrice, typeChange, type MarketPack } from "@/market";
 import { marketCode, USED_CODES } from "@/market/map";
 import { parseTable, readMarket } from "@/market/siat";
@@ -71,7 +71,7 @@ describe("ochiq statistika", () => {
     const own = { category_id: null, category_name: null, marketplace: "uzum" };
     expect(marketOf({ ...own, category_id: 12147 }).code?.item).toBe("02.29");
     expect(marketOf({ ...own, category_name: "Хеч качон бўлмаган тур" })).toEqual({ code: null, group: GOODS });
-    const demo = demoShop(new Date("2026-12-19T10:00:00Z"));
+    const demo = testShop(new Date("2026-12-19T10:00:00Z"));
     const views = demo.products.map((p) => productMarket(SNAPSHOT, p, "uz"));
     expect(views.filter((v) => v.type).length).toBeGreaterThan(7);
     expect(views.every((v) => v.all)).toBe(true);

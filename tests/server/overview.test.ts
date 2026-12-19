@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { gapOf, inFilter } from "@/core/portfolio";
 import type { PriceDay } from "@/db/repo";
-import { demoShop } from "@/demo";
-import { demoPage } from "@/demo/pages";
+import { testPage, testShop } from "../fixtures/shop";
 import { FOE_DAYS, foesOf } from "@/server/foes";
 import { fill, ticks } from "@/ui/race";
 
 const now = new Date("2026-12-19T09:00:00Z");
-const shop = demoShop(now);
-const page = demoPage("uz", now);
+const shop = testShop(now);
+const page = testPage("uz", now);
 const foes = (s: Partial<typeof shop> = {}, at = now) => { const x = { ...shop, ...s }; return foesOf(x.products, x.rivals, x.history, x.rivalDays, at); };
 
 describe("umumiy ko'rinish", () => {
@@ -52,7 +51,7 @@ describe("raqobatchi do'konlar", () => {
     expect(v.gap).toBe(gapOf(100_000, 90_000));
   });
   it("raqobatchi bo'lmasa yoki narxi eskirsa, farq o'ylab topilmaydi", () => {
-    expect(foes({ rivals: [] })).toEqual({ foes: [], watched: 0, down: 0, up: 0, gap: null, days: [] });
+    expect(foes({ rivals: [] })).toEqual({ foes: [], watched: 0, down: 0, up: 0, gap: null, days: [], since: 30 });
     const old = foes({}, new Date(now.getTime() + 60 * 86_400_000));
     expect(old.gap).toBeNull();
     expect(old.foes.every((f) => f.gap === null && f.cheaper === 0)).toBe(true);

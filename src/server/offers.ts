@@ -7,6 +7,7 @@ import { ALIKE, brandOf, likeness, SAME } from "@/core/same";
 import type { Som } from "@/core/money";
 import type { Db } from "@/db";
 import type { Rival } from "@/db/repo";
+import { DEMO_URLS } from "@/demo/urls";
 import { enabled, shopName } from "@/sources/registry";
 import { errorKind, log } from "./log";
 import { recordRival } from "./watch";
@@ -83,7 +84,8 @@ export function shopsHealth(market: () => MarketDb = marketDb): Health[] {
 export function trade(db: Db, market: MarketDb = marketDb(), now = new Date()): number {
   want(market, (db.prepare("SELECT p.title, p.variant FROM products p JOIN shops s ON s.id = p.shop_id").all() as { title: string; variant: string | null }[]).map(searchTitle), now);
   const rivals = db.prepare("SELECT r.id, r.url, r.seen_at, s.user_id FROM rivals r JOIN products p ON p.id = r.product_id JOIN shops s ON s.id = p.shop_id WHERE r.url IS NOT NULL AND r.external_product IS NULL").all() as { id: number; url: string; seen_at: string; user_id: number }[];
-  follow(market, rivals.map((r) => r.url).filter((u) => SHOPS.some((s) => s.goods.test(u))), now);
+  // Namuna do'kondagi sahifalar ham kuzatiladi: ularning haqiqiy narx tarixi shu kundan yig'iladi.
+  follow(market, [...rivals.map((r) => r.url), ...DEMO_URLS].filter((u) => SHOPS.some((s) => s.goods.test(u))), now);
   let moved = 0;
   for (const r of rivals) {
     const o = offerAt(market, r.url);
