@@ -19,7 +19,7 @@ Quyidagilar yurist tasdiqlashi kerak bo'lgan ochiq savollar, xulosa emas.
 - **"Aynan shu tovar" qoidasi xato qilishi mumkin.** Ko'r sinovda 100 tadan taxminan 90 tasi to'g'ri chiqqan ([manbalar.md](manbalar.md)). Shuning uchun topilgan narx o'zi raqobatchiga aylanmaydi: tugmani siz bosasiz.
 - **Haqiqiy Uzum do'konida uzoq ishlatilmagan.** Mijoz bitta haqiqiy do'konning javoblariga solishtirilgan: tuzilishi, komissiya va yetkazish haqi mos keldi. Dasturning o'zi haqiqiy kalit bilan kunlab ishlagan emas. Javob boshqacha chiqsa, dastur taxmin qilmaydi: "Uzum javobi o'zgargan" deb to'xtaydi va oxirgi ma'lumotni ko'rsatadi.
 - **Boshqa marketlarning haqiqiy hisobot fayllari sinalmagan.** Ustun nomlari o'zbekcha, ruscha va inglizcha jadval namunalarida tekshirilgan. Ustun topilmasa yoki noto'g'ri topilsa, egasi ekranda o'zi ko'rsatadi.
-- **Bot haqiqiy Telegram bilan hali sinalmagan.** Soxta server bilan sinalgan, token kerak.
+- **Bot telefonda to'liq sinab chiqilmagan.** U serverda yoqilgan va Telegram bilan bog'langan, suhbatlar esa soxta server bilan avtomatik tekshirilgan.
 - **Brauzer kengaytmasi haqiqiy Uzum sahifasida hali sinalmagan.** Haqiqiy Chromium ichida, sahifaning sinov nusxasi bilan ishladi. Uzum sahifa tuzilishini o'zgartirsa, kengaytma taxmin qilmaydi, narxni yozmay qo'yadi.
 - **Ma'lumot xizmati ulagichi haqiqiy kalit bilan sinalmagan.** Xizmat javob maydonlarining nomini ochiq yozmagan, shuning uchun maydon sozlamada ko'rsatiladi.
 - **Kengaytma hamma do'konda narxni topa olmaydi.** Do'kon sahifaga narxni ochiq yozuvda qo'ymagan bo'lsa, odam o'zi yozadi.

@@ -67,7 +67,7 @@ export function overview(view: BoardView, groups: GroupView[], products: Product
   const sold = view.items.filter((i) => i.result && i.sold30);
   const worth = {
     dear: atMost("risk", sold.reduce((s, i) => s + (i.rival !== null && i.price > i.rival ? Math.max(0, i.result!.profit) * i.sold30! : 0), 0)),
-    raise: raise(sold.flatMap((i) => (i.rival !== null && i.to !== null && i.to > i.price && i.gain !== null && i.result!.profit >= 0 ? [{ now: i.result!.profit, then: i.gain, sold: i.sold30 }] : []))),
+    raise: raise(sold.flatMap((i) => (i.rival !== null && i.to !== null && i.to > i.price && i.gain !== null ? [{ now: i.result!.profit, then: i.gain, sold: i.sold30 }] : []))),
     loss: atMost("cost", -sold.reduce((s, i) => s + Math.min(0, i.result!.profit) * i.sold30!, 0)),
   };
   const lead = (["loss", "dear", "raise"] as const).filter((k) => worth[k]).sort((a, b) => worth[b]!.high - worth[a]!.high)[0] ?? null;
@@ -84,7 +84,7 @@ export function overview(view: BoardView, groups: GroupView[], products: Product
 
 /** Panel va jadval uchun hammasi. Namuna do'kon ham, haqiqiysi ham shu bitta yo'ldan o'tadi. */
 export function shopView(src: Source & { advices: Map<number, Watched>; rivals: Rival[] }, now = new Date()) {
-  const view = board(src.user, src.products, src.history, src.advices);
+  const view = board(src.user, src.products, src.history, src.advices, now);
   const groups = grouped(view);
   const { week, daily } = statistics(src, now);
   return { left30: view.left30, groups, counts: groupCounts(groups), tasks: todo(view, src.advices), overview: overview(view, groups, src.products, src.rivals, now), week, daily };

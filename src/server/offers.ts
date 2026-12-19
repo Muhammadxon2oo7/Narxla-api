@@ -89,7 +89,7 @@ export function trade(db: Db, market: MarketDb = marketDb(), now = new Date()): 
   let moved = 0;
   for (const r of rivals) {
     const o = offerAt(market, r.url);
-    if (!o || o.seen_at <= r.seen_at) continue;
+    if (!o || !enabled(o.source) || o.seen_at <= r.seen_at) continue;
     // Vaqt o'qilgan paytniki: ekranda narx o'zidan yangiroq ko'rinmasin.
     if (recordRival(db, r.user_id, r.id, { price: o.price, in_stock: o.inStock, source: "market" }, new Date(o.seen_at))) moved++;
   }

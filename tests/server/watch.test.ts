@@ -55,6 +55,15 @@ describe("raqobatchi narxi", () => {
     recordRival(db, alice, id, { price: 90_000, in_stock: true, source: "page" }, day("19", 12));
     expect(repo().alerts().length).toBe(before + 1);
   });
+  it("har kuni ozdan tushgan narx ham xabar beradi, xabardan keyin qaytadan sanaydi", () => {
+    let now = 110_000;
+    const id = repo(day("01")).addRival(product().id, { ...other, price: now })!;
+    const before = repo().alerts().length;
+    for (let d = 2; d <= 19; d++) recordRival(db, alice, id, { price: (now -= 900), in_stock: true, source: "page" }, day(String(d).padStart(2, "0")));
+    const own = product().price;
+    expect(now).toBeLessThan(own);
+    expect(repo().alerts().length).toBeGreaterThan(before);
+  });
   it("bir tovarga chegaradan ko'p qo'shilmaydi", () => {
     const ids = Array.from({ length: RIVALS_MAX + 2 }, (_, i) => repo().addRival(product().id, { ...other, external_product: 800 + i, price: 90_000 }));
     expect(ids.filter((x) => x === null)).toHaveLength(2);

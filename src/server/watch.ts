@@ -92,14 +92,19 @@ export function recordRival(db: Db, userId: number, rivalId: number, seen: Seen,
   const rivals = repo.rivals(product.id);
   const lowest = cheapest(rivals.map(asPrice), now.getTime());
   const user = repo.user()!;
-  const fell = seen.price < changed.was && (changed.was - seen.price) * BP >= changed.was * user.step;
+  // Har kuni ozdan tushgan narx ham sezilsin: oxirgi xabardan beri bo'lgan eng baland narxga solishtiriladi.
+  const day = tashkentDay(now);
+  const told = db.prepare("SELECT max(created_at) at FROM alerts WHERE user_id = ? AND product_id = ? AND kind IN ('rival', 'rival_floor', 'rival_sharp')").get(userId, product.id) as { at: string | null };
+  const since = told.at === null ? "" : tashkentDay(new Date(told.at));
+  const was = Math.max(changed.was, ...repo.rivalHistory(rivalId).filter((d) => d.day >= since && d.day < day).map((d) => d.last));
+  const fell = seen.price < changed.was && (was - seen.price) * BP >= was * user.step;
   if (!fell || lowest?.id !== rivalId || seen.price >= product.price) return true;
   const advice = adviceFor(user, product, rivals, repo.changes(20, product.id), now);
   const kind = advice.kind === "ask" ? "rival_sharp" : advice.kind === "below_floor" ? "rival_floor" : "rival";
   db.prepare(
     "INSERT INTO alerts (user_id, shop_id, product_id, kind, price, floor, profit, was, rival, advice, created_at) VALUES (@user, @shop, @product, @kind, @price, @floor, @profit, @was, @rival, @advice, @at)",
   ).run({
-    user: userId, shop: product.shop_id, product: product.id, kind, price: product.price, was: changed.was, rival: seen.price,
+    user: userId, shop: product.shop_id, product: product.id, kind, price: product.price, was, rival: seen.price,
     floor: advice.kind === "below_floor" ? advice.price : null, profit: advice.kind === "move" ? advice.profit : null, advice: advisedPrice(advice), at: now.toISOString(),
   });
   return true;

@@ -3,6 +3,7 @@ import { isFresh } from "@/core/advice";
 import type { Som } from "@/core/money";
 import type { Product, Rival } from "@/db/repo";
 import { resolveInputs } from "@/server/inputs";
+import { rivalShop } from "@/server/rival-shop";
 import { asPrice } from "@/server/watch";
 import { SOURCES } from "@/sources/registry";
 import type { Context, Impact, Result, Row } from "./types";
@@ -29,7 +30,7 @@ export interface Around { count: number; low: Som; mid: Som; high: Som; cheaper:
 const seen = new WeakMap<Context, Map<number, Around | null>>();
 const sourceId = (shop: string) => SOURCES.find((s) => s.name === shop)?.id;
 /** Raqobatchi narxi qayerdan kelgan: manbalar ro'yxatidagi raqami. */
-export const rivalSource = (r: Pick<Rival, "source" | "seller">) => (r.source === "page" ? "extension" : r.source === "market" ? (sourceId(r.seller ?? "") ?? "hand") : "hand");
+export const rivalSource = (r: Pick<Rival, "id" | "url" | "title" | "source" | "seller">) => (r.source === "page" ? "extension" : r.source === "market" ? (sourceId(rivalShop(r).name) ?? "hand") : "hand");
 /**
  * Tovarning bozordagi narxlari: kuzatuvdagi raqobatchilar va do'konlardan topilgan aynan shu tovar.
  * Faqat sotuvda turgani va 72 soat ichida ko'rilgani. Bitta do'kondan bitta, eng arzon narx olinadi.
@@ -39,10 +40,10 @@ export function around(c: Context, p: Product): Around | null {
   if (memo.has(p.id)) return memo.get(p.id)!;
   const now = c.now.getTime();
   const list = [
-    ...c.rivals.filter((r) => r.product_id === p.id && r.in_stock === 1 && isFresh(asPrice(r), now)).map((r) => ({ name: r.seller ?? r.title, price: r.price, at: r.seen_at, from: rivalSource(r) })),
-    ...c.offers(p).filter((o) => o.same && !o.odd && o.inStock && now - Date.parse(o.seen_at) <= 3 * DAY).map((o) => ({ name: o.shop, price: o.price, at: o.seen_at, from: sourceId(o.shop) ?? "hand" })),
+    ...c.rivals.filter((r) => r.product_id === p.id && r.in_stock === 1 && isFresh(asPrice(r), now)).map((r) => ({ key: rivalShop(r).key, price: r.price, at: r.seen_at, from: rivalSource(r) })),
+    ...c.offers(p).filter((o) => o.same && !o.odd && o.inStock && now - Date.parse(o.seen_at) <= 3 * DAY).map((o) => ({ key: o.shop.toLowerCase(), price: o.price, at: o.seen_at, from: sourceId(o.shop) ?? "hand" })),
   ];
-  const best = [...Map.groupBy(list, (x) => x.name.toLowerCase()).values()].map((same) => same.reduce((a, b) => (b.price < a.price ? b : a))).sort((a, b) => a.price - b.price);
+  const best = [...Map.groupBy(list, (x) => x.key).values()].map((same) => same.reduce((a, b) => (b.price < a.price ? b : a))).sort((a, b) => a.price - b.price);
   const n = best.length;
   const found = n === 0 ? null : {
     count: n, low: best[0]!.price, high: best[n - 1]!.price,
@@ -51,6 +52,12 @@ export function around(c: Context, p: Product): Around | null {
   };
   memo.set(p.id, found);
   return found;
+}
+const groupIds = new WeakMap<Context, Map<number, string>>();
+/** Nechta tovar: bitta tovarning turlari bitta sanaladi, bosh sahifadagi son bilan bir xil. */
+export function goods(c: Context, ids: number[]): number {
+  const of = groupIds.get(c) ?? groupIds.set(c, new Map(c.view.items.map((i) => [i.id, i.group]))).get(c)!;
+  return new Set(ids.map((id) => of.get(id))).size;
 }
 export const latest = (list: (string | null | undefined)[]) => list.filter((x): x is string => Boolean(x)).sort().at(-1) ?? null;
 /** O'z ma'lumoti qayerdan: kalit bilan o'qilganmi yoki qo'lda yozilganmi. */

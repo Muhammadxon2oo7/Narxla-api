@@ -28,8 +28,8 @@ describe("narx tavsiyasi", () => {
     expect(advise(at({ rivals: [rival(floor - 5_000)] }))).toEqual({ kind: "below_floor", price: floor, rival: floor - 5_000 });
   });
   it("bir kunda 15 foizdan ko'p o'zgartirmaydi, kun boshidagi narxdan hisoblaydi", () => {
-    expect(advise(at({ price: 130_000, rivals: [rival(90_000)] }))).toMatchObject({ kind: "move", price: 110_500, limited: true });
-    expect(advise(at({ price: 112_000, dayStart: 130_000, rivals: [rival(90_000)] }))).toMatchObject({ kind: "move", price: 110_500, limited: true });
+    expect(advise(at({ price: 130_000, rivals: [rival(105_000)] }))).toMatchObject({ kind: "move", price: 110_500, limited: true });
+    expect(advise(at({ price: 112_000, dayStart: 130_000, rivals: [rival(105_000)] }))).toMatchObject({ kind: "move", price: 110_500, limited: true });
   });
   it("zarardan chiqish kunlik chegaradan muhimroq", () => {
     expect(advise(at({ price: 60_000, rivals: [rival(90_000)] }))).toMatchObject({ kind: "move", price: floor });
@@ -41,6 +41,19 @@ describe("narx tavsiyasi", () => {
   it("narx birdan 40 foiz tushsa so'raydi, bir kundan keyin yoki kam tushsa so'ramaydi", () => {
     const fell = (prev: number, hours: number) => advise(at({ rivals: [rival(84_000, { prev, changed_at: ago(hours) })] })).kind;
     expect([fell(140_000, 2), fell(139_000, 2), fell(140_000, 25)]).toEqual(["ask", "move", "move"]);
+  });
+  it("birdan qimmatlashgan yoki siznikidan uch barobar qimmat narxga qarab ko'tarishni aytmaydi", () => {
+    expect(advise(at({ rivals: [rival(150_000, { prev: 100_000, changed_at: ago(2) })] }))).toEqual({ kind: "ask", rival: 150_000, prev: 100_000 });
+    expect(advise(at({ rivals: [rival(1_000_000)] }))).toEqual({ kind: "ask", rival: 1_000_000, prev: null });
+    expect(advise(at({ rivals: [rival(130_000, { prev: 100_000, changed_at: ago(2) })] })).kind).toBe("move");
+  });
+  it("foyda uch barobar va undan ko'p kamaysa, tushirmaslikni aytadi va narxni nusxalashga bermaydi", () => {
+    const a = advise(at({ rivals: [rival(80_000)] }));
+    const left = (price: number) => breakdown(inputs, price).profit;
+    expect(a).toEqual({ kind: "far", price: 79_200, rival: 80_000, now: left(100_000), profit: left(79_200), times10: Math.ceil((left(100_000) * 10) / left(79_200)) });
+    expect(advisedPrice(a)).toBeNull();
+    // Raqobatchiga teng qoidasida ham, arzonroq qoidasida ham bir xil chegara.
+    expect(advise(at({ rule: "same", rivals: [rival(79_000)] })).kind).toBe("far");
   });
   it("eskirgan va sotuvda yo'q raqobatchiga qaramaydi", () => {
     expect(advise(at({ rivals: [rival(80_000, { seen_at: ago(73) })] }))).toEqual({ kind: "no_rival", stale: true });

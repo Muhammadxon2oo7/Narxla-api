@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { Halt, Reader, type Transport } from "@/collect/http";
 import { asPrice, readProduct, seenNumbers } from "@/collect/page";
 import { readRobots } from "@/collect/robots";
-import { Collector, want } from "@/collect/run";
+import { Collector, follow, want } from "@/collect/run";
 import type { Shop } from "@/collect/shops";
 import { health, offersFor, openMarket, type MarketDb } from "@/collect/store";
 
@@ -14,6 +14,10 @@ describe("robots.txt", () => {
   it("eng uzun qoida yutadi", () => {
     expect([r.allowed("/product/1"), r.allowed("/search?q=a"), r.allowed("/c?sort=1"), r.allowed("/search/help"), r.allowed("/search/help2")]).toEqual([true, false, false, true, false]);
     expect([r.delay, r.sitemaps]).toEqual([10, ["https://a.uz/s.xml"]]);
+  });
+  it("bo'sh nom umumiy qoidani bekor qilmaydi, kirill yozilgan qoida ham ishlaydi", () => {
+    const b = readRobots("User-agent:\nAllow: /\n\nUser-agent: *\nDisallow: /yopiq\nDisallow: /поиск", "price-collector/1.0");
+    expect([b.allowed("/yopiq/1"), b.allowed(new URL("https://a.uz/поиск?q=1").pathname), b.allowed("/a")]).toEqual([false, false, true]);
   });
   it("o'z nomimizga yozilgan qoida umumiysidan ustun", () => {
     expect(readRobots("User-agent: *\nAllow: /\n\nUser-agent: price-collector\nDisallow: /", "price-collector/1.0").allowed("/a")).toBe(false);
@@ -153,6 +157,26 @@ describe("to'liq yurish", () => {
     const pages = Object.fromEntries(slugs.map((s) => [`https://dokon.uz/p/${s}`, { body: "<html><body>yangi dizayn</body></html>" }]));
     expect(await go({ ...pages, "https://dokon.uz/s.xml": PAGES["https://dokon.uz/s.xml"], "https://dokon.uz/goods1.xml": { body: map(...slugs) } }).run()).toBe("shape");
     expect(health(db)[0]!.stopped_at).not.toBeNull();
+  });
+  it("odam bergan yaroqsiz havolalar manbani to'xtatmaydi va yaxshi sahifani o'qishga xalaqit bermaydi", async () => {
+    const bad = Array.from({ length: 7 }, (_, i) => `https://dokon.uz/p/a-yoq-${i}`);
+    const good = "https://dokon.uz/p/smartfon-samsung-galaxy-a16-8-256gb-black";
+    follow(db, [...bad, good], new Date("2026-12-19T04:00:00Z"));
+    const pages = { ...PAGES, ...Object.fromEntries(bad.map((u, i) => [u, i < 5 ? { body: "<html>maqola</html>" } : { status: 500 }])) };
+    expect(await go(pages).run()).toBe("done");
+    expect(health(db)[0]).toMatchObject({ stopped_at: null, stop: null });
+    expect(db.prepare("SELECT price FROM offers WHERE url = ?").get(good)).toEqual({ price: 2_990_000 });
+    // Yaroqsiz havola har navbatda emas, kuniga bir marta so'raladi.
+    const soon = go(pages, "2026-12-19T09:00:00Z");
+    await soon.run();
+    expect(soon.calls.filter((c) => bad.includes(c.url))).toEqual([]);
+  });
+  it("uchta sahifa ketma-ket ochilmasa, navbat to'xtaydi", async () => {
+    const names = Array.from({ length: 5 }, (_, i) => `Samsung VC${i}5K4130HG`);
+    want(db, names, new Date("2026-12-19T04:00:00Z"));
+    const g = go({ "https://dokon.uz/s.xml": PAGES["https://dokon.uz/s.xml"], "https://dokon.uz/goods1.xml": { body: map(...names.map((n) => n.toLowerCase().replace(" ", "-"))) } });
+    expect(await g.run()).toBe("down");
+    expect(g.calls.filter((c) => c.url.includes("/p/"))).toHaveLength(3);
   });
   it("sayt ochilmasa, narx o'chmaydi va manba ertaga yana uriniladi", async () => {
     expect(await go({}).run()).toBe("down");

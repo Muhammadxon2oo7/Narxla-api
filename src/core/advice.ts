@@ -1,3 +1,5 @@
+import { effort, FAR } from "./effort";
+import { isFarPrice } from "./match";
 import { breakdown, floorPrice, type CostInputs } from "./calc";
 import { BP, ceilToStep, floorToStep, Frac, type Bp, type Som } from "./money";
 import { suggest } from "./scenarios";
@@ -12,7 +14,7 @@ export const CUT: Bp = 100;
 export const DAY_LIMIT: Bp = 1_500;
 /** Bitta tovar narxi bir kunda bundan ko'p marta o'zgarmasin. */
 export const DAY_MOVES = 4;
-/** Raqobatchi narxi birdan shuncha tushsa, bu xato yoki aldov bo'lishi mumkin. */
+/** Raqobatchi narxi birdan shuncha tushsa yoki ko'tarilsa, bu xato yoki aldov bo'lishi mumkin. */
 export const SHARP: Bp = 4_000;
 export const SHARP_HOURS = 24;
 /** Bundan eski narxga qarab tavsiya berilmaydi. */
@@ -44,7 +46,10 @@ export type Advice =
   | { kind: "no_price" }
   /** Yangi raqobatchi narxi yo'q. `stale`: bor, lekin eskirgan. */
   | { kind: "no_rival"; stale: boolean }
-  | { kind: "ask"; rival: Som; prev: Som }
+  /** Narx birdan o'zgargan. `prev` null: siznikidan bir necha barobar qimmat, boshqa tovar yoki ortiqcha nol bo'lishi mumkin. */
+  | { kind: "ask"; rival: Som; prev: Som | null }
+  /** Raqobatchiga yetib olsa bo'ladi, lekin foyda bir necha barobar kamayadi: tushirmagan ma'qul. `times10`: o'sha foyda uchun necha barobar ko'p sotish kerak. */
+  | { kind: "far"; price: Som; profit: Som; now: Som; rival: Som; times10: number }
   | { kind: "wait"; price: Som }
   | { kind: "stay"; rival: Som | null }
   /** Raqobatchi sizning eng past narxingizdan ham arzon: ergashish zarar. */
@@ -54,7 +59,7 @@ export type Advice =
 const HOUR = 3_600_000;
 export const isFresh = (r: Pick<RivalPrice, "seen_at">, now: number) => now - Date.parse(r.seen_at) <= FRESH_HOURS * HOUR;
 export const isSharp = (r: RivalPrice, now: number) =>
-  r.prev !== null && r.changed_at !== null && now - Date.parse(r.changed_at) < SHARP_HOURS * HOUR && r.price * BP <= r.prev * (BP - SHARP);
+  r.prev !== null && r.changed_at !== null && now - Date.parse(r.changed_at) < SHARP_HOURS * HOUR && (r.price * BP <= r.prev * (BP - SHARP) || r.price * BP >= r.prev * (BP + SHARP));
 
 /** Tavsiyaga asos bo'ladigan raqobatchi: yangi ko'rilgan, sotuvda turgan, eng arzoni. */
 export const cheapest = <R extends RivalPrice>(rivals: R[], now: number): R | null =>
@@ -77,9 +82,14 @@ export function advise(s: Situation): Advice {
     rival = cheapest(s.rivals, s.now);
     if (!rival) return { kind: "no_rival", stale: s.rivals.some((r) => !isFresh(r, s.now)) };
     if (isSharp(rival, s.now)) return { kind: "ask", rival: rival.price, prev: rival.prev! };
+    if (rival.price > s.price && isFarPrice(s.price, rival.price)) return { kind: "ask", rival: rival.price, prev: null };
     const cut = s.rule === "cheaper" ? CUT : 0;
     target = floorToStep(Frac.of(rival.price).mul(Frac.of(BP - cut, BP)));
     if (target < floor.price) return { kind: "below_floor", price: floor.price, rival: rival.price };
+    const [own, then] = [breakdown(s.inputs, s.price).profit, breakdown(s.inputs, target).profit];
+    const times = target < s.price ? effort({ profit: own, gain: then }) : null;
+    // Kunlik chegara bilan bo'lib tushirish ham shu narxga olib boradi, shuning uchun oxirgi narxga qaraladi.
+    if (times !== null && times >= FAR && s.price >= rival.price) return { kind: "far", price: target, profit: then, now: own, rival: rival.price, times10: Math.round(times * 10) };
   }
 
   const low = ceilToStep(Frac.of(s.dayStart).mul(Frac.of(BP - DAY_LIMIT, BP)));

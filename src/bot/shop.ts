@@ -30,7 +30,7 @@ export function shop(db: Db, u: User): Reply {
       trouble && esc(trouble),
     ].filter((x) => typeof x === "string").join("\n");
   };
-  const todo = [...advices(repo, u, products).values()].filter((x) => ["move", "below_floor", "ask"].includes(x.advice.kind)).length;
+  const todo = [...advices(repo, u, products).values()].filter((x) => ["move", "below_floor", "ask", "far"].includes(x.advice.kind)).length;
   const more = todo > 0 ? `\n\n${esc(t("bot.shop.todo", { n: todo }))}` : "";
   return { text: shops.slice(0, 5).map(about).join("\n\n") + more, buttons: [[{ text: t("bot.adv.title"), data: "t" }], [{ text: t("bot.shop.open"), page: "/tg" }], [{ text: t("bot.shop.link"), data: "k" }]] };
 }

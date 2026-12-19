@@ -29,7 +29,7 @@ function card(db: Db, u: User, p: Product, lead?: string, next?: Rival): Reply {
   const advice = adviceFor(u, p, rivals, repo.changes(20, p.id));
   const said = adviceText(t, advice) ?? fallback(t, advice, rivals.length);
   const price = advisedPrice(advice);
-  const sharp = advice.kind === "ask" ? rivals.find((r) => r.price === advice.rival && r.prev === advice.prev) : undefined;
+  const sharp = advice.kind === "ask" && advice.prev !== null ? rivals.find((r) => r.price === advice.rival && r.prev === advice.prev) : undefined;
   return {
     text: text(lead ? esc(lead) : null, esc(nameOf(p)), esc(t("bot.adv.now", { price: t.som(p.price) })), "", bold(said.head), esc(said.text), price !== null && advice.kind === "move" && `\n${esc(t("bot.adv.hand"))}`),
     buttons: [
@@ -46,7 +46,7 @@ function fallback(t: Translator, a: Advice, rivals: number): { head: string; tex
   return rivals === 0 && a.kind === "no_rival" ? { head: t("bot.adv.norival"), text: t("bot.adv.how") } : { head: t("advice.stay"), text: t("bot.adv.fine") };
 }
 
-const ORDER: Partial<Record<Advice["kind"], number>> = { ask: 0, below_floor: 1, move: 2 };
+const ORDER: Partial<Record<Advice["kind"], number>> = { ask: 0, below_floor: 1, move: 2, far: 3 };
 /** Nima qilish kerak bo'lgan tovarlar, eng ko'p sotilgani oldinda. */
 export function adviceList(db: Db, u: User): Reply {
   const t = translator(u.lang);

@@ -8,6 +8,8 @@ export interface Robots {
 
 interface Rule { allow: boolean; size: number; test: RegExp }
 const pattern = (path: string) => {
+  // So'raladigan manzil kodlangan bo'ladi, qoidadagi kirill harflari ham shu ko'rinishga keladi.
+  path = path.replace(/[^\x00-\x7F]+/g, encodeURIComponent);
   const end = path.endsWith("$");
   const body = (end ? path.slice(0, -1) : path).split("*").map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*");
   return new RegExp(`^${body}${end ? "$" : ""}`);
@@ -26,7 +28,7 @@ export function readRobots(text: string, agent: string): Robots {
     if (k === "user-agent") {
       if (!open) groups.push({ agents: [], rules: [], delay: null });
       open = true;
-      groups.at(-1)!.agents.push(v.toLowerCase());
+      if (v) groups.at(-1)!.agents.push(v.toLowerCase());
       continue;
     }
     const group = groups.at(-1);

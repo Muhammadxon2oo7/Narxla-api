@@ -1,5 +1,5 @@
 import { gapOf } from "@/core/portfolio";
-import { around, latest, none, raise, rowOf } from "../shared";
+import { around, goods, latest, none, raise, rowOf } from "../shared";
 import type { Module } from "../types";
 
 /** Narxim bozorda qayerda turibdi. */
@@ -11,13 +11,14 @@ export const orin: Module = {
     const items = new Map(c.view.items.map((i) => [i.id, i]));
     const list = c.products.flatMap((p) => { const a = around(c, p); return a ? [{ p, a, i: items.get(p.id)! }] : []; });
     if (list.length === 0) return none(c, { id: "orin", columns: [...columns], headline: t("an.orin.none"), empty: t("an.orin.empty") });
-    const dear = list.filter((x) => x.p.price > x.a.mid).length;
-    const cheap = list.filter((x) => x.a.cheaper === 0 && x.p.price < x.a.low).length;
+    const n = (l: typeof list) => goods(c, l.map((x) => x.p.id));
+    const dear = n(list.filter((x) => x.p.price > x.a.mid));
+    const cheap = n(list.filter((x) => x.a.cheaper === 0 && x.p.price < x.a.low));
     const up = list.flatMap(({ i }) => (i.to !== null && i.to > i.price && i.result && i.gain !== null ? [{ now: i.result.profit, then: i.gain, sold: i.sold30 }] : []));
     const thin = list.filter((x) => x.a.count < 3).length;
     return {
       id: "orin", columns: [...columns],
-      headline: dear > 0 ? t("an.orin.dear", { n: dear, m: list.length }) : cheap > 0 ? t("an.orin.cheap", { n: cheap, m: list.length }) : t("an.orin.even", { m: list.length }),
+      headline: dear > 0 ? t("an.orin.dear", { n: dear, m: n(list) }) : cheap > 0 ? t("an.orin.cheap", { n: cheap, m: n(list) }) : t("an.orin.even", { m: n(list) }),
       impact: raise(up),
       rows: list.sort((a, b) => gapOf(b.p.price, b.a.mid) - gapOf(a.p.price, a.a.mid)).map(({ p, a }) =>
         rowOf(p, p.price > a.mid ? "attention" : p.price < a.low ? "ok" : null, { price: p.price, low: a.low, mid: a.mid, high: a.high, shops: a.count, cheaper: a.cheaper, gap: gapOf(p.price, a.mid) })),

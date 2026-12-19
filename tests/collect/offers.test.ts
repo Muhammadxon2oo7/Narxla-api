@@ -36,6 +36,11 @@ describe("oltin to'plam", () => {
     expect(pairs.length).toBeGreaterThanOrEqual(200);
     expect(pairs.filter((p) => p[4] === 1).length).toBeGreaterThan(80);
   });
+  it("4G va 5G alohida sotiladigan telefonda farq sezildi, faqat 5G chiqqan modelda emas", () => {
+    expect(likeness("Samsung Galaxy A16 6/128GB", "Samsung Galaxy A16 5G 6/128GB")).toBeLessThan(SAME);
+    expect(likeness("Xiaomi Redmi Note 14 8/256GB", "Xiaomi Redmi Note 14 5G 8/256GB")).toBeLessThan(SAME);
+    expect(likeness("Samsung Galaxy S25 Ultra 12/256GB", "Samsung Galaxy S25 Ultra 5G 12/256GB")).toBeGreaterThanOrEqual(SAME);
+  });
   it("aynan shu degani deyarli doim to'g'ri, ko'pi topiladi", () => {
     const said = pairs.filter(([a, b]) => likeness(a, b) >= SAME);
     const right = said.filter((p) => p[4] === 1).length;

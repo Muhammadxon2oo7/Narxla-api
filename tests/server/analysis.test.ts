@@ -66,6 +66,38 @@ describe("bozordagi o'rni", () => {
   });
 });
 
+describe("chegara holatlari", () => {
+  const c = demo();
+  const own = c.products.find((x) => x.price === 100_000) ?? c.products.find((x) => x.cost !== null)!;
+  const rival = (id: number, o: Partial<Context["rivals"][number]>) => ({ ...c.rivals[0]!, id, product_id: own.id, seller: null, url: null, title: "Raqobatchi", in_stock: 1, prev: null, changed_at: null, seen_at: now.toISOString(), ...o });
+  it("nomsiz raqobatchilar qo'shilib ketmaydi, bitta do'kon ikki marta sanalmaydi", () => {
+    const three = again(c, { rivals: [80_000, 120_000, 130_000].map((price, i) => rival(900 + i, { price })), offers: () => [] });
+    expect(around(three, own)).toMatchObject({ count: 3, mid: 120_000 });
+    const twice = again(c, { rivals: [rival(900, { price: 90_000, title: "olcha.uz", url: "https://olcha.uz/ru/product/view/a" })], offers: () => [offer({ price: 95_000 })] });
+    expect(around(twice, own)).toMatchObject({ count: 1, low: 90_000 });
+  });
+  it("tannarxi yo'q do'konda ombordagi pul nol deb yozilmaydi va chegara haqida xulosa yo'q", () => {
+    const bare = again(c, { products: c.products.map((p) => ({ ...p, cost: null, uzum_cost: null, stock: 50, sold30: 0 })) });
+    expect(run("qoldiq", bare)).toMatchObject({ confidence: "medium", headline: expect.not.stringMatching(/so.m|mos/) });
+    expect(run("qoldiq", again(c, { products: c.products.map((p) => ({ ...p, stock: 50, sold30: null })) })).headline).not.toMatch(/mos/);
+    expect(run("xarid", again(bare, { offers: () => [offer({ price: 90_000 })] })).headline).toBe(c.t("an.xarid.nocost"));
+  });
+  it("sotuvda yo'q yoki eskirgan raqobatchi xavf summasiga kirmaydi", () => {
+    const fell = { price: Math.round(own.price * 0.9), prev: own.price * 2, changed_at: new Date(now.getTime() - 86_400_000).toISOString() };
+    const risk = (o: object) => run("ozgarish", again(c, { rivals: [rival(900, { ...fell, ...o })] })).rows[0]!.tone;
+    expect([risk({}), risk({ in_stock: 0 }), risk({ seen_at: new Date(now.getTime() - 9 * 86_400_000).toISOString() })]).toEqual(["attention", null, null]);
+  });
+  it("muddati o'tgan aksiya taklif deb ko'rsatilmaydi", () => {
+    const at = (promo_until: string) => run("aksiya", again(c, { products: c.products.map((p) => ({ ...p, promo_price: 1_000, promo_until })) }));
+    expect(at("2026-12-01T00:00:00Z").headline).toBe(c.t("an.aksiya.no"));
+    expect(at("2026-12-25T00:00:00Z").headline).not.toBe(c.t("an.aksiya.no"));
+  });
+  it("tahlildagi zarar soni bosh sahifadagiga teng", () => {
+    const groups = new Set(c.view.items.filter((i) => i.state === "loss").map((i) => i.group)).size;
+    expect(run("foyda", c).headline).toMatch(new RegExp(`^${groups} `));
+  });
+});
+
 describe("ta'sir oralig'i", () => {
   it("pastki chegara: foydali tovarda sotuv 30 foiz kamayadi, zararlida faqat zarar to'xtaydi, u manfiy ham bo'lishi mumkin", () => {
     expect(raise([{ now: -5_000, then: 10_000, sold: 10 }])).toEqual({ kind: "gain", low: 50_000, high: 150_000 });

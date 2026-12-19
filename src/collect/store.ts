@@ -105,6 +105,10 @@ const MIGRATIONS = [
   CREATE TABLE links (url TEXT PRIMARY KEY, asked_at TEXT NOT NULL) STRICT, WITHOUT ROWID;
   ALTER TABLE wants DROP COLUMN looked_at;
   `,
+  /* sql */ `
+  -- Havola oxirgi marta qachon ochilgan: yo'q sahifa har navbatda qayta so'ralmasin.
+  ALTER TABLE links ADD COLUMN tried_at TEXT;
+  `,
 ];
 
 export function openMarket(file: string): MarketDb {

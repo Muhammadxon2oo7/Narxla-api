@@ -17,6 +17,8 @@ const FOUND_DAYS = 3;
 const MOST_PAGES = 600_000;
 /** Ketma-ket shuncha sahifa o'qilmasa, sayt tuzilishi o'zgargan deb olinadi va manba to'xtaydi. */
 const SHAPE_LIMIT = 5;
+/** Bitta sahifa ochilmasa, o'tkazib yuboriladi. Ketma-ket shunchasi ochilmasa, sayt ishlamayapti. */
+const DOWN_LIMIT = 3;
 
 export interface Run { db: MarketDb; shop: Shop; agent: string; now?: () => Date; transport?: Transport; wait?: (ms: number) => Promise<void>; log?: (line: Record<string, string | number>) => void }
 const day = (at: Date) => new Date(at.getTime() + 5 * HOUR).toISOString().slice(0, 10);
@@ -26,6 +28,7 @@ export class Collector {
   private readonly reader: Reader;
   private readonly now: () => Date;
   private strange = 0;
+  private down = 0;
   constructor(private readonly r: Run) {
     this.now = r.now ?? (() => new Date());
     this.reader = new Reader(r.shop, r.agent, r.transport, r.wait);
@@ -122,8 +125,12 @@ export class Collector {
   async refresh(): Promise<void> {
     const before = new Date(this.now().getTime() - STALE_HOURS * HOUR).toISOString();
     const due = this.r.db.prepare("SELECT DISTINCT o.url, o.seen_at FROM offers o JOIN matches m ON m.offer = o.id WHERE o.source = ? AND o.gone_at IS NULL AND o.seen_at < ? ORDER BY o.seen_at").all(this.r.shop.id, before) as { url: string }[];
-    const links = (this.r.db.prepare("SELECT l.url FROM links l LEFT JOIN offers o ON o.url = l.url WHERE o.url IS NULL OR o.seen_at < ?").all(before) as { url: string }[]).filter((l) => this.r.shop.goods.test(l.url));
-    for (const url of new Set([...due, ...links].map((x) => x.url))) await this.page(url);
+    const links = (this.r.db.prepare("SELECT l.url FROM links l LEFT JOIN offers o ON o.url = l.url WHERE (o.url IS NULL OR o.seen_at < ?) AND (l.tried_at IS NULL OR l.tried_at < ?)").all(before, before) as { url: string }[]).filter((l) => this.r.shop.goods.test(l.url));
+    const tried = this.r.db.prepare("UPDATE links SET tried_at = ? WHERE url = ?");
+    for (const url of new Set([...due, ...links].map((x) => x.url))) {
+      tried.run(this.now().toISOString(), url);
+      await this.page(url);
+    }
     this.r.db.prepare("UPDATE sources SET read_at = ? WHERE id = ?").run(this.now().toISOString(), this.r.shop.id);
   }
 
@@ -135,6 +142,7 @@ export class Collector {
       this.count("asked");
       const got = await this.reader.get(url, { tag: known?.tag, changed: known?.modified });
       if (got.text === null) {
+        this.down = 0;
         if (known) touchOffer(db, known, this.now());
         this.count("same", got);
         return known?.id ?? null;
@@ -143,14 +151,16 @@ export class Collector {
       const id = saveOffer(db, shop.id, url, offer, this.now(), { tag: got.tag, changed: got.changed });
       this.count("read", got);
       if (offer.method === "jsonld+text") this.count("proved");
-      this.strange = 0;
+      this.strange = this.down = 0;
       return id;
     } catch (e) {
       if (!(e instanceof Halt) || e.why === "budget" || e.why === "blocked") throw e;
       this.count("failed");
       if (e.why === "gone") { db.prepare("UPDATE offers SET gone_at = ? WHERE url = ?").run(this.now().toISOString(), url); return null; }
-      if (e.why === "shape" && ++this.strange >= SHAPE_LIMIT) throw e;
-      if (e.why === "down") throw e;
+      // Odam bergan havola tovar sahifasi bo'lmasligi mumkin: oldin o'qilmagan sahifa manbani to'xtatmaydi.
+      const given = !known && db.prepare("SELECT 1 FROM links WHERE url = ?").get(url) !== undefined;
+      if (!given && e.why === "shape" && ++this.strange >= SHAPE_LIMIT) throw e;
+      if (!given && e.why === "down" && ++this.down >= DOWN_LIMIT) throw e;
       return null;
     }
   }

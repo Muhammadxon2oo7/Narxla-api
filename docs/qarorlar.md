@@ -131,7 +131,7 @@ Avval hamma narsa o'ylab topilgan edi va mahsulot o'yinchoqdek ko'rinardi. Endi 
 Sinovlar uchun hamma holati bor o'ylab topilgan do'kon `tests/fixtures/` da qoldi, u saytga chiqmaydi.
 
 **26. Bosh sahifa pul bilan boshlanadi, ishlar uchtadan oshmaydi.**
-Birinchi gap zarar, qimmat turgan va ko'tarsa bo'ladigan tovarlardan qaysi birida ko'p pul turganini aytadi. Summa 30 kunlik savdodan chiqadi, savdo noma'lum bo'lsa summa yozilmaydi. Narxni tushirish tavsiyasi yonida avvalgi foyda uchun necha barobar ko'p sotish kerakligi turadi. U ikki va undan ko'p bo'lsa, narx nusxalashga berilmaydi, tushirmagan ma'qul deyiladi. Sotuvchi raqobatchidan allaqachon arzon bo'lsa, yana tushirish tavsiya qilinmaydi.
+Birinchi gap zarar, qimmat turgan va ko'tarsa bo'ladigan tovarlardan qaysi birida ko'p pul turganini aytadi. Summa 30 kunlik savdodan chiqadi, savdo noma'lum bo'lsa summa yozilmaydi. Narxni tushirish tavsiyasi yonida avvalgi foyda uchun necha barobar ko'p sotish kerakligi turadi. U uch va undan ko'p bo'lsa, narx nusxalashga berilmaydi, tushirmagan ma'qul deyiladi. Bu qoida tavsiyaning o'zida, shuning uchun ro'yxat, jadval, tovar sahifasi va bot bir xil javob beradi. Sotuvchi raqobatchidan allaqachon arzon bo'lsa, yana tushirish tavsiya qilinmaydi.
 
 **27. Tezkor qidiruv brauzerning o'z oynasida.**
 Ctrl+K yoki tepadagi tugma ochadi, bo'lim, tovar, saqlangan jadval va savollarni nomi bilan topadi. `dialog` fokusni o'zi ushlaydi, shuning uchun kutubxona qo'shilmadi. Kodi birinchi ochilganda yuklanadi. Kuniga ko'p ochiladigan narsa bo'lgani uchun harakati yo'q. Bitta harfli tugmalar ishlatilmaydi: ular ovoz bilan boshqaradigan odamga xalaqit beradi.

@@ -25,7 +25,7 @@ export function context(src: Omit<Context, "view" | "offers"> & { offers: (p: Pr
   return {
     ...src,
     offers: (p) => seen.get(p.id) ?? seen.set(p.id, src.offers(p)).get(p.id)!,
-    view: board(src.user, src.products, src.history, adviceMap(src.user, src.products, src.rivals, src.changes, src.now)),
+    view: board(src.user, src.products, src.history, adviceMap(src.user, src.products, src.rivals, src.changes, src.now), src.now),
   };
 }
 export const run = (id: ModuleId, c: Context): Result => MODULES.find((m) => m.id === id)!.run(c);

@@ -23,6 +23,8 @@ const KIND = new Set(["pro", "max", "plus", "ultra", "mini", "lite", "fe", "air"
 const FAKE = /\bcopy\b|\bkopiya|\breplik|\bnusxa/;
 /** Qurilma turi: ikkalasi boshqa-boshqa bo'lsa, qolgan so'zlar mos kelsa ham tovar boshqa. */
 const DEVICE = new Set(["iphone", "ipad", "macbook", "imac", "airpods", "playstation", "xbox"]);
+/** Bu qatorlarda 4G va 5G alohida telefon. Qolganlari (S25, A36, X9d) faqat bitta turda chiqqan, ularda "5G" yozilmasligi farq emas. */
+const TWIN = /\bgalaxy (?:a(?:[01]\d|2[2-4]|3[23]|5[2-3])|m\d\d)\b|\b(?:redmi|poco m)\b/;
 /** Qo'shimcha bilan sotiladigan to'plam narxi boshqa. */
 const BUNDLE = /kartridj|komplekt|podarok|sovga/;
 const BRANDS = new Set("samsung apple xiaomi honor huawei tecno infinix realme oppo vivo nokia jbl sony lg artel hisense tcl bosch philips braun tefal polaris karcher canon epson hp lenovo asus acer dell msi logitech kingston lexar seagate tp mercusys gorenje beko midea haier makita dewalt braun rowenta moulinex redmond scarlett panasonic toshiba sandisk anker baseus hoco hofmann avalon shivaki indesit ariston marshall garmin nintendo google motorola rapoo sjcam dyson roborock dreame amazfit casio jabra razer hyperx a4tech genius deerma ugreen remax borofone".split(" "));
@@ -154,7 +156,7 @@ export function likeness(ownTitle: string, offerTitle: string): number {
     // Kam yozilgan nom: o'xshashi topildi, lekin aynan shu turi ekani noma'lum.
     const vague = (m1.disk === null) !== (m2.disk === null) || [...k1.weak].some((w) => !theirs.some((x) => x.includes(w)) && !searchLatin(offer).includes(w)) || (b1 !== null && b2 === null);
     if ((odd && long.length === 0) || (long.length === 0 && otherSize(own, offer)) || BUNDLE.test(searchLatin(own)) !== BUNDLE.test(searchLatin(offer))) score = 66;
-    else if (vague) score = SAME - 4;
+    else if (vague || (TWIN.test(searchLatin(own)) && /\b5g\b/.test(searchLatin(own)) !== /\b5g\b/.test(searchLatin(offer)))) score = SAME - 4;
     return score;
   }
   if (shared.length === 0 || missing.length > 0) return 0;

@@ -1,4 +1,4 @@
-import { inputsOf, latest, none, ownSources, raise, rough, rowOf } from "../shared";
+import { goods, inputsOf, latest, none, ownSources, raise, rough, rowOf } from "../shared";
 import { breakdown } from "@/core/calc";
 import type { Module } from "../types";
 
@@ -13,7 +13,8 @@ export const foyda: Module = {
     const skipped = c.products.length - list.length;
     if (list.length === 0) return none(c, { id: "foyda", columns: [...columns], headline: t("an.need.cost"), empty: t("an.need.cost.text") });
     const loss = list.filter((x) => x.i.state === "loss");
-    const thin = list.filter((x) => x.i.state === "attention").length;
+    const n = (l: typeof list) => goods(c, l.map((x) => x.i.id));
+    const thin = n(list.filter((x) => x.i.state === "attention"));
     const gone = loss.reduce((s, x) => s - x.b.profit * (x.i.sold30 ?? 0), 0);
     const fixes = loss.flatMap((x) => {
       const price = x.i.to ?? x.i.floor;
@@ -22,7 +23,7 @@ export const foyda: Module = {
     });
     return {
       id: "foyda", columns: [...columns],
-      headline: loss.length > 0 ? (gone > 0 ? t("an.foyda.loss", { n: loss.length, sum: t.som(rough(gone)) }) : t("an.foyda.loss0", { n: loss.length })) : thin > 0 ? t("an.foyda.thin", { n: thin }) : t("an.foyda.ok", { n: list.length }),
+      headline: loss.length > 0 ? (gone > 0 ? t("an.foyda.loss", { n: n(loss), sum: t.som(rough(gone)) }) : t("an.foyda.loss0", { n: n(loss) })) : thin > 0 ? t("an.foyda.thin", { n: thin }) : t("an.foyda.ok", { n: n(list) }),
       impact: raise(fixes),
       rows: list.map(({ i, p, b }) => rowOf(p, i.state === "unknown" || i.state === "ok" ? null : i.state, { price: i.price, cost: p.cost ?? p.uzum_cost, profit: b.profit, margin: b.margin, floor: i.floor, sold: i.sold30, left30: i.sold30 === null ? null : b.profit * i.sold30 })),
       sources: [...ownSources(c), "fees", "tax"],

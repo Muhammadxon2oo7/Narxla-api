@@ -10,7 +10,7 @@ import type { BoardView, ItemView } from "./board";
  * Raqobatchisi bor tovarda tavsiya bozordan chiqadi, xohlagan foyda faqat bozor noma'lum bo'lganda asos bo'ladi.
  */
 export type Task =
-  | { kind: "size" | "loss" | "rival" | "hold" | "check" | "thin"; id: number; title: string; variant: string | null; count: number; sold: number | null; price: Som; profit: Som; floor: Som | null; to: Som | null; gain: Som | null; rival: Som | null; weight: number }
+  | { kind: "size" | "loss" | "rival" | "far" | "hold" | "check" | "thin"; id: number; title: string; variant: string | null; count: number; sold: number | null; price: Som; profit: Som; floor: Som | null; to: Som | null; gain: Som | null; rival: Som | null; weight: number }
   | { kind: "promo"; good: number; bad: number; unknown: number }
   | { kind: "cost"; /** Birorta ham turi yozilmagan tovarlar. */ count: number; /** Qolgan tovarlardagi yozilmagan turlar. */ part: number };
 type ItemTask = Extract<Task, { id: number }>;
@@ -30,15 +30,16 @@ function taskOf(i: ItemView, advice: Advice | undefined): ItemTask | null {
   }
   if (!i.result) return null;
   if (advice?.kind === "ask") return { ...base, kind: "check", to: null, rival: advice.rival, weight: worth(profit) };
+  if (advice?.kind === "far") return { ...base, kind: "far", to: advice.price, gain: advice.profit, rival: advice.rival, weight: worth(advice.profit) };
   const market = advice?.kind === "move" && advice.rival !== null;
   if (i.state === "loss") {
-    const own = i.rival === null ? (i.suggested?.price ?? i.floor) : i.floor;
+    const own = advice?.kind === "move" ? i.to : i.rival === null ? (i.suggested?.price ?? i.floor) : i.floor;
     return { ...base, kind: "loss", to: market ? i.to : own, gain: market ? i.gain : null, weight: worth(market ? i.gain! - profit : profit) };
   }
   // Ko'tarsa qo'shimcha foyda, tushirsa saqlab qolinadigan foyda turibdi.
   if (market) return { ...base, kind: "rival", weight: worth(i.to! > i.price ? i.gain! - profit : i.gain!) };
   if (advice?.kind === "below_floor") return { ...base, kind: "hold", to: null, gain: null, weight: worth(profit) };
-  if (i.rival === null && i.state === "attention" && i.suggested && i.suggested.price > i.price) return { ...base, kind: "thin", to: i.suggested.price, gain: null, weight: worth(profit) };
+  if (i.rival === null && i.state === "attention" && i.suggested && i.suggested.price > i.price) return { ...base, kind: "thin", to: advice?.kind === "move" ? i.to : i.suggested.price, gain: null, weight: worth(profit) };
   return null;
 }
 

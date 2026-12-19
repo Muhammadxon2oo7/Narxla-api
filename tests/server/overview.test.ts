@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { effort } from "@/core/effort";
 import { gapOf, inFilter } from "@/core/portfolio";
 import type { PriceDay } from "@/db/repo";
-import { testPage, testShop } from "../fixtures/shop";
+import { briefs } from "@/analysis";
+import { SNAPSHOT } from "@/market";
+import { RATES } from "@/market/cbu";
+import { testContext, testPage, testShop } from "../fixtures/shop";
 import { FOE_DAYS, foesOf } from "@/server/foes";
 import { fill, ticks } from "@/ui/race";
 
@@ -22,6 +25,9 @@ describe("umumiy ko'rinish", () => {
     expect(worth.loss!.high).toBe(Math.round(lost / 1_000) * 1_000);
     expect(worth[lead!]!.high).toBe(Math.max(...Object.values(worth).map((w) => w?.high ?? 0)));
     expect(page.overview.rivals.seen).toBe(shop.rivals.map((r) => r.seen_at).sort().at(-1));
+  });
+  it("bosh sahifadagi ko'tarish summasi tahlildagi o'sha savolning summasiga teng", () => {
+    expect(page.overview.worth.raise).toEqual(briefs(testContext("uz", SNAPSHOT, RATES, {}, now)).find((b) => b.id === "orin")!.impact);
   });
   it("narx tushirilsa necha barobar ko'p sotish kerakligi yuqoriga yaxlitlanadi", () => {
     expect(effort({ profit: 77_242, gain: 40_140 })).toBe(2);

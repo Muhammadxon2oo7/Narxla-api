@@ -7,7 +7,8 @@ import { LANGS, translator, type Lang } from "@/i18n";
 const cell = (v: string | number | null) => {
   if (v === null) return "";
   if (typeof v === "number") return String(v);
-  const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+  // Vergul bilan ajratadigan dastur katakni o'rtasidan bo'lishi mumkin: undan keyingi belgi ham yopiladi.
+  const safe = (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/(?<!^')([,;\t]\s*)(?=[=+\-@])/g, "$1'");
   // Matn doim qo'shtirnoqda: vergul bilan ajratadigan Excel ham uni bo'lib tashlamaydi.
   return `"${safe.replace(/"/g, '""')}"`;
 };

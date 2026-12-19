@@ -64,13 +64,13 @@ export function oldPriceOf(p: Product, history: PriceDay[]): OldPriceCheck {
   return checkOldPrice(days, p.price, p.old_price, p.discount_start ?? guessDiscountStart(days, p.price));
 }
 
-function promoView(p: Product, inputs: CostInputs | null): PromoView | null {
-  if (!p.promo_until) return null;
+function promoView(p: Product, inputs: CostInputs | null, now: Date): PromoView | null {
+  if (!p.promo_until || Date.parse(p.promo_until) <= now.getTime()) return null;
   const result = inputs && p.promo_price ? breakdown(inputs, p.promo_price) : null;
   return { price: p.promo_price, name: p.promo_name, until: p.promo_until, joined: p.promo_in === 1, result, state: result && verdictOf(result) };
 }
 
-export function board(user: User, products: Product[], historyOf: (id: number) => PriceDay[], watched?: Map<number, Watched>): BoardView {
+export function board(user: User, products: Product[], historyOf: (id: number) => PriceDay[], watched?: Map<number, Watched>, now = new Date()): BoardView {
   const resolved = new Map(products.map((p) => [p.id, resolveInputs(p, user)]));
   const summary = summarize(products.map((p) => ({ id: String(p.id), price: p.price, inputs: resolved.get(p.id)!.inputs, sold30: p.sold30 })));
   const byId = new Map(products.map((p) => [String(p.id), p]));
@@ -101,7 +101,7 @@ export function board(user: User, products: Product[], historyOf: (id: number) =
       missing: r.missing,
       approximate: r.approximate,
       oldPrice,
-      promo: promoView(p, r.inputs),
+      promo: promoView(p, r.inputs, now),
       noSize: sizeMissing(p),
       rival: w?.low ?? null,
       high: w?.high ?? null,

@@ -2,6 +2,7 @@ import type { Som } from "@/core/money";
 import { gapOf } from "@/core/portfolio";
 import type { PriceDay, Product, Rival } from "@/db/repo";
 import { tashkentDay } from "@/tariffs";
+import { rivalShop } from "./rival-shop";
 import { rivalView } from "./watch";
 
 /** Bitta raqobatchi do'kon: nechta tovarda to'qnashasiz va u qanday yuradi. */
@@ -52,10 +53,10 @@ export function foesOf(products: Product[], rivals: Rival[], history: (product: 
     return [{ r, product, line, live: view.fresh && view.in_stock, down: moves.filter((m) => m < 0).length, up: moves.filter((m) => m > 0).length }];
   });
 
-  const foes = [...Map.groupBy(tracks, (x) => x.r.seller ?? x.r.title)].map(([name, list]): Foe => {
+  const foes = [...Map.groupBy(tracks, (x) => { const s = rivalShop(x.r); return s.name === x.r.title && x.r.url ? s.name : s.key; })].map(([, list]): Foe => {
     const live = list.filter((x) => x.live);
     return {
-      name,
+      name: rivalShop(list[0]!.r).name,
       goods: new Set(list.map((x) => x.product.id)).size,
       cheaper: new Set(live.filter((x) => x.r.price < x.product.price).map((x) => x.product.id)).size,
       gap: live.length === 0 ? null : Math.round(live.reduce((s, x) => s + gapOf(x.product.price, x.r.price), 0) / live.length / 10) * 10,
