@@ -16,6 +16,7 @@ flowchart LR
   mijoz --> tosiq{{Jarayon to'sig'i}}
   tosiq -->|GET, 3 ta manzil| uzum[Uzum Seller API]
   sync --> baza
+  jadval([Excel yoki CSV]) --> sayt
   vaqt --> bot
 ```
 
@@ -75,6 +76,16 @@ Kirill matni lotindan avtomatik chiqadi va test bilan tekshiriladi. Ikki nusxa q
 
 **12. Tashqi skript yo'q.**
 Telegram'ning sahifa skripti ham yuklanmaydi: kirish ma'lumoti manzildan olinadi, imzo serverda tekshiriladi. Shu tufayli qat'iy skript siyosati (CSP) ishlaydi.
+
+**13. Boshqa marketlar jadvaldan kiradi.**
+Har marketning o'z API'si, kaliti va shartnomasi bor. Hammasini birdan ulash o'rniga hamma marketda bor narsa olindi: tovarlar jadvali. Ustunlar nomidan topiladi, topilmasa odam ko'rsatadi, saqlashdan oldin nechta tovar o'qilgani ko'rinadi. Fayl o'zi saqlanmaydi.
+Narxi: yangilash qo'lda. Biror marketga talab ko'p bo'lsa, o'sha market uchun avtomatik o'qish qo'shiladi, hisob va ekran o'zgarmaydi.
+
+**14. Ekran savolga javob beradi, jadval ko'rsatmaydi.**
+Do'kon sahifasining tepasida nima qilish kerakligi turadi: ko'pi bilan to'rtta ish, eng ko'p pul yo'qotayotgani birinchi. Tahlil uch savoldan iborat: qancha qoladi, pul qayerga ketadi, qaysi tovar keltiradi. Qolgan raqamlar yig'ilgan bo'limlarda, yopiq turganda ham javobi o'ng tomonda ko'rinadi.
+
+**15. Bir tovarning turlari bitta qatorda.**
+O'n xil o'lchamli ko'ylak o'nta qator bo'lsa, muhim tovar ko'rinmay qoladi. Turlar yig'iladi, bittasi zararda bo'lsa butun qator zarar belgisini oladi.
 
 ## Tezlik
 

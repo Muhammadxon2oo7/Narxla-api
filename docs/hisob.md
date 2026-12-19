@@ -31,6 +31,14 @@ foyda = (1 - w) × (P × (1 - k) - L)   Uzum to'laydigan pul
 **Tavsiya narx** foyda narxning 20 foiziga teng bo'ladigan eng arzon narx. Foizni odam o'zgartiradi.
 **Foyda kam** holati: foyda narxning 5 foizidan oz.
 
+## Uzumdan boshqa market
+
+Formula o'sha, faqat k va L ni egasi yozadi: shartnomadagi foiz va bitta sotuvdan olinadigan yetkazish haqi. Jadvaldagi tovarning o'z komissiyasi yoki yetkazish haqi bo'lsa, o'sha ustun turadi. Pulni yechish haqi olinmaydi, u Uzum qoidasi: boshqa marketda shunday haq bo'lsa, komissiyaga qo'shib yoziladi.
+
+## 30 kunlik summa
+
+Har tovarning 30 kunda sotilgan soni hozirgi narx va hozirgi xarajatga ko'paytiriladi. Bu o'tgan oyning buxgalteriyasi emas: narx oy ichida o'zgargan bo'lsa, farq qiladi. Shuning uchun summa minggacha yaxlitlanadi va yonida "taxminan" turadi. Tannarxi yozilmagan tovarning sotuvi qo'shilmaydi, nechta sotuv kirmagani aytiladi.
+
 ## Misol
 
 Ayollar ko'ylagi: 50 000 so'mga olingan, komissiya 25,5%, hajmi 4 litr, YaTT, reklama 5%, 100 tadan 5 tasi qaytadi.

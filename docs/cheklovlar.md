@@ -12,18 +12,28 @@ Quyidagilar yurist tasdiqlashi kerak bo'lgan ochiq savollar, xulosa emas.
 
 ## Bilmagan narsalarimiz
 
-- **Haqiqiy Uzum kaliti bilan hali sinalmagan.** Mijoz rasmiy API tavsifi va namuna javoblarga qarab yozilgan. Javob boshqacha chiqsa, dastur taxmin qilmaydi: "Uzum javobi o'zgargan" deb to'xtaydi va oxirgi ma'lumotni ko'rsatadi.
+- **Haqiqiy Uzum do'konida uzoq ishlatilmagan.** Mijoz bitta haqiqiy do'konning javoblariga solishtirilgan: tuzilishi, komissiya va yetkazish haqi mos keldi. Dasturning o'zi haqiqiy kalit bilan kunlab ishlagan emas. Javob boshqacha chiqsa, dastur taxmin qilmaydi: "Uzum javobi o'zgargan" deb to'xtaydi va oxirgi ma'lumotni ko'rsatadi.
+- **Boshqa marketlarning haqiqiy hisobot fayllari sinalmagan.** Ustun nomlari o'zbekcha, ruscha va inglizcha jadval namunalarida tekshirilgan. Ustun topilmasa yoki noto'g'ri topilsa, egasi ekranda o'zi ko'rsatadi.
 - **Bot haqiqiy Telegram bilan hali sinalmagan.** Soxta server bilan sinalgan, token kerak.
 - **Brauzer kengaytmasi haqiqiy Uzum sahifasida hali sinalmagan.** Haqiqiy Chromium ichida, sahifaning sinov nusxasi bilan ishladi. Uzum sahifa tuzilishini o'zgartirsa, kengaytma taxmin qilmaydi, narxni yozmay qo'yadi.
 - **Ma'lumot xizmati ulagichi haqiqiy kalit bilan sinalmagan.** Xizmat javob maydonlarining nomini ochiq yozmagan, shuning uchun maydon sozlamada ko'rsatiladi.
 - **Docker fayli sinalmagan.** Uning qadamlari toza nusxada qo'lda takrorlangan, konteynerning o'zi yig'ilmagan.
 - Uzum API'si komissiya birligini yozmagan. Qiymat 0,5 dan 50 gacha bo'lsagina foiz deb olinadi, aks holda jadval ishlatiladi.
-- Uzum API'si chizilgan eski narxni va o'tgan narxlarni bermaydi.
+- Uzum API'si chizilgan eski narxni, o'tgan narxlarni va raqobatchi narxini bermaydi.
+- Qadoq o'lchami kabinetda yozilmagan bo'lsa, Uzum eng yuqori yetkazish haqini oladi. Biz shu haqni hisoblaymiz va o'lcham yozilsa qancha bo'lishini 4 litrlik qadoq misolida aytamiz.
 - Oddiy ayollar ko'ylagi uchun jadvalda alohida qator topilmadi. Eng yaqin toifa olingan, qo'shnilari 24,5 dan 25,5% gacha.
 
 ## Hisob chegaralari
 
 [Hisob hujjatining](hisob.md) oxirgi bo'limida. Qisqasi: natija oddiy soliq to'laydigan kichik sotuvchi uchun, QQS to'lovchi uchun emas.
+
+## Uzumdan boshqa marketlar
+
+- Avtomatik ulanish yo'q. Narx yoki savdo soni o'zgarsa, egasi jadvalni qayta tashlaydi. Tannarx va narx tarixi joyida qoladi.
+- Komissiya va yetkazish haqini egasi yozadi, biz ularni tekshira olmaymiz. Jadvalda alohida ustun bo'lsa, o'sha olinadi.
+- Kunlik sotuv o'qilmaydi. 30 kunlik tahlil jadvaldagi sotuv sonidan chiqadi, haftalik natija va eng yaxshi narx faqat Uzum tovarlari uchun.
+- Narx so'mda bo'lishi kerak, valyuta almashtirilmaydi.
+- Bitta jadval 3,5 MB va 5 000 tovargacha, bir odamda 10 tagacha do'kon.
 
 ## Texnik chegaralar
 

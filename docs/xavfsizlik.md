@@ -32,6 +32,7 @@ Bu dastur ichidagi kafolat. Eng ishonchlisi Uzum tomonida: kalitni faqat ko'rish
 | Sahifani begona ramkaga joylash | Faqat `web.telegram.org` ga ruxsat |
 | Kengaytma kodi o'g'irlansa | Kod saytga kiritmaydi: faqat tovar nomi va kuzatuvdagi raqobatchilar ko'rinadi, raqobatchi narxini yozish mumkin. Tannarx va foyda ko'rinmaydi. Kod bazada ochiq saqlanmaydi, sahifadan uzib qo'yiladi |
 | Sahifaga skript kiritish | Har so'rovga yangi nonce bilan CSP, tashqi skript yo'q |
+| Buzuq yoki shishirilgan Excel fayli | Fayl 3,5 MB gacha, ochilgan qismi 30 MB gacha, 20 000 qator va 100 ustundan ortig'i o'qilmaydi. O'qish vaqti fayl hajmiga mutanosib: yopilmagan teg yoki juda uzun son serverni band qilmaydi. Faqat matn va son olinadi, formula bajarilmaydi, fayl saqlanmaydi |
 | Jadval orqali Excel formulasi | `=`, `+`, `-`, `@` bilan boshlangan matn oldiga belgi qo'yiladi, matn doim qo'shtirnoqda |
 | Kirish havolasini messenjer oldindan ochib qo'yishi | Belgi `#` dan keyin turadi va faqat tugma bosilganda sarflanadi. 5 daqiqa, bir marta |
 | Ko'p so'rov yuborish | Har amalga alohida chegara |
