@@ -1,0 +1,31 @@
+import { gapOf } from "@/core/portfolio";
+import { around, latest, none, raise, rowOf } from "../shared";
+import type { Module } from "../types";
+
+/** Narxim bozorda qayerda turibdi. */
+export const orin: Module = {
+  id: "orin",
+  run(c) {
+    const { t } = c;
+    const columns = ["price", "low", "mid", "high", "shops", "cheaper", "gap"] as const;
+    const items = new Map(c.view.items.map((i) => [i.id, i]));
+    const list = c.products.flatMap((p) => { const a = around(c, p); return a ? [{ p, a, i: items.get(p.id)! }] : []; });
+    if (list.length === 0) return none(c, { id: "orin", columns: [...columns], headline: t("an.orin.none"), empty: t("an.orin.empty") });
+    const dear = list.filter((x) => x.p.price > x.a.mid).length;
+    const cheap = list.filter((x) => x.a.cheaper === 0 && x.p.price < x.a.low).length;
+    const up = list.flatMap(({ i }) => (i.to !== null && i.to > i.price && i.result && i.gain !== null ? [{ now: i.result.profit, then: i.gain, sold: i.sold30 }] : []));
+    const thin = list.filter((x) => x.a.count < 3).length;
+    return {
+      id: "orin", columns: [...columns],
+      headline: dear > 0 ? t("an.orin.dear", { n: dear, m: list.length }) : cheap > 0 ? t("an.orin.cheap", { n: cheap, m: list.length }) : t("an.orin.even", { m: list.length }),
+      impact: raise(up),
+      rows: list.sort((a, b) => gapOf(b.p.price, b.a.mid) - gapOf(a.p.price, a.a.mid)).map(({ p, a }) =>
+        rowOf(p, p.price > a.mid ? "attention" : p.price < a.low ? "ok" : null, { price: p.price, low: a.low, mid: a.mid, high: a.high, shops: a.count, cheaper: a.cheaper, gap: gapOf(p.price, a.mid) })),
+      sources: [...new Set(list.flatMap((x) => x.a.from))],
+      asOf: latest(list.map((x) => x.a.seen)),
+      confidence: thin === 0 ? "high" : thin * 2 <= list.length ? "medium" : "low",
+      assumptions: [t("an.orin.a1"), ...(thin > 0 ? [t("an.orin.a2", { n: thin })] : []), ...(up.length > 0 ? [t("an.raise")] : []), ...(list.length < c.products.length ? [t("an.orin.a3", { n: c.products.length - list.length })] : [])],
+      empty: null,
+    };
+  },
+};

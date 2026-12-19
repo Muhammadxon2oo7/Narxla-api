@@ -173,6 +173,9 @@ export function offersFor(db: MarketDb, title: string): (OfferRow & { score: num
   const days = db.prepare("SELECT day, last FROM offer_days WHERE offer = ? ORDER BY day");
   return rows.map((r) => ({ ...shaped(r), score: r.score, days: days.all(r.id) as { day: string; last: number }[] }));
 }
+/** Yaqinda o'qilgan, sotuvda turgan hamma taklif. Bozorda yana nima borligini ko'rish uchun. */
+export const recentOffers = (db: MarketDb, since: string, limit = 4_000) =>
+  db.prepare("SELECT id, source, title, url, price, seen_at FROM offers WHERE in_stock = 1 AND gone_at IS NULL AND seen_at >= ? ORDER BY seen_at DESC LIMIT ?").all(since, limit) as Pick<OfferRow, "id" | "source" | "title" | "url" | "price" | "seen_at">[];
 /** Shu nom nechta do'konda qidirilgan. 0: navbatda turibdi. */
 export const lookedIn = (db: MarketDb, title: string): number => (db.prepare("SELECT count(*) n FROM looks l JOIN wants w ON w.id = l.want WHERE w.title = ?").get(title) as { n: number }).n;
 export const offerAt = (db: MarketDb, url: string): OfferRow | null => {

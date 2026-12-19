@@ -1,8 +1,9 @@
 import { follow, want } from "@/collect/run";
 import { SHOPS } from "@/collect/shops";
-import { health, lookedIn, marketDb, offerAt, offersFor, type Health, type MarketDb } from "@/collect/store";
+import { health, lookedIn, marketDb, offerAt, offersFor, recentOffers, type Health, type MarketDb } from "@/collect/store";
+import type { NearOffer } from "@/analysis/types";
 import { isFarPrice } from "@/core/match";
-import { ALIKE, likeness, SAME } from "@/core/same";
+import { ALIKE, brandOf, likeness, SAME } from "@/core/same";
 import type { Som } from "@/core/money";
 import type { Db } from "@/db";
 import type { Rival } from "@/db/repo";
@@ -54,6 +55,16 @@ export function offersOf(p: { title: string; variant: string | null; price: Som 
   }
 }
 
+/** Shu brendlarning do'konlarda turgan tovarlari, oxirgi uch kunda ko'rilgani. */
+export function nearOffers(brands: string[], now: Date, market: () => MarketDb = marketDb): NearOffer[] {
+  try {
+    const want = new Set(brands);
+    return recentOffers(market(), new Date(now.getTime() - 3 * 86_400_000).toISOString()).filter((o) => enabled(o.source) && want.has(brandOf(o.title) ?? "")).slice(0, 600);
+  } catch (e) {
+    log("job_failed", { job: "offers", kind: errorKind(e) });
+    return [];
+  }
+}
 export function offerAtId(id: number, db: MarketDb = marketDb()) {
   const r = db.prepare("SELECT url FROM offers WHERE id = ? AND gone_at IS NULL").get(id) as { url: string } | undefined;
   const o = r && offerAt(db, r.url);

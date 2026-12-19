@@ -13,7 +13,7 @@ const cell = (v: string | number | null) => {
 };
 
 /** BOM va nuqta-vergul: Excel kirill va o'zbek harflarini to'g'ri ochadi. */
-const sheet = (rows: (string | number | null)[][]) => `\uFEFF${rows.map((r) => r.map(cell).join(";")).join("\r\n")}\r\n`;
+export const sheet = (rows: (string | number | null)[][]) => `\uFEFF${rows.map((r) => r.map(cell).join(";")).join("\r\n")}\r\n`;
 
 export function exportCsv(lang: Lang, items: ItemView[], products: Product[]): string {
   const t = translator(lang);

@@ -116,6 +116,16 @@ Muqobil: asosiy dastur ichidagi vazifa. Soddaroq, lekin bitta xato hammasiga teg
 **21. Huquqiy holat kodda, hujjatda emas.**
 Manba yashil bo'lmasa, yig'uvchi unga so'rov yubormaydi. Sariq manbani faqat server egasi yoqadi, qizilini hech kim. "Manbalar" sahifasi ham shu ro'yxatdan chiqadi.
 
+**22. Tahlil savollardan iborat, har savol alohida modul.**
+Avval bitta uzun sahifada hamma ko'rsatkich bor edi: sotuvchi qaysi biri o'ziga kerakligini bilmasdi. Endi u savolni tanlaydi. Modullarning kirishi va chiqishi bir xil, yangi savol qo'shilganda saralash, fayl, lug'at va saqlash o'zi ishlaydi ([tahlil.md](tahlil.md)).
+Muqobil: tayyor tahlil dasturi ulash. U qulay jadval beradi, lekin sotuvchi nimani so'rashni o'zi bilishi kerak bo'lardi.
+
+**23. Ko'rinish holati sahifa manzilida.**
+Qidiruv, saralash va tanlov manzilda turadi. Shuning uchun havola yuborish, saqlash va yuklab olish bitta narsaga tayanadi: fayl ekranda ko'ringan jadvalning o'zi. Bazada faqat nom va manzil saqlanadi, manzil sayt ichidagi tahlil sahifasi ekani tekshiriladi.
+
+**24. Excel faylini o'zimiz yozamiz.**
+Kerak bo'lgani matn va raqam, formula va rang emas. Bir necha o'n qator kod kifoya qildi, kutubxona qo'shilmadi. Kataklar formula sifatida yozilmaydi, begona nom ichidagi "=" ishga tushmaydi.
+
 ## Tezlik
 
 2026-12-19, ishlab chiqish kompyuterida, yig'ilgan (production) holatda o'lchangan.

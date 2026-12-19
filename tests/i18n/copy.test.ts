@@ -36,7 +36,7 @@ it("o'zbek lotinida oddiy tutuq qolmagan, kirillda lotin harfi faqat nomlarda", 
   for (const k of keys) {
     expect(messages("uz")[k], k).not.toMatch(/['"`]/);
     const left = messages("uzc")[k].replace(/\{\w+\}|\/[a-z]+/g, "").match(/[A-Za-z]+/g) ?? [];
-    expect(left.filter((w) => !["Uzum", "Market", "Telegram", "Narxla", "API", "CSV", "Excel", "Yandex", "Wildberries", "Ozon", "OLX", "Birbir", "Chrome", "chrome", "extensions", "narxla", "kengaytma", "CC", "BY", "lex", "uz"].includes(w)), k).toEqual([]);
+    expect(left.filter((w) => !["Uzum", "Market", "Telegram", "Narxla", "API", "CSV", "Excel", "PDF", "Yandex", "Wildberries", "Ozon", "OLX", "Birbir", "Chrome", "chrome", "extensions", "narxla", "kengaytma", "CC", "BY", "lex", "uz"].includes(w)), k).toEqual([]);
   }
 });
 

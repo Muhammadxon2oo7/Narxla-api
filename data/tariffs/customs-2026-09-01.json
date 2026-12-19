@@ -1,0 +1,32 @@
+{
+  "kind": "customs",
+  "effectiveFrom": "2026-09-01",
+  "checkedOn": "2026-12-19",
+  "source": "https://lex.uz/docs/3802366",
+  "feeSource": "https://lex.uz/docs/-7357270",
+  "vat": 1200,
+  "unit": 440000,
+  "fee": [
+    { "toUsd": 10000, "units10": 10 },
+    { "toUsd": 20000, "units10": 15 },
+    { "toUsd": 40000, "units10": 25 },
+    { "toUsd": 60000, "units10": 40 },
+    { "toUsd": 100000, "units10": 70 },
+    { "toUsd": 200000, "units10": 100 },
+    { "toUsd": 500000, "units10": 150 },
+    { "toUsd": 1000000, "units10": 200 },
+    { "toUsd": null, "units10": 250 }
+  ],
+  "duties": [
+    { "id": "phone", "code": "8517", "rate": 500, "min": null },
+    { "id": "computer", "code": "8471", "rate": 0, "min": null },
+    { "id": "audio", "code": "8518", "rate": 1000, "min": null },
+    { "id": "watch", "code": "9102", "rate": 500, "min": null },
+    { "id": "cosmetics", "code": "3304", "rate": 3000, "min": { "usd": 0.5, "per": "kg" } },
+    { "id": "kitchen", "code": "3924", "rate": 2000, "min": null },
+    { "id": "shirt", "code": "6109", "rate": 2000, "min": { "usd": 0.5, "per": "piece" } },
+    { "id": "sweater", "code": "6110", "rate": 2000, "min": { "usd": 1, "per": "piece" } },
+    { "id": "shoes", "code": "6403, 6404", "rate": 2000, "min": { "usd": 3, "per": "piece" } },
+    { "id": "toy", "code": "9503", "rate": 1000, "min": null }
+  ]
+}

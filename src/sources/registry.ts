@@ -77,3 +77,8 @@ export function enabled(id: string, env: Record<string, string | undefined> = pr
   return s.light === "green" || list(env.SOURCES_ON).has(id);
 }
 export const shopName = (id: string): string => SOURCES.find((s) => s.id === id)?.name ?? id;
+/** Manbaning ekrandagi nomi: ayrimlari atoqli ot, ayrimlari tarjima qilinadi. */
+export function sourceLabel(t: (key: MessageKey) => string, id: string): string {
+  const name = shopName(id);
+  return /^(?:so|mnb)\./.test(name) ? t(name as MessageKey) : name;
+}

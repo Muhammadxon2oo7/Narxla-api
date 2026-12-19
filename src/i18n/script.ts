@@ -23,7 +23,7 @@ const STEMS: [string, string][] = [
   ["ventilyatsiya", "вентиляция"], ["reabilitatsiya", "реабилитация"], ["mototsikl", "мотоцикл"], ["kanselyariya", "канцелярия"], ["manikyur", "маникюр"], ["pedikyur", "педикюр"], ["trenajyor", "тренажёр"],
 ];
 /** Tarjima qilinmaydigan nomlar. */
-const KEEP = new Set(["uzum", "market", "telegram", "fbo", "fbs", "dbs", "csv", "excel", "api", "openapi", "id", "yandex", "wildberries", "ozon", "olx", "birbir"]);
+const KEEP = new Set(["uzum", "market", "telegram", "fbo", "fbs", "dbs", "csv", "excel", "pdf", "api", "openapi", "id", "yandex", "wildberries", "ozon", "olx", "birbir"]);
 
 const isUpper = (s: string) => s !== s.toLowerCase() && s === s.toUpperCase();
 

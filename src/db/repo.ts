@@ -162,6 +162,8 @@ const WITH_COST = /* sql */ `
 
 const RIVALS = "SELECT r.* FROM rivals r JOIN products p ON p.id = r.product_id JOIN shops s ON s.id = p.shop_id";
 export const RIVALS_MAX = 10;
+export const VIEWS_MAX = 30;
+export interface SavedView { id: number; name: string; path: string }
 const rivalDay = (db: Db, id: number, price: Som, at: string) =>
   void db
     .prepare("INSERT INTO rival_days (rival_id, day, low, high, last) VALUES (@id, @day, @price, @price, @price) ON CONFLICT (rival_id, day) DO UPDATE SET low = min(low, @price), high = max(high, @price), last = @price")
@@ -318,6 +320,14 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
       db
         .prepare("SELECT a.*, p.title, p.variant FROM alerts a LEFT JOIN products p ON p.id = a.product_id WHERE a.user_id = ? ORDER BY a.id DESC LIMIT ?")
         .all(userId, limit) as Alert[],
+    views: () => db.prepare("SELECT id, name, path FROM views WHERE user_id = ? ORDER BY id").all(userId) as SavedView[],
+    /** Shu manzil saqlangan bo'lsa, nomi yangilanadi. null: joy qolmagan. */
+    saveView(name: string, path: string): boolean {
+      if (db.prepare("UPDATE views SET name = ? WHERE user_id = ? AND path = ?").run(name, userId, path).changes > 0) return true;
+      if ((db.prepare("SELECT count(*) n FROM views WHERE user_id = ?").get(userId) as { n: number }).n >= VIEWS_MAX) return false;
+      return db.prepare("INSERT INTO views (user_id, name, path, created_at) VALUES (?, ?, ?, ?)").run(userId, name, path, now()).changes > 0;
+    },
+    dropView: (id: number) => db.prepare("DELETE FROM views WHERE id = ? AND user_id = ?").run(id, userId).changes > 0,
     unseen: () => (db.prepare("SELECT count(*) n FROM alerts WHERE user_id = ? AND seen_at IS NULL").get(userId) as { n: number }).n,
     markSeen: () => void db.prepare("UPDATE alerts SET seen_at = ? WHERE user_id = ? AND seen_at IS NULL").run(now(), userId),
   };

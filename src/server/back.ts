@@ -4,7 +4,7 @@ import { RULES } from "@/core/advice";
 import { MARKETS, MAX_FILE, MAX_SHOPS } from "@/core/market";
 import { MAX_SOM } from "@/core/money";
 import { db } from "@/db";
-import { createGuest, ownerRepo, userByTelegram, type Lang, type OwnerRepo, type Shop, type User } from "@/db/repo";
+import { createGuest, ownerRepo, userByTelegram, type Lang, type OwnerRepo, type SavedView, type Shop, type User } from "@/db/repo";
 import { isLang, translator, type MessageKey } from "@/i18n";
 import { storedMarket, type MarketPack } from "@/market";
 import { storedRates, type Rates } from "@/market/cbu";
@@ -13,6 +13,8 @@ import { importTable, movePrice } from "@/sync/table";
 import { keyContext, raiseAlerts, syncShop } from "@/sync/shop";
 import { category, tashkentDay } from "@/tariffs";
 import { createUzumReader, UzumError } from "@/uzum/client";
+import { briefs, context, isModule, run, type Brief, type Context, type Result } from "@/analysis";
+import { VIEW_PATH } from "@/analysis/arrange";
 import { board } from "./board";
 import { missingCosts } from "./costs";
 import { seal, verifyInitData } from "./crypto";
@@ -22,7 +24,7 @@ import { FOE_DAYS, foesOf } from "./foes";
 import { allow } from "./limit";
 import { rivalRows, shopView } from "./overview";
 import { marketTypes } from "./market-view";
-import { offerAtId, offersOf, shopsHealth, type OffersView } from "./offers";
+import { nearOffers, offerAtId, offersOf, shopsHealth, type OffersView } from "./offers";
 import { productProps } from "./product-props";
 import { closeSession, createKeepLink, openSession, peekLoginLink, sessionUser, useLoginLink as spendLoginLink } from "./session";
 import { statistics, statsFrom } from "./stats";
@@ -157,6 +159,19 @@ function mapFrom(s: Sent, table: Table): ColumnMap {
   }
 }
 
+const Params = z.record(z.string().max(20), z.string().max(60)).refine((v) => Object.keys(v).length <= 20);
+/** Tahlil uchun hamma ma'lumot. Faqat shu odamniki va ochiq bozor ma'lumoti. */
+function analysisOf(o: Owner, c: Caller, params: Record<string, string>): Context {
+  const now = new Date();
+  const from = statsFrom(now);
+  const rivals = o.repo.rivals();
+  const own = Map.groupBy(rivals, (r) => r.product_id);
+  return context({
+    user: o.user, products: o.repo.products(), history: historyOnce(o.repo), changes: o.repo.changes(10_000), sales: o.repo.sales(from), read: o.repo.salesRead(from), rivals,
+    offers: (p) => offersOf(p, own.get(p.id) ?? []).list, near: (brands) => nearOffers(brands, now),
+    market: storedMarket(db()), rates: storedRates(db()), now, params, t: translator(c.lang ?? o.user.lang),
+  });
+}
 const accountName = (u: Pick<User, "id" | "name">) => u.name ?? `#${u.id}`;
 /** IP noma'lum bo'lsa, hamma uchun bitta kengroq chegara. */
 const allowVisitor = (c: Caller, what: string, perMinute: number) => (c.ip ? allow(`${what}:${c.ip}`, perMinute) : allow(`${what}:all`, perMinute * 20));
@@ -238,6 +253,19 @@ export const back = {
     const history = historyOnce(o.repo);
     return { market: marketTypes(storedMarket(db()), products, c.lang ?? o.user.lang), foes: foesOf(products, o.repo.rivals(), history, (id) => o.repo.rivalHistory(id, FOE_DAYS + 1), now), stats: statistics({ user: o.user, products, history, changes: o.repo.changes(100, undefined, true), sales: o.repo.sales(from), read: o.repo.salesRead(from) }, now) };
   }),
+  /** Tahlil savollari ro'yxati. Do'koni yo'q odamga null: unda namuna ko'rsatiladi. */
+  questions: mine((o, c): { briefs: Brief[]; views: SavedView[] } | null => (o.repo.shops().length === 0 ? null : { briefs: briefs(analysisOf(o, c, {})), views: o.repo.views() })),
+  analysis: mine((o, c, id: string, params: Record<string, string>): Result | null => {
+    const given = Params.safeParse(params);
+    return o.repo.shops().length === 0 || !isModule(id) || !given.success ? null : run(id, analysisOf(o, c, given.data));
+  }),
+  saveView: mine((o, _, name: string, path: string): Outcome => {
+    if (!calm(o)) return fail("error.busy");
+    const title = typeof name === "string" ? name.replace(/\s+/g, " ").trim().slice(0, 60) : "";
+    if (!title || typeof path !== "string" || path.length > 500 || !VIEW_PATH.test(path)) return fail("error.save");
+    return o.repo.saveView(title, path) ? OK : fail("an.view.full");
+  }),
+  dropView: mine((o, _, id: number) => (!calm(o) ? fail("error.busy") : isId(id) && o.repo.dropView(id) ? OK : fail("error.save"))),
   alertsPage: mine((o) => ({ alerts: o.repo.shops().length === 0 ? null : o.repo.alerts() })),
   devices: mine((o) => devices(db(), o.user.id)),
   costsFile: mine((o, c) => {

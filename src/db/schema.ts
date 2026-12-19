@@ -372,4 +372,15 @@ export const MIGRATIONS: string[] = [
   CREATE TABLE rates (day TEXT PRIMARY KEY, body TEXT NOT NULL) STRICT, WITHOUT ROWID;
   CREATE TABLE rates_asked (day TEXT PRIMARY KEY) STRICT, WITHOUT ROWID;
   `,
+  /* sql */ `
+  -- Sotuvchi saqlab qo'ygan tahlil ko'rinishi: faqat nomi va sayt ichidagi manzili.
+  CREATE TABLE views (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    path TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (user_id, path)
+  ) STRICT;
+  `,
 ];

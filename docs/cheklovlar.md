@@ -14,6 +14,7 @@ Quyidagilar yurist tasdiqlashi kerak bo'lgan ochiq savollar, xulosa emas.
 ## Bilmagan narsalarimiz
 
 - **Do'konlarda topilgan narx asosan texnika uchun.** Ulangan olti do'kon telefon, maishiy texnika va aksessuar sotadi. Kiyim, kosmetika, oziq-ovqat deyarli topilmaydi.
+- **Uchta do'kon bizning serverga javob bermayapti.** Asaxiy, Olcha va MediaPark uydagi internetdan ochiladi, lekin serverdan `robots.txt` so'ralganda rad etadi. Bu to'siqni aylanib o'tmaymiz: ular "Manbalar" sahifasida to'xtagan deb turadi. Yo'li bitta, do'kondan yozma ruxsat so'rash. Serverda hozir Alifshop, Brandstore va OpenShop ishlaydi.
 - **Uzumdagi raqobatchi narxi avtomatik topilmaydi.** Uni kengaytma, havola yoki jadval bilan o'zingiz qo'shasiz.
 - **"Aynan shu tovar" qoidasi xato qilishi mumkin.** Ko'r sinovda 100 tadan taxminan 90 tasi to'g'ri chiqqan ([manbalar.md](manbalar.md)). Shuning uchun topilgan narx o'zi raqobatchiga aylanmaydi: tugmani siz bosasiz.
 - **Haqiqiy Uzum do'konida uzoq ishlatilmagan.** Mijoz bitta haqiqiy do'konning javoblariga solishtirilgan: tuzilishi, komissiya va yetkazish haqi mos keldi. Dasturning o'zi haqiqiy kalit bilan kunlab ishlagan emas. Javob boshqacha chiqsa, dastur taxmin qilmaydi: "Uzum javobi o'zgargan" deb to'xtaydi va oxirgi ma'lumotni ko'rsatadi.
@@ -28,6 +29,15 @@ Quyidagilar yurist tasdiqlashi kerak bo'lgan ochiq savollar, xulosa emas.
 - Uzum API'si chizilgan eski narxni, o'tgan narxlarni va raqobatchi narxini bermaydi.
 - Qadoq o'lchami kabinetda yozilmagan bo'lsa, Uzum eng yuqori yetkazish haqini oladi. Biz shu haqni hisoblaymiz va o'lcham yozilsa qancha bo'lishini 4 litrlik qadoq misolida aytamiz.
 - Oddiy ayollar ko'ylagi uchun jadvalda alohida qator topilmadi. Eng yaqin toifa olingan, qo'shnilari 24,5 dan 25,5% gacha.
+
+## Tahlil chegaralari
+
+- **Ta'sir summasi bashorat emas.** Sotuv 30 foiz kamayishi bizning taxminimiz, o'lchangan narsa emas.
+- **Boj stavkasi umumiy.** O'nta tovar turi uchun olingan, aniq kod bo'yicha farq qilishi mumkin. Bazaviy hisoblash miqdori (440 000 so'm) rasmiy matndan emas, yangilikdan olingan, buxgalter tasdiqlashi kerak.
+- **Xitoy tovari uchun imtiyozli boj tasdiqlanmagan.** Rasmiy ro'yxatda topmadik, shuning uchun egasi o'zi tanlaydi.
+- **Ulgurji narx avtomatik yig'ilmaydi.** Ishonchli ochiq manba topilmadi. Dastur teskarisini aytadi: qanchadan olsangiz arziydi.
+- **"Yana nima sotsam" talabni bilmaydi.** U faqat boshqa do'konlarda nima turganini ko'rsatadi, qancha sotilishini emas.
+- **Hafta kunlari** faqat Uzumdan kunlik sotuv o'qilgan do'kon uchun.
 
 ## Hisob chegaralari
 

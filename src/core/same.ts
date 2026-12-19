@@ -97,7 +97,7 @@ function marks(title: string): Marks {
 }
 
 const names = (title: string) => [...new Set(words(title).filter((w) => /^\p{L}{2,}$/u.test(w) && !COMMON.has(w)))];
-function brand(title: string): string | null {
+export function brandOf(title: string): string | null {
   const list = searchLatin(title).match(/[a-z]+/g) ?? [];
   return list.find((w) => BRANDS.has(w)) ?? Object.entries(LINE).find(([, re]) => re.test(list.join(" ")))?.[0] ?? null;
 }
@@ -129,7 +129,7 @@ export function likeness(ownTitle: string, offerTitle: string): number {
   if (doubt(own, offer) || FAKE.test(searchLatin(own)) !== FAKE.test(searchLatin(offer))) return 0;
   const [m1, m2] = [memory(own), memory(offer)];
   if ((m1.disk && m2.disk && m1.disk !== m2.disk) || (m1.ram && m2.ram && m1.ram !== m2.ram)) return 0;
-  const [b1, b2] = [brand(own), brand(offer)];
+  const [b1, b2] = [brandOf(own), brandOf(offer)];
   if (b1 && b2 && b1 !== b2) return 0;
   const [n1, n2] = [names(own), names(offer)];
   const [d1, d2] = [n1, n2].map((l) => l.filter((w) => DEVICE.has(w)));
