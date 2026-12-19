@@ -7,11 +7,9 @@
     "node": ">=22.13"
   },
   "dependencies": {
-    "@fontsource-variable/golos-text": "^5.3.1",
     "@fontsource-variable/onest": "^5.3.2",
     "better-sqlite3": "^13.2.0",
     "grammy": "^1.48.0",
-    "motion": "^15.0.3",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

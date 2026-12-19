@@ -1,0 +1,110 @@
+/** Har element bitta migratsiya. Eskisi o'zgartirilmaydi, yangisi oxiriga qo'shiladi. */
+export const MIGRATIONS: string[] = [
+  /* sql */ `
+  CREATE TABLE users (
+    id INTEGER PRIMARY KEY,
+    telegram_id INTEGER UNIQUE,
+    lang TEXT NOT NULL DEFAULT 'uz' CHECK (lang IN ('uz','uzc','ru')),
+    tax_regime TEXT NOT NULL DEFAULT 'yatt' CHECK (tax_regime IN ('yatt','self','company','unknown')),
+    ads INTEGER NOT NULL DEFAULT 500 CHECK (ads BETWEEN 0 AND 10000),
+    returns INTEGER NOT NULL DEFAULT 500 CHECK (returns BETWEEN 0 AND 9000),
+    payout TEXT NOT NULL DEFAULT 'biweekly' CHECK (payout IN ('biweekly','weekly','daily','urgent')),
+    margin INTEGER NOT NULL DEFAULT 2000 CHECK (margin BETWEEN 100 AND 9000),
+    notify INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
+  ) STRICT;
+
+  CREATE TABLE sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL
+  ) STRICT;
+  CREATE TABLE login_links (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL
+  ) STRICT;
+
+  CREATE TABLE shops (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    marketplace TEXT NOT NULL CHECK (marketplace IN ('uzum')),
+    external_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    key_cipher TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','ok','bad_key','rate_limited','unavailable','changed')),
+    synced_at TEXT,
+    tried_at TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE (user_id, marketplace, external_id)
+  ) STRICT;
+
+  CREATE TABLE products (
+    id INTEGER PRIMARY KEY,
+    shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+    marketplace TEXT NOT NULL,
+    external_product INTEGER NOT NULL,
+    external_sku INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    variant TEXT,
+    category_name TEXT,
+    category_id INTEGER,
+    litres INTEGER,
+    price INTEGER NOT NULL CHECK (price >= 0),
+    stock INTEGER,
+    uzum_cost INTEGER,
+    uzum_commission INTEGER,
+    fact_commission INTEGER,
+    fact_logistics INTEGER,
+    fact_returns INTEGER,
+    sold30 INTEGER,
+    old_price INTEGER,
+    discount_start TEXT,
+    state TEXT,
+    active INTEGER NOT NULL DEFAULT 1,
+    seen_at TEXT NOT NULL,
+    UNIQUE (shop_id, external_sku)
+  ) STRICT;
+
+  -- Tannarx o'zgarsa, yangi qator yoziladi: eski hisobni keyin ham tushuntirish mumkin.
+  CREATE TABLE costs (
+    id INTEGER PRIMARY KEY,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    cost INTEGER NOT NULL CHECK (cost >= 0),
+    source TEXT NOT NULL CHECK (source IN ('hand','file')),
+    created_at TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX costs_latest ON costs (product_id, id DESC);
+
+  CREATE TABLE price_days (
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    low INTEGER NOT NULL,
+    high INTEGER NOT NULL,
+    last INTEGER NOT NULL,
+    PRIMARY KEY (product_id, day)
+  ) STRICT, WITHOUT ROWID;
+
+  CREATE TABLE alerts (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
+    shop_id INTEGER REFERENCES shops(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('loss','attention','old_price','sync')),
+    price INTEGER,
+    floor INTEGER,
+    profit INTEGER,
+    lowest INTEGER,
+    created_at TEXT NOT NULL,
+    sent_at TEXT,
+    seen_at TEXT
+  ) STRICT;
+  CREATE INDEX alerts_user ON alerts (user_id, id DESC);
+
+  CREATE TABLE chats (
+    chat_id INTEGER PRIMARY KEY,
+    state TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  ) STRICT;
+  `,
+];

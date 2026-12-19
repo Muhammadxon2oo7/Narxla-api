@@ -1,0 +1,150 @@
+import type { Bp, Som } from "@/core/money";
+import type { PayoutKey, TaxRegime } from "@/tariffs";
+import type { Db } from "./index";
+
+export type Lang = "uz" | "uzc" | "ru";
+export type ShopStatus = "new" | "ok" | "bad_key" | "rate_limited" | "unavailable" | "changed";
+export type AlertKind = "loss" | "attention" | "old_price" | "sync";
+
+export interface User {
+  id: number;
+  telegram_id: number | null;
+  lang: Lang;
+  tax_regime: TaxRegime;
+  ads: Bp;
+  returns: Bp;
+  payout: PayoutKey;
+  margin: Bp;
+  notify: number;
+}
+export interface Shop {
+  id: number;
+  user_id: number;
+  external_id: number;
+  name: string;
+  key_cipher: string;
+  status: ShopStatus;
+  synced_at: string | null;
+  tried_at: string | null;
+}
+export interface Product {
+  id: number;
+  shop_id: number;
+  external_product: number;
+  external_sku: number;
+  title: string;
+  variant: string | null;
+  category_name: string | null;
+  category_id: number | null;
+  litres: number | null;
+  price: Som;
+  stock: number | null;
+  uzum_cost: Som | null;
+  uzum_commission: Bp | null;
+  fact_commission: Bp | null;
+  fact_logistics: Som | null;
+  fact_returns: Bp | null;
+  sold30: number | null;
+  old_price: Som | null;
+  discount_start: string | null;
+  state: string | null;
+  active: number;
+  seen_at: string;
+  /** Egasi kiritgan oxirgi tannarx. */
+  cost: Som | null;
+  cost_at: string | null;
+}
+export interface PriceDay {
+  day: string;
+  low: Som;
+  high: Som;
+  last: Som;
+}
+export interface Alert {
+  id: number;
+  user_id: number;
+  product_id: number | null;
+  shop_id: number | null;
+  kind: AlertKind;
+  price: Som | null;
+  floor: Som | null;
+  profit: Som | null;
+  lowest: Som | null;
+  created_at: string;
+  sent_at: string | null;
+  seen_at: string | null;
+  title: string | null;
+  variant: string | null;
+}
+
+const WITH_COST = /* sql */ `
+  SELECT p.*, c.cost, c.created_at AS cost_at FROM products p
+  JOIN shops s ON s.id = p.shop_id
+  LEFT JOIN costs c ON c.id = (SELECT id FROM costs WHERE product_id = p.id ORDER BY id DESC LIMIT 1)`;
+
+/**
+ * Foydalanuvchi ma'lumotiga yagona kirish yo'li.
+ * Obyekt bitta foydalanuvchiga bog'lanadi va har so'rov `user_id` bilan cheklanadi:
+ * boshqa sotuvchining raqamini bilgan odam ham uning ma'lumotini ko'ra olmaydi.
+ */
+export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOString()) {
+  const owns = (productId: number) =>
+    db.prepare("SELECT 1 FROM products p JOIN shops s ON s.id = p.shop_id WHERE p.id = ? AND s.user_id = ?").get(productId, userId) !== undefined;
+
+  return {
+    user: () => db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as User | undefined,
+    updateSettings(v: Partial<Pick<User, "lang" | "tax_regime" | "ads" | "returns" | "payout" | "margin" | "notify">>) {
+      const allowed = ["lang", "tax_regime", "ads", "returns", "payout", "margin", "notify"] as const;
+      const keys = allowed.filter((k) => v[k] !== undefined);
+      if (keys.length === 0) return;
+      db.prepare(`UPDATE users SET ${keys.map((k) => `${k} = @${k}`).join(", ")} WHERE id = @id`).run({ ...v, id: userId });
+    },
+    shops: () => db.prepare("SELECT * FROM shops WHERE user_id = ? ORDER BY id").all(userId) as Shop[],
+    shop: (id: number) => db.prepare("SELECT * FROM shops WHERE id = ? AND user_id = ?").get(id, userId) as Shop | undefined,
+    saveShop(externalId: number, name: string, keyCipher: string): number {
+      const row = db
+        .prepare(
+          `INSERT INTO shops (user_id, marketplace, external_id, name, key_cipher, created_at) VALUES (?, 'uzum', ?, ?, ?, ?)
+           ON CONFLICT (user_id, marketplace, external_id) DO UPDATE SET key_cipher = excluded.key_cipher, name = excluded.name, status = 'new'
+           RETURNING id`,
+        )
+        .get(userId, externalId, name, keyCipher, now()) as { id: number };
+      return row.id;
+    },
+    /** Do'konni uzish: kalit, tovarlar, tannarx, tarix va ogohlantirishlar birga o'chadi. */
+    removeShop: (id: number) => db.prepare("DELETE FROM shops WHERE id = ? AND user_id = ?").run(id, userId).changes > 0,
+    removeEverything: () => db.prepare("DELETE FROM users WHERE id = ?").run(userId).changes > 0,
+    products: () => db.prepare(`${WITH_COST} WHERE s.user_id = ? AND p.active = 1 ORDER BY p.id`).all(userId) as Product[],
+    product: (id: number) => db.prepare(`${WITH_COST} WHERE p.id = ? AND s.user_id = ?`).get(id, userId) as Product | undefined,
+    setCost(productId: number, cost: Som, source: "hand" | "file"): boolean {
+      if (!owns(productId)) return false;
+      db.prepare("INSERT INTO costs (product_id, cost, source, created_at) VALUES (?, ?, ?, ?)").run(productId, cost, source, now());
+      return true;
+    },
+    describeProduct(productId: number, v: { litres?: number | null; category_id?: number | null; old_price?: Som | null; discount_start?: string | null }): boolean {
+      if (!owns(productId)) return false;
+      const keys = (["litres", "category_id", "old_price", "discount_start"] as const).filter((k) => v[k] !== undefined);
+      if (keys.length > 0) db.prepare(`UPDATE products SET ${keys.map((k) => `${k} = @${k}`).join(", ")} WHERE id = @id`).run({ ...v, id: productId });
+      return true;
+    },
+    history: (productId: number, days = 60): PriceDay[] =>
+      owns(productId)
+        ? (db.prepare("SELECT day, low, high, last FROM price_days WHERE product_id = ? ORDER BY day DESC LIMIT ?").all(productId, days) as PriceDay[]).reverse()
+        : [],
+    alerts: (limit = 50) =>
+      db
+        .prepare("SELECT a.*, p.title, p.variant FROM alerts a LEFT JOIN products p ON p.id = a.product_id WHERE a.user_id = ? ORDER BY a.id DESC LIMIT ?")
+        .all(userId, limit) as Alert[],
+    unseen: () => (db.prepare("SELECT count(*) n FROM alerts WHERE user_id = ? AND seen_at IS NULL").get(userId) as { n: number }).n,
+    markSeen: () => void db.prepare("UPDATE alerts SET seen_at = ? WHERE user_id = ? AND seen_at IS NULL").run(now(), userId),
+  };
+}
+export type OwnerRepo = ReturnType<typeof ownerRepo>;
+
+export function userByTelegram(db: Db, telegramId: number, lang: Lang = "uz"): User {
+  db.prepare("INSERT INTO users (telegram_id, lang, created_at) VALUES (?, ?, ?) ON CONFLICT (telegram_id) DO NOTHING").run(telegramId, lang, new Date().toISOString());
+  return db.prepare("SELECT * FROM users WHERE telegram_id = ?").get(telegramId) as User;
+}
+export function createLocalUser(db: Db, lang: Lang = "uz"): number {
+  return Number(db.prepare("INSERT INTO users (lang, created_at) VALUES (?, ?)").run(lang, new Date().toISOString()).lastInsertRowid);
+}

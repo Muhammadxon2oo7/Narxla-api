@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ko'rinish > namuna do'kon hamma holatni ko'rsatadi 1`] = `
+[
+  "loss Ayollar ko'ylagi, uzun yengli",
+  "attention Bolalar shapkasi, jun",
+  "unknown Yumshoq o'yinchoq, ayiq",
+  "ok Termos, po'lat, 1 litr",
+  "ok Choyshablar to'plami, ikki kishilik",
+  "ok Simsiz quloqchin",
+  "ok Erkaklar futbolkasi, paxta",
+  "ok Telefon chexoli, shaffof",
+  "ok Oshxona sochiqlari to'plami",
+]
+`;
