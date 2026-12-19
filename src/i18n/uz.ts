@@ -1587,6 +1587,8 @@ export const uz = {
   "an.aksiya.weak": "{n} ta aksiya taklifida zarar yo'q, lekin {b} tasida avvalgi foyda uchun {k} barobardan ko'p sotish kerak.",
   "an.orin.room": "{n} tasini qimmatroq sotsa bo'ladi.",
   "an.nooffer": "Taklif yo'q",
+  "advice.move.doubt": "Shu narxdan boshlab zarar to'xtaydi. Raqobatchining {rival} narxi shubhali, avval sahifasini tekshiring.",
+  "todo.thin.step": "Siz xohlagan foyda bundan ham yuqori narxda chiqadi. Bir kunda narx 15 foizdan ko'p o'zgarmasin deb, {to} dan boshlang.",
 } as const;
 
 export type MessageKey = keyof typeof uz;

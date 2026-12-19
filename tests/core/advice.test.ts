@@ -47,6 +47,13 @@ describe("narx tavsiyasi", () => {
     expect(advise(at({ rivals: [rival(1_000_000)] }))).toEqual({ kind: "ask", rival: 1_000_000, prev: null });
     expect(advise(at({ rivals: [rival(130_000, { prev: 100_000, changed_at: ago(2) })] })).kind).toBe("move");
   });
+  it("raqobatchi narxi shubhali bo'lsa ham, zarardan chiqish narxi aytiladi", () => {
+    const out = { kind: "move", price: floor, doubt: true, limited: false };
+    expect(advise(at({ price: 30_000, rivals: [rival(100_000)] }))).toMatchObject(out);
+    expect(advise(at({ price: 60_000, rivals: [rival(100_000, { prev: 65_000, changed_at: ago(2) })] }))).toMatchObject(out);
+    // Raqobatchi zarar chegarasidan arzon bo'lsa, unga qarab narx aytilmaydi.
+    expect(advise(at({ price: 60_000, rivals: [rival(50_000, { prev: 100_000, changed_at: ago(2) })] })).kind).toBe("ask");
+  });
   it("foyda uch barobar va undan ko'p kamaysa, tushirmaslikni aytadi va narxni nusxalashga bermaydi", () => {
     const a = advise(at({ rivals: [rival(80_000)] }));
     const left = (price: number) => breakdown(inputs, price).profit;

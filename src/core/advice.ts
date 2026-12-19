@@ -54,7 +54,7 @@ export type Advice =
   | { kind: "stay"; rival: Som | null }
   /** Raqobatchi sizning eng past narxingizdan ham arzon: ergashish zarar. */
   | { kind: "below_floor"; price: Som; rival: Som }
-  | { kind: "move"; price: Som; profit: Som; rival: Som | null; limited: boolean };
+  | { kind: "move"; price: Som; profit: Som; rival: Som | null; limited: boolean; /** Raqobatchi narxi shubhali, lekin hozirgi narx zarar: undan chiqish kutib turmaydi. */ doubt?: true };
 
 const HOUR = 3_600_000;
 export const isFresh = (r: Pick<RivalPrice, "seen_at">, now: number) => now - Date.parse(r.seen_at) <= FRESH_HOURS * HOUR;
@@ -81,8 +81,11 @@ export function advise(s: Situation): Advice {
   } else {
     rival = cheapest(s.rivals, s.now);
     if (!rival) return { kind: "no_rival", stale: s.rivals.some((r) => !isFresh(r, s.now)) };
-    if (isSharp(rival, s.now)) return { kind: "ask", rival: rival.price, prev: rival.prev! };
-    if (rival.price > s.price && isFarPrice(s.price, rival.price)) return { kind: "ask", rival: rival.price, prev: null };
+    const sharp = isSharp(rival, s.now);
+    if (sharp || (rival.price > s.price && isFarPrice(s.price, rival.price))) {
+      if (s.price < floor.price && rival.price >= floor.price) return { kind: "move", price: floor.price, profit: breakdown(s.inputs, floor.price).profit, rival: rival.price, limited: false, doubt: true };
+      return { kind: "ask", rival: rival.price, prev: sharp ? rival.prev : null };
+    }
     const cut = s.rule === "cheaper" ? CUT : 0;
     target = floorToStep(Frac.of(rival.price).mul(Frac.of(BP - cut, BP)));
     if (target < floor.price) return { kind: "below_floor", price: floor.price, rival: rival.price };

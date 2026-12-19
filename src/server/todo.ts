@@ -10,7 +10,7 @@ import type { BoardView, ItemView } from "./board";
  * Raqobatchisi bor tovarda tavsiya bozordan chiqadi, xohlagan foyda faqat bozor noma'lum bo'lganda asos bo'ladi.
  */
 export type Task =
-  | { kind: "size" | "loss" | "rival" | "far" | "hold" | "check" | "thin"; id: number; title: string; variant: string | null; count: number; sold: number | null; price: Som; profit: Som; floor: Som | null; to: Som | null; gain: Som | null; rival: Som | null; weight: number }
+  | { kind: "size" | "loss" | "rival" | "far" | "hold" | "check" | "thin"; id: number; title: string; variant: string | null; count: number; sold: number | null; price: Som; profit: Som; floor: Som | null; to: Som | null; gain: Som | null; rival: Som | null; weight: number; /** Xohlagan foydaga bir kunda yetib bo'lmaydi: bu oradagi narx. */ step?: true }
   | { kind: "promo"; good: number; bad: number; unknown: number }
   | { kind: "cost"; /** Birorta ham turi yozilmagan tovarlar. */ count: number; /** Qolgan tovarlardagi yozilmagan turlar. */ part: number };
 type ItemTask = Extract<Task, { id: number }>;
@@ -39,7 +39,7 @@ function taskOf(i: ItemView, advice: Advice | undefined): ItemTask | null {
   // Ko'tarsa qo'shimcha foyda, tushirsa saqlab qolinadigan foyda turibdi.
   if (market) return { ...base, kind: "rival", weight: worth(i.to! > i.price ? i.gain! - profit : i.gain!) };
   if (advice?.kind === "below_floor") return { ...base, kind: "hold", to: null, gain: null, weight: worth(profit) };
-  if (i.rival === null && i.state === "attention" && i.suggested && i.suggested.price > i.price) return { ...base, kind: "thin", to: advice?.kind === "move" ? i.to : i.suggested.price, gain: null, weight: worth(profit) };
+  if (i.rival === null && i.state === "attention" && i.suggested && i.suggested.price > i.price) return { ...base, kind: "thin", to: i.to ?? i.suggested.price, gain: null, weight: worth(profit), ...(i.to !== null && i.to !== i.suggested.price && { step: true as const }) };
   return null;
 }
 

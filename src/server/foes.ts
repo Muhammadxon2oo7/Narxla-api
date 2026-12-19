@@ -7,6 +7,7 @@ import { rivalView } from "./watch";
 
 /** Bitta raqobatchi do'kon: nechta tovarda to'qnashasiz va u qanday yuradi. */
 export interface Foe {
+  key: string;
   name: string;
   goods: number;
   /** Shulardan nechtasida u sizdan arzon. */
@@ -56,7 +57,7 @@ export function foesOf(products: Product[], rivals: Rival[], history: (product: 
   const foes = [...Map.groupBy(tracks, (x) => { const s = rivalShop(x.r); return s.name === x.r.title && x.r.url ? s.name : s.key; })].map(([, list]): Foe => {
     const live = list.filter((x) => x.live);
     return {
-      name: rivalShop(list[0]!.r).name,
+      ...rivalShop(list[0]!.r),
       goods: new Set(list.map((x) => x.product.id)).size,
       cheaper: new Set(live.filter((x) => x.r.price < x.product.price).map((x) => x.product.id)).size,
       gap: live.length === 0 ? null : Math.round(live.reduce((s, x) => s + gapOf(x.product.price, x.r.price), 0) / live.length / 10) * 10,

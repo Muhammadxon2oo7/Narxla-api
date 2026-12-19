@@ -24,7 +24,7 @@ const FAKE = /\bcopy\b|\bkopiya|\breplik|\bnusxa/;
 /** Qurilma turi: ikkalasi boshqa-boshqa bo'lsa, qolgan so'zlar mos kelsa ham tovar boshqa. */
 const DEVICE = new Set(["iphone", "ipad", "macbook", "imac", "airpods", "playstation", "xbox"]);
 /** Bu qatorlarda 4G va 5G alohida telefon. Qolganlari (S25, A36, X9d) faqat bitta turda chiqqan, ularda "5G" yozilmasligi farq emas. */
-const TWIN = /\bgalaxy (?:a(?:[01]\d|2[2-4]|3[23]|5[2-3])|m\d\d)\b|\b(?:redmi|poco m)\b/;
+const TWIN = /\b(?:galaxy|samsung)\b.*\b(?:a(?:[01]\d|2[2-4]|3[23]|5[2-3])|m\d\d)\b|\b(?:redmi|poco m|honor x[5-8])/;
 /** Qo'shimcha bilan sotiladigan to'plam narxi boshqa. */
 const BUNDLE = /kartridj|komplekt|podarok|sovga/;
 const BRANDS = new Set("samsung apple xiaomi honor huawei tecno infinix realme oppo vivo nokia jbl sony lg artel hisense tcl bosch philips braun tefal polaris karcher canon epson hp lenovo asus acer dell msi logitech kingston lexar seagate tp mercusys gorenje beko midea haier makita dewalt braun rowenta moulinex redmond scarlett panasonic toshiba sandisk anker baseus hoco hofmann avalon shivaki indesit ariston marshall garmin nintendo google motorola rapoo sjcam dyson roborock dreame amazfit casio jabra razer hyperx a4tech genius deerma ugreen remax borofone".split(" "));

@@ -109,6 +109,10 @@ const MIGRATIONS = [
   -- Havola oxirgi marta qachon ochilgan: yo'q sahifa har navbatda qayta so'ralmasin.
   ALTER TABLE links ADD COLUMN tried_at TEXT;
   `,
+  /* sql */ `
+  -- Oldin o'qilgan sahifa oxirgi marta qachon ochilmagan. Bunday sahifa navbat oxiriga o'tadi.
+  ALTER TABLE offers ADD COLUMN failed_at TEXT;
+  `,
 ];
 
 export function openMarket(file: string): MarketDb {
@@ -139,10 +143,11 @@ export interface OfferRow extends Offer {
   prev: number | null;
   tag: string | null;
   modified: string | null;
+  failed_at: string | null;
 }
 type Raw = Omit<OfferRow, "inStock"> & { in_stock: number };
 const shaped = ({ in_stock, ...r }: Raw): OfferRow => ({ ...r, inStock: in_stock === 1 });
-const FIELDS = "o.id, o.source, o.url, o.title, o.brand, o.code, o.category, o.price, o.old, o.in_stock, o.method, o.seen_at, o.changed_at, o.prev, o.tag, o.modified";
+const FIELDS = "o.id, o.source, o.url, o.title, o.brand, o.code, o.category, o.price, o.old, o.in_stock, o.method, o.seen_at, o.changed_at, o.prev, o.tag, o.modified, o.failed_at";
 
 const dayOf = (at: Date) => new Date(at.getTime() + 5 * 3_600_000).toISOString().slice(0, 10);
 

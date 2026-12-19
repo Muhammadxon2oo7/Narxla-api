@@ -83,7 +83,10 @@ export function board(user: User, products: Product[], historyOf: (id: number) =
     if (oldPrice === "too_high") risks++;
     const w = watched?.get(p.id);
     // Ergashib bo'lmaydigan raqobatchida chegaraning o'zi tavsiya emas. Faqat zarardagi tovarga undan chiqish narxi sifatida aytiladi.
-    const to = !w || (w.advice.kind === "below_floor" && j.state !== "loss") ? null : advisedPrice(w.advice);
+    const suggested = r.inputs ? suggest(r.inputs, user.margin) : null;
+    // Raqobatchisi yo'q tovarda tavsiya faqat xohlagan foydadan chiqadi: tovar sahifasidagi son bilan bir xil.
+    const alone = w?.watched === 0 && w.advice.kind === "move" && suggested !== null;
+    const to = !w || (w.advice.kind === "below_floor" && j.state !== "loss") ? null : alone ? suggested.price : advisedPrice(w.advice);
     return {
       id: p.id,
       group: `${p.shop_id}:${p.external_product}`,
@@ -96,7 +99,7 @@ export function board(user: User, products: Product[], historyOf: (id: number) =
       state: j.state,
       result: j.result,
       floor: j.floor,
-      suggested: r.inputs ? suggest(r.inputs, user.margin) : null,
+      suggested,
       origins: r.origins,
       missing: r.missing,
       approximate: r.approximate,
@@ -203,8 +206,8 @@ export interface Watch {
 }
 
 export function productView(user: User, p: Product, history: PriceDay[], watch: Watch = { rivals: [], changes: [] }, now = new Date(), variants: Product[] = []): ProductView {
-  const item = board(user, [p], () => history).items[0]!;
-  const kin = variants.length > 1 ? board(user, variants, () => []).items : [];
+  const item = board(user, [p], () => history, undefined, now).items[0]!;
+  const kin = variants.length > 1 ? board(user, variants, () => [], undefined, now).items : [];
   const costOf = new Map(variants.map((v) => [v.id, v.cost ?? v.uzum_cost]));
   return {
     ...item,

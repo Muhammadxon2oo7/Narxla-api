@@ -124,7 +124,7 @@ export class Collector {
 
   async refresh(): Promise<void> {
     const before = new Date(this.now().getTime() - STALE_HOURS * HOUR).toISOString();
-    const due = this.r.db.prepare("SELECT DISTINCT o.url, o.seen_at FROM offers o JOIN matches m ON m.offer = o.id WHERE o.source = ? AND o.gone_at IS NULL AND o.seen_at < ? ORDER BY o.seen_at").all(this.r.shop.id, before) as { url: string }[];
+    const due = this.r.db.prepare("SELECT DISTINCT o.url, o.seen_at, o.failed_at FROM offers o JOIN matches m ON m.offer = o.id WHERE o.source = ? AND o.gone_at IS NULL AND o.seen_at < ? AND (o.failed_at IS NULL OR o.failed_at < ?) ORDER BY o.failed_at IS NOT NULL AND o.failed_at > o.seen_at, o.seen_at").all(this.r.shop.id, before, before) as { url: string }[];
     const links = (this.r.db.prepare("SELECT l.url FROM links l LEFT JOIN offers o ON o.url = l.url WHERE (o.url IS NULL OR o.seen_at < ?) AND (l.tried_at IS NULL OR l.tried_at < ?)").all(before, before) as { url: string }[]).filter((l) => this.r.shop.goods.test(l.url));
     const tried = this.r.db.prepare("UPDATE links SET tried_at = ? WHERE url = ?");
     for (const url of new Set([...due, ...links].map((x) => x.url))) {
@@ -138,6 +138,8 @@ export class Collector {
   async page(url: string): Promise<number | null> {
     const { db, shop } = this.r;
     const known = offerAt(db, url);
+    // Sayt qoidasi o'qilmasa, bu bitta sahifaning emas, butun saytning uzilishi: navbat shu yerda tugaydi.
+    await this.reader.about();
     try {
       this.count("asked");
       const got = await this.reader.get(url, { tag: known?.tag, changed: known?.modified });
@@ -157,8 +159,9 @@ export class Collector {
       if (!(e instanceof Halt) || e.why === "budget" || e.why === "blocked") throw e;
       this.count("failed");
       if (e.why === "gone") { db.prepare("UPDATE offers SET gone_at = ? WHERE url = ?").run(this.now().toISOString(), url); return null; }
-      // Odam bergan havola tovar sahifasi bo'lmasligi mumkin: oldin o'qilmagan sahifa manbani to'xtatmaydi.
-      const given = !known && db.prepare("SELECT 1 FROM links WHERE url = ?").get(url) !== undefined;
+      if (known) db.prepare("UPDATE offers SET failed_at = ? WHERE id = ?").run(this.now().toISOString(), known.id);
+      // Odam bergan havola tovar sahifasi bo'lmasligi mumkin, avval ham ochilmagan sahifa esa o'lgan bo'lishi mumkin: ikkalasi ham manbani to'xtatmaydi.
+      const given = known ? known.failed_at !== null && known.failed_at > known.seen_at : db.prepare("SELECT 1 FROM links WHERE url = ?").get(url) !== undefined;
       if (!given && e.why === "shape" && ++this.strange >= SHAPE_LIMIT) throw e;
       if (!given && e.why === "down" && ++this.down >= DOWN_LIMIT) throw e;
       return null;

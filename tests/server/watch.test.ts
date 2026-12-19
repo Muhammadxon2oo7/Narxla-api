@@ -64,6 +64,17 @@ describe("raqobatchi narxi", () => {
     expect(now).toBeLessThan(own);
     expect(repo().alerts().length).toBeGreaterThan(before);
   });
+  it("bir kunlik ortiqcha nol keyingi xabarga o'lchov bo'lmaydi, bir kunda ozdan tushishlar esa yig'iladi", () => {
+    const id = repo(day("01")).addRival(product().id, { ...other, price: 100_500 })!;
+    const see = (price: number, d: string, h = 10) => recordRival(db, alice, id, { price, in_stock: true, source: "page" }, day(d, h));
+    see(1_000_000, "02"); see(100_500, "03");
+    const before = repo().alerts().length;
+    see(100_400, "18");
+    expect(repo().alerts().length).toBe(before);
+    for (const [k, price] of [100_000, 99_600, 99_200, 98_800].entries()) see(price, "19", 10 + k);
+    expect(repo().alerts().length).toBeGreaterThan(before);
+    expect(repo().alerts().every((a) => (a.was ?? 0) < 200_000)).toBe(true);
+  });
   it("bir tovarga chegaradan ko'p qo'shilmaydi", () => {
     const ids = Array.from({ length: RIVALS_MAX + 2 }, (_, i) => repo().addRival(product().id, { ...other, external_product: 800 + i, price: 90_000 }));
     expect(ids.filter((x) => x === null)).toHaveLength(2);

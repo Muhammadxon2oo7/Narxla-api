@@ -171,6 +171,27 @@ describe("to'liq yurish", () => {
     await soon.run();
     expect(soon.calls.filter((c) => bad.includes(c.url))).toEqual([]);
   });
+  it("o'lgan sahifalar navbat oxiriga o'tadi va manbani qayta-qayta to'xtatmaydi", async () => {
+    const urls = Array.from({ length: 6 }, (_, i) => `https://dokon.uz/p/t-${i}`);
+    follow(db, urls, new Date("2026-12-19T04:00:00Z"));
+    const all = Object.fromEntries(urls.map((u, i) => [u, { body: html(`Samsung VC${i}5K4130HG`, 900_000 + i * 1_000) }]));
+    const base = { "https://dokon.uz/s.xml": PAGES["https://dokon.uz/s.xml"], "https://dokon.uz/goods1.xml": PAGES["https://dokon.uz/goods1.xml"] };
+    expect(await go({ ...base, ...all }).run()).toBe("done");
+    // Kuniga bittadan sahifa o'ladi. Har biri bir marta sanaladi, shuning uchun beshinchi kuni ham manba ishlaydi.
+    for (let d = 1; d <= 6; d++) {
+      const pages = { ...base, ...all, ...Object.fromEntries(urls.slice(0, Math.min(d, 5)).map((u) => [u, { body: "<html>yo'q</html>" }])) };
+      expect(await go(pages, `2026-12-${19 + d}T06:00:00Z`).run()).toBe("done");
+    }
+    expect(health(db, new Date("2026-12-25T06:00:00Z"))[0]!.stopped_at).toBeNull();
+  });
+  it("sayt qoidasi ochilmasa, navbat birinchi so'rovdayoq tugaydi", async () => {
+    follow(db, Array.from({ length: 8 }, (_, i) => `https://dokon.uz/p/t-${i}`), new Date("2026-12-19T04:00:00Z"));
+    db.prepare("INSERT OR IGNORE INTO sources (id) VALUES ('dokon')").run();
+    db.prepare("UPDATE sources SET listed_at = '2026-12-19T04:00:00Z' WHERE id = 'dokon'").run();
+    const g = go({ "https://dokon.uz/robots.txt": { status: 503 } });
+    expect(await g.run()).toBe("down");
+    expect(g.calls).toHaveLength(1);
+  });
   it("uchta sahifa ketma-ket ochilmasa, navbat to'xtaydi", async () => {
     const names = Array.from({ length: 5 }, (_, i) => `Samsung VC${i}5K4130HG`);
     want(db, names, new Date("2026-12-19T04:00:00Z"));

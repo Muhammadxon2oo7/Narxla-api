@@ -5,6 +5,7 @@ import type { Translator } from "./format";
 export function adviceText(t: Translator, a: Advice): { head: string; text: string } | null {
   switch (a.kind) {
     case "move": {
+      if (a.doubt) return { head: t("advice.move", { price: t.som(a.price) }), text: t("advice.move.doubt", { rival: t.som(a.rival!) }) };
       const why = a.rival === null ? t("item.suggest.text", { profit: t.som(a.profit) }) : t("advice.move.text", { rival: t.som(a.rival), profit: t.som(a.profit) });
       return { head: t("advice.move", { price: t.som(a.price) }), text: a.limited ? `${why} ${t("advice.limited")}` : why };
     }

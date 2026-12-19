@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { testShop } from "../fixtures/shop";
 import { board } from "@/server/board";
-import { exportCsv, parseCsv, readCosts } from "@/server/csv";
+import { exportCsv, parseCsv, readCosts, sheet } from "@/server/csv";
 
 const demo = testShop(new Date("2026-12-19T10:00:00Z"));
 const items = board(demo.user, demo.products, demo.history).items;
@@ -32,6 +32,8 @@ describe("tannarx jadvali", () => {
   });
   it("matn doim qo'shtirnoqda: vergulda bo'linadigan Excel'da ham formula chiqmaydi", () => {
     expect(exportCsv("uz", [{ ...items[0]!, title: "Termos,=HYPERLINK(1)" }], demo.products)).toContain(`"Termos,'=HYPERLINK(1)"`);
+    expect(exportCsv("uz", [{ ...items[0]!, title: 'Nice,"=HYPERLINK(1)"' }], demo.products)).toContain(`Nice,""'=HYPERLINK(1)`);
+    expect(sheet([["https://x.uz/a,-b"]])).toContain('"https://x.uz/a%2C-b"');
   });
   it("begona fayl qabul qilinmaydi va hech qaysi matn yiqitmaydi", () => {
     expect(readCosts("a;b\n1;2")).toBeNull();

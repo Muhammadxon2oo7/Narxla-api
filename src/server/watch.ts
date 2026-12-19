@@ -1,4 +1,4 @@
-import { advise, advisedPrice, cheapest, isFresh, type Advice, type RivalPrice } from "@/core/advice";
+import { advise, advisedPrice, cheapest, isFresh, SHARP, type Advice, type RivalPrice } from "@/core/advice";
 import { BP, type Som } from "@/core/money";
 import type { Db } from "@/db";
 import { ownerRepo, type OwnerRepo, type PriceChange, type PriceDay, type Product, type Rival, type RivalSource, type User } from "@/db/repo";
@@ -96,7 +96,9 @@ export function recordRival(db: Db, userId: number, rivalId: number, seen: Seen,
   const day = tashkentDay(now);
   const told = db.prepare("SELECT max(created_at) at FROM alerts WHERE user_id = ? AND product_id = ? AND kind IN ('rival', 'rival_floor', 'rival_sharp')").get(userId, product.id) as { at: string | null };
   const since = told.at === null ? "" : tashkentDay(new Date(told.at));
-  const was = Math.max(changed.was, ...repo.rivalHistory(rivalId).filter((d) => d.day >= since && d.day < day).map((d) => d.last));
+  // Bir kunlik ortiqcha nol keyingi tushishlarga o'lchov bo'lib qolmasin: haddan baland narx olinmaydi.
+  const sane = (price: Som) => price * BP <= changed.was * (BP + SHARP);
+  const was = Math.max(changed.was, ...repo.rivalHistory(rivalId).filter((d) => d.day >= since && d.day <= day).map((d) => (d.day < day ? d.last : since === day ? 0 : d.high)).filter(sane));
   const fell = seen.price < changed.was && (was - seen.price) * BP >= was * user.step;
   if (!fell || lowest?.id !== rivalId || seen.price >= product.price) return true;
   const advice = adviceFor(user, product, rivals, repo.changes(20, product.id), now);
