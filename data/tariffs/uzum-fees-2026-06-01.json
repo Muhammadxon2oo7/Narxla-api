@@ -1,0 +1,14 @@
+{
+  "marketplace": "uzum",
+  "kind": "fees",
+  "effectiveFrom": "2026-06-01",
+  "checkedOn": "2026-12-19",
+  "source": "https://seller.uzum.uz/manual/",
+  "logistics": { "firstLitre": 5250, "nextLitre": 250, "max": 50000, "noDimensions": 50000 },
+  "payout": [
+    { "key": "biweekly", "fee": 0 },
+    { "key": "weekly", "fee": 100 },
+    { "key": "daily", "fee": 150 },
+    { "key": "urgent", "fee": 250 }
+  ]
+}

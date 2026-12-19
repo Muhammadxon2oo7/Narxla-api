@@ -1,0 +1,12 @@
+{
+  "kind": "tax",
+  "effectiveFrom": "2026-01-01",
+  "checkedOn": "2026-12-19",
+  "source": "https://lex.uz/docs/4674902",
+  "regimes": [
+    { "key": "yatt", "rate": 100 },
+    { "key": "self", "rate": 100 },
+    { "key": "company", "rate": 400 },
+    { "key": "unknown", "rate": 400 }
+  ]
+}
