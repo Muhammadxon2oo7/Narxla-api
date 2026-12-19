@@ -95,7 +95,11 @@ describe("Uzum o'qish mijozi", () => {
 
 describe("sotuv hisobotidan haqiqiy xarajat", () => {
   const s = (o: object) => saleFacts({ skuId: 1, amount: 1, amountReturns: 0, sellPrice: 100_000, commission: 25_500, logisticDeliveryFee: 6_000, sellerProfit: 68_500, ...o });
-  it("bitta sotuv", () => expect(s({})).toEqual({ sold: 1, returned: 0, commission: 2_550, logistics: 6_000 }));
+  it("bitta sotuv", () => expect(s({})).toEqual({ sold: 1, returned: 0, price: 100_000, commission: 2_550, logistics: 6_000 }));
+  it("bir necha dona narxi faqat hisob to'g'ri chiqsa olinadi", () => {
+    expect(s({ amount: 3, commission: 76_500, logisticDeliveryFee: 18_000, sellerProfit: 205_500 }).price).toBe(100_000);
+    expect(s({ amount: 3 }).price).toBeNull();
+  });
   it("summalar jami kelsa", () =>
     expect(s({ amount: 3, commission: 76_500, logisticDeliveryFee: 18_000, sellerProfit: 205_500 })).toMatchObject({ commission: 2_550, logistics: 6_000 }));
   it("summalar donaga kelsa", () => expect(s({ amount: 3 })).toMatchObject({ sold: 3, commission: 2_550, logistics: 6_000 }));

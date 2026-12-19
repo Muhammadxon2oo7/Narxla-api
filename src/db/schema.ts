@@ -178,4 +178,97 @@ export const MIGRATIONS: string[] = [
   -- Telegram bitta xabarni ikki marta yuborishi mumkin.
   CREATE TABLE updates (id INTEGER PRIMARY KEY, at TEXT NOT NULL) STRICT;
   `,
+  /* sql */ `
+  -- Raqobatchi: sotuvchi o'zi tanlagan Uzum tovari. Narxi qayerdan va qachon olingani doim yoziladi.
+  CREATE TABLE rivals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    external_product INTEGER,
+    external_sku INTEGER,
+    title TEXT NOT NULL,
+    seller TEXT,
+    url TEXT,
+    price INTEGER NOT NULL CHECK (price > 0),
+    prev INTEGER,
+    changed_at TEXT,
+    in_stock INTEGER NOT NULL DEFAULT 1,
+    source TEXT NOT NULL CHECK (source IN ('hand','page','service')),
+    seen_at TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX rivals_product ON rivals (product_id);
+  CREATE INDEX rivals_external ON rivals (external_product);
+  CREATE TABLE rival_days (
+    rival_id INTEGER NOT NULL REFERENCES rivals(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    low INTEGER NOT NULL,
+    high INTEGER NOT NULL,
+    last INTEGER NOT NULL,
+    PRIMARY KEY (rival_id, day)
+  ) STRICT, WITHOUT ROWID;
+
+  -- Uzumda ko'rilgan narx o'zgarishlari. Narxni biz emas, egasi o'zgartiradi: shu jadval faqat kuzatuv.
+  CREATE TABLE price_changes (
+    id INTEGER PRIMARY KEY,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    was INTEGER NOT NULL,
+    price INTEGER NOT NULL,
+    advised INTEGER,
+    day TEXT NOT NULL,
+    at TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX price_changes_product ON price_changes (product_id, id DESC);
+
+  CREATE TABLE sales_days (
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    sold INTEGER NOT NULL,
+    price INTEGER,
+    PRIMARY KEY (product_id, day)
+  ) STRICT, WITHOUT ROWID;
+  -- Qaysi kun to'liq o'qilgani: sotuv bo'lmagan kun bilan o'qilmagan kun aralashmasin.
+  CREATE TABLE sales_read (
+    shop_id INTEGER NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    read_at TEXT NOT NULL,
+    PRIMARY KEY (shop_id, day)
+  ) STRICT, WITHOUT ROWID;
+
+  ALTER TABLE products ADD COLUMN rule TEXT NOT NULL DEFAULT 'cheaper' CHECK (rule IN ('cheaper','same','keep'));
+  ALTER TABLE price_days ADD COLUMN stock INTEGER;
+
+  -- Brauzer kengaytmasi ulangan qurilmalar. Kodning o'zi saqlanmaydi, faqat izi.
+  CREATE TABLE devices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    token_hash TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    used_at TEXT
+  ) STRICT;
+
+  -- Ma'lumot xizmatidan shu kuni so'ralgan tovarlar.
+  CREATE TABLE service_reads (product INTEGER PRIMARY KEY, day TEXT NOT NULL) STRICT;
+
+  CREATE TABLE alerts_yangi (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product_id INTEGER REFERENCES products(id) ON DELETE CASCADE,
+    shop_id INTEGER REFERENCES shops(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('loss','attention','old_price','sync','rival','rival_floor','rival_sharp')),
+    price INTEGER,
+    floor INTEGER,
+    profit INTEGER,
+    lowest INTEGER,
+    was INTEGER,
+    rival INTEGER,
+    advice INTEGER,
+    created_at TEXT NOT NULL,
+    sent_at TEXT,
+    seen_at TEXT
+  ) STRICT;
+  INSERT INTO alerts_yangi (id, user_id, product_id, shop_id, kind, price, floor, profit, lowest, created_at, sent_at, seen_at) SELECT id, user_id, product_id, shop_id, kind, price, floor, profit, lowest, created_at, sent_at, seen_at FROM alerts;
+  DROP TABLE alerts;
+  ALTER TABLE alerts_yangi RENAME TO alerts;
+  CREATE INDEX alerts_user ON alerts (user_id, id DESC);
+  `,
 ];

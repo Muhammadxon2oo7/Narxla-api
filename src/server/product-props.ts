@@ -1,14 +1,14 @@
 import type { PriceDay, Product, User } from "@/db/repo";
 import { category, feePack } from "@/tariffs";
-import { productView } from "./board";
+import { productView, type Watch } from "./board";
 import { pickedCategory } from "./picked";
 import { popularCategories } from "./popular";
 
-export function productProps(user: User, p: Product, history: PriceDay[]) {
+export function productProps(user: User, p: Product, history: PriceDay[], watch?: Watch) {
   const c = p.category_id === null ? null : category(p.category_id);
   const popular = popularCategories(user.lang);
   return {
-    view: productView(user, p, history),
+    view: productView(user, p, history, watch),
     fees: feePack(),
     margin: user.margin,
     popular,

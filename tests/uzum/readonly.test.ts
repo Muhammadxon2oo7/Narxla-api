@@ -155,10 +155,13 @@ describe("manba kodi", () => {
     // Nomi o'zgaruvchidan olinadigan import ham bo'lmasin: uni bu test o'qiy olmaydi.
     expect(all.filter((f) => /(?:\bimport|\brequire)\(\s*[^"'\s]/.test(f.text)).map((f) => f.p)).toEqual([]);
   });
-  it("serverda tarmoqqa faqat Uzum mijozi chiqadi, brauzer faqat o'z saytiga", () => {
-    const calls = all.filter((f) => !f.p.startsWith("scripts") && /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon/.test(f.text));
-    expect(calls.filter((f) => !f.text.startsWith('"use client"')).map((f) => f.p)).toEqual(["src/uzum/client.ts"]);
-    for (const f of calls.filter((c) => c.p !== "src/uzum/client.ts")) expect(f.text, f.p).not.toMatch(/fetch\(\s*["'`]https?:/);
+  // To'siqning o'zi (guard.ts) ham ro'yxatda: u fetch'ni o'raydi, so'rov yubormaydi.
+  it("serverda tarmoqqa faqat Uzum mijozi va sozlangan ma'lumot xizmati chiqadi, brauzer faqat o'z saytiga", () => {
+    const calls = all.filter((f) => !f.p.startsWith("scripts") && /\bfetch\(|[=:,(]\s*(?:globalThis\.)?fetch\b(?!\w*\s*:)|XMLHttpRequest|WebSocket|sendBeacon/.test(f.text));
+    expect(calls.filter((f) => !f.text.startsWith('"use client"')).map((f) => f.p)).toEqual(["src/uzum/client.ts", "src/uzum/guard.ts", "src/watch/service.ts"]);
+    // Ma'lumot xizmatidan ham faqat o'qiladi.
+    expect(calls.find((f) => f.p === "src/watch/service.ts")!.text.match(/method: "\w+"/g)).toEqual(['method: "GET"']);
+    for (const f of calls.filter((c) => !["src/uzum/client.ts", "src/watch/service.ts"].includes(c.p))) expect(f.text, f.p).not.toMatch(/fetch\(\s*["'`]https?:/);
   });
   it("Uzum papkasida yozishga oid birorta metod yoki amal nomi yo'q", () => {
     const write = /["'`](POST|PUT|PATCH|DELETE)["'`]|sendPriceData|\/confirm|\/cancel/;

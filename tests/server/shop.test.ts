@@ -54,7 +54,7 @@ describe("yig'ish", () => {
     const shop = shopOf(alice);
     for (const p of [100_000, 80_000, 95_000]) await syncShop(db, shop, { reader: reader([product(1, sku(11, p))]), now: at("2026-12-19") });
     const repo = ownerRepo(db, alice);
-    expect(repo.history(repo.products()[0]!.id)).toEqual([{ day: "2026-12-19", low: 80_000, high: 100_000, last: 95_000 }]);
+    expect(repo.history(repo.products()[0]!.id)).toEqual([{ day: "2026-12-19", low: 80_000, high: 100_000, last: 95_000, stock: 4 }]);
   });
   it("sotuvlar ochilmasa, narx yangilanadi va savdo soni 'noma'lum' bo'ladi, nol emas", async () => {
     const shop = shopOf(alice);

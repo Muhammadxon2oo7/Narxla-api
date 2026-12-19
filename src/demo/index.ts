@@ -1,6 +1,8 @@
-import type { Alert, PriceDay, Product, User } from "@/db/repo";
+import type { Alert, PriceChange, PriceDay, Product, Rival, SalesDay, User } from "@/db/repo";
 import { inScript } from "@/i18n";
 import { board, oldPriceOf } from "@/server/board";
+import { asPrice, adviceFor } from "@/server/watch";
+import { advisedPrice, cheapest } from "@/core/advice";
 import { tashkentDay } from "@/tariffs";
 
 /**
@@ -25,18 +27,22 @@ interface Seed {
   old?: number;
   /** Narx tarixi: [necha kun oldingacha, narx], eskisidan yangisiga. */
   path: [number, number][];
+  /** Kunlik sotuv har narxda: `path` bilan bir xil tartibda. */
+  pace: number[];
+  rivals?: { seller: string; price: number; prev?: number; hours: number; out?: true }[];
 }
 
 const SEEDS: Seed[] = [
-  { title: "Ayollar ko'ylagi, uzun yengli", ru: "Женское платье с длинным рукавом", variant: "ko'k, M", variantRu: "синий, M", category: 14546, litres: 4, price: 79_000, cost: 50_000, sold: 34, stock: 41, path: [[59, 119_000], [24, 99_000], [9, 79_000]] },
-  { title: "Termos, po'lat, 1 litr", ru: "Термос стальной, 1 литр", variant: "kumushrang", variantRu: "серебристый", category: 11931, litres: 3, price: 109_000, cost: 58_000, sold: 22, stock: 18, old: 159_000, path: [[59, 119_000], [6, 109_000]] },
-  { title: "Bolalar shapkasi, jun", ru: "Детская шапка, шерсть", variant: "qizil, 4-6 yosh", variantRu: "красный, 4-6 лет", category: 11597, litres: 1, price: 39_000, cost: 17_500, sold: 51, stock: 64, path: [[59, 45_000], [18, 42_000], [5, 39_000]] },
-  { title: "Oshxona sochiqlari to'plami", ru: "Набор кухонных полотенец", variant: "5 dona", variantRu: "5 штук", category: 12674, litres: 2, price: 56_000, cost: 22_000, sold: 73, stock: 120, path: [[59, 56_000]] },
-  { title: "Telefon chexoli, shaffof", ru: "Чехол для телефона, прозрачный", variant: "universal", variantRu: "универсальный", category: 11937, litres: 1, price: 29_000, cost: 8_000, sold: 96, stock: 210, path: [[59, 32_000], [30, 29_000]] },
-  { title: "Simsiz quloqchin", ru: "Беспроводные наушники", variant: "oq", variantRu: "белый", category: 12980, litres: 1, price: 189_000, cost: 112_000, sold: 17, stock: 9, old: 229_000, path: [[59, 229_000], [12, 189_000]] },
-  { title: "Choyshablar to'plami, ikki kishilik", ru: "Комплект постельного белья, двуспальный", variant: "kulrang", variantRu: "серый", category: 13358, litres: 9, price: 249_000, cost: 148_000, sold: 12, stock: 15, path: [[59, 259_000], [20, 249_000]] },
-  { title: "Yumshoq o'yinchoq, ayiq", ru: "Мягкая игрушка, медведь", variant: "40 sm", variantRu: "40 см", category: 12336, litres: 14, price: 95_000, cost: null, sold: 8, stock: 22, path: [[59, 95_000]] },
-  { title: "Erkaklar futbolkasi, paxta", ru: "Мужская футболка, хлопок", variant: "qora, L", variantRu: "чёрный, L", category: 12147, litres: null, price: 69_000, cost: 31_000, sold: 45, stock: 77, path: [[59, 75_000], [27, 69_000]] },
+  { title: "Ayollar ko'ylagi, uzun yengli", ru: "Женское платье с длинным рукавом", variant: "ko'k, M", variantRu: "синий, M", category: 14546, litres: 4, price: 79_000, cost: 50_000, sold: 34, stock: 41, path: [[59, 119_000], [24, 99_000], [9, 79_000]], pace: [0.5, 0.9, 1.4] },
+  { title: "Termos, po'lat, 1 litr", ru: "Термос стальной, 1 литр", variant: "kumushrang", variantRu: "серебристый", category: 11931, litres: 3, price: 109_000, cost: 58_000, sold: 22, stock: 18, old: 159_000, path: [[59, 119_000], [6, 109_000]], pace: [0.7, 0.9],
+    rivals: [{ seller: "Namuna Idish", price: 104_000, prev: 112_000, hours: 2 }, { seller: "Uy Bezagi (namuna)", price: 118_000, hours: 5 }, { seller: "Oshxona 24 (namuna)", price: 129_000, hours: 20 }] },
+  { title: "Bolalar shapkasi, jun", ru: "Детская шапка, шерсть", variant: "qizil, 4-6 yosh", variantRu: "красный, 4-6 лет", category: 11597, litres: 1, price: 39_000, cost: 17_500, sold: 51, stock: 64, path: [[59, 45_000], [18, 42_000], [5, 39_000]], pace: [1.4, 1.7, 1.9], rivals: [{ seller: "Issiq Qish (namuna)", price: 33_000, prev: 41_000, hours: 3 }] },
+  { title: "Oshxona sochiqlari to'plami", ru: "Набор кухонных полотенец", variant: "5 dona", variantRu: "5 штук", category: 12674, litres: 2, price: 56_000, cost: 22_000, sold: 73, stock: 120, path: [[59, 56_000]], pace: [2.4] },
+  { title: "Telefon chexoli, shaffof", ru: "Чехол для телефона, прозрачный", variant: "universal", variantRu: "универсальный", category: 11937, litres: 1, price: 29_000, cost: 8_000, sold: 96, stock: 210, path: [[59, 32_000], [30, 29_000]], pace: [2.6, 3.2] },
+  { title: "Simsiz quloqchin", ru: "Беспроводные наушники", variant: "oq", variantRu: "белый", category: 12980, litres: 1, price: 189_000, cost: 112_000, sold: 17, stock: 9, old: 229_000, path: [[59, 229_000], [12, 189_000]], pace: [0.3, 0.7] },
+  { title: "Choyshablar to'plami, ikki kishilik", ru: "Комплект постельного белья, двуспальный", variant: "kulrang", variantRu: "серый", category: 13358, litres: 9, price: 249_000, cost: 148_000, sold: 12, stock: 15, path: [[59, 259_000], [20, 249_000]], pace: [0.4, 0.4] },
+  { title: "Yumshoq o'yinchoq, ayiq", ru: "Мягкая игрушка, медведь", variant: "40 sm", variantRu: "40 см", category: 12336, litres: 14, price: 95_000, cost: null, sold: 8, stock: 22, path: [[59, 95_000]], pace: [0.3] },
+  { title: "Erkaklar futbolkasi, paxta", ru: "Мужская футболка, хлопок", variant: "qora, L", variantRu: "чёрный, L", category: 12147, litres: null, price: 69_000, cost: 31_000, sold: 45, stock: 77, path: [[59, 75_000], [27, 69_000]], pace: [1.1, 1.6] },
 ];
 
 const dayBack = (now: Date, n: number) => tashkentDay(new Date(now.getTime() - n * 86_400_000));
@@ -48,7 +54,7 @@ export function demoShop(now = new Date(), lang: User["lang"] = "uz") {
     title: lang === "ru" ? s.ru : inScript(lang, s.title), variant: lang === "ru" ? s.variantRu : inScript(lang, s.variant),
     category_name: null, category_id: s.category, litres: s.litres, price: s.price, stock: s.stock,
     uzum_cost: null, uzum_commission: null, fact_commission: null, fact_logistics: null, fact_returns: null,
-    sold30: s.sold, old_price: s.old ?? null, discount_start: null, state: null, active: 1, muted: 0, seen_at: at,
+    sold30: s.sold, old_price: s.old ?? null, discount_start: null, state: null, active: 1, muted: 0, rule: "cheaper", seen_at: at,
     cost: s.cost, cost_at: s.cost === null ? null : at,
   }));
   const histories = new Map<number, PriceDay[]>(
@@ -61,7 +67,30 @@ export function demoShop(now = new Date(), lang: User["lang"] = "uz") {
       return [i + 1, days];
     }),
   );
-  return { user: { ...DEMO_USER, lang }, products, history: (id: number) => histories.get(id) ?? [], syncedAt: at };
+  const rivals = SEEDS.flatMap((s, i) =>
+    (s.rivals ?? []).map((r, n): Rival => {
+      const seen = new Date(now.getTime() - r.hours * 3_600_000).toISOString();
+      return { id: (i + 1) * 10 + n, product_id: i + 1, external_product: null, external_sku: null, url: null, title: products[i]!.title, seller: inScript(lang, r.seller), price: r.price, prev: r.prev ?? null, changed_at: r.prev ? seen : null, in_stock: r.out ? 0 : 1, source: "page", seen_at: seen };
+    }),
+  );
+  const changes = SEEDS.flatMap((s, i) =>
+    s.path.slice(1).map(([from, price], n): PriceChange => ({ id: (i + 1) * 10 + n, product_id: i + 1, was: s.path[n]![1], price, advised: null, day: dayBack(now, from), at: new Date(now.getTime() - from * 86_400_000).toISOString() })),
+  ).sort((a, b) => (a.day < b.day ? 1 : -1));
+  // Kunlik sotuv o'rtachadan tekis chiqariladi: tasodif yo'q, har ochilganda bir xil.
+  const sales = SEEDS.flatMap((s, i) => {
+    let carry = (i * 0.37) % 1;
+    return Array.from({ length: 59 }, (_, k): SalesDay => {
+      const back = 59 - k;
+      const at = s.path.findLastIndex(([from]) => from >= back);
+      const weekday = [0.8, 0.9, 1, 1, 1.1, 1.3, 0.9][(k + i) % 7]!;
+      carry += s.pace[at]! * weekday;
+      const sold = Math.floor(carry);
+      carry -= sold;
+      return { product_id: i + 1, day: dayBack(now, back), sold, price: s.path[at]![1] };
+    }).filter((d) => d.sold > 0);
+  });
+  const read = Array.from({ length: 59 }, (_, k) => ({ shop_id: 0, day: dayBack(now, 59 - k) }));
+  return { user: { ...DEMO_USER, lang }, products, history: (id: number) => histories.get(id) ?? [], rivals, changes, sales, read, syncedAt: at };
 }
 
 /** Namuna ogohlantirishlar namuna do'konning o'z hisobidan olinadi, alohida o'ylab topilmaydi. */
@@ -72,8 +101,14 @@ export function demoAlerts(now = new Date(), lang: User["lang"] = "uz"): Alert[]
   for (const i of board(shop.user, shop.products, shop.history).items) {
     const p = byId.get(i.id)!;
     const add = (kind: Alert["kind"], v: Partial<Alert>) =>
-      out.push({ id: out.length + 1, user_id: 0, product_id: p.id, shop_id: 0, kind, price: p.price, floor: null, profit: null, lowest: null, created_at: shop.syncedAt, sent_at: null, seen_at: null, title: p.title, variant: p.variant, ...v });
+      out.push({ id: out.length + 1, user_id: 0, product_id: p.id, shop_id: 0, kind, price: p.price, floor: null, profit: null, lowest: null, was: null, rival: null, advice: null, created_at: shop.syncedAt, sent_at: null, seen_at: null, title: p.title, variant: p.variant, ...v });
     if (i.state === "loss" || i.state === "attention") add(i.state, { floor: i.floor, profit: i.result!.profit });
+    const mine = shop.rivals.filter((r) => r.product_id === p.id);
+    const r = mine.find((x) => x.id === cheapest(mine.map(asPrice), now.getTime())?.id);
+    if (r?.prev && r.prev > r.price && r.price < p.price) {
+      const a = adviceFor(shop.user, p, mine, shop.changes.filter((c) => c.product_id === p.id), now);
+      add(a.kind === "below_floor" ? "rival_floor" : "rival", { was: r.prev, rival: r.price, advice: advisedPrice(a), profit: a.kind === "move" ? a.profit : null, floor: a.kind === "below_floor" ? a.price : null, created_at: r.seen_at });
+    }
     if (i.oldPrice === "too_high") add("old_price", { price: p.old_price, lowest: oldPriceOf(p, shop.history(p.id)).lowest });
   }
   return out;

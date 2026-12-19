@@ -1,0 +1,163 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { outgoing } from "@/bot/alerts";
+import { openDb, type Db } from "@/db";
+import { createLocalUser, ownerRepo, RIVALS_MAX, userByTelegram } from "@/db/repo";
+import { demoAlerts, demoShop } from "@/demo";
+import { statistics, statsFrom } from "@/server/stats";
+import { readLink, recordRival } from "@/server/watch";
+import { dueShops, raiseAlerts, syncShop } from "@/sync/shop";
+import type { UzumReader } from "@/uzum/client";
+
+const day = (s: string, h = 10) => new Date(`2026-12-${s}T${String(h - 5).padStart(2, "0")}:00:00Z`);
+let price = 100_000;
+let stock = 5;
+let sold: (from: Date) => number = () => 0;
+const reader = {
+  shops: async () => [],
+  products: async () => [{ productId: 1, title: "Termos", category: null, commission: null, skuList: [{ skuId: 11, skuTitle: null, skuFullTitle: null, characteristics: "ko'k", price, purchasePrice: 50_000, commission: 15, archived: false, quantityActive: stock, quantityFbs: 0 }] }],
+  sales: async (_: number, from: Date, to: Date) => {
+    if (to.getTime() - from.getTime() > 2 * 86_400_000) return [];
+    const n = sold(from);
+    return n ? [{ skuId: 11, amount: n, amountReturns: 0, sellPrice: price, commission: 15_000 * n, logisticDeliveryFee: 6_000 * n, sellerProfit: (price - 21_000) * n }] : [];
+  },
+} as unknown as UzumReader;
+
+let db: Db;
+let alice: number;
+const repo = (now = day("19")) => ownerRepo(db, alice, () => now.toISOString());
+const sync = (now: Date) => syncShop(db, repo().shops()[0]!, { reader, now });
+const other = { external_product: 777, external_sku: null, url: "https://uzum.uz/uz/product/x-777", title: "Begona", seller: "Do'kon B", in_stock: true, source: "page" } as const;
+
+beforeEach(async () => {
+  [price, stock, sold] = [100_000, 5, () => 0];
+  db = openDb(":memory:");
+  alice = userByTelegram(db, 5).id;
+  repo().saveShop(10, "Do'kon", "shifr");
+  await sync(day("19"));
+});
+const product = () => repo().products()[0]!;
+
+describe("raqobatchi narxi", () => {
+  it("qo'shiladi, tarixi va oldingi narxi saqlanadi, ikki marta qo'shilmaydi", () => {
+    const id = repo(day("17")).addRival(product().id, { ...other, price: 98_000 })!;
+    expect(repo(day("18")).addRival(product().id, { ...other, price: 96_000 })).toBe(id);
+    expect(recordRival(db, alice, id, { price: 96_000, in_stock: true, source: "page" }, day("19"))).toBe(true);
+    expect(repo().rivals()).toHaveLength(1);
+    expect(repo().rival(id)).toMatchObject({ price: 96_000, prev: 98_000, changed_at: day("18").toISOString(), seen_at: day("19").toISOString() });
+    expect(repo().rivalHistory(id).map((d) => d.last)).toEqual([98_000, 96_000, 96_000]);
+  });
+  it("bir tovarga chegaradan ko'p qo'shilmaydi", () => {
+    const ids = Array.from({ length: RIVALS_MAX + 2 }, (_, i) => repo().addRival(product().id, { ...other, external_product: 800 + i, price: 90_000 }));
+    expect(ids.filter((x) => x === null)).toHaveLength(2);
+  });
+  it("arzonlashsa bitta xabar va tavsiya chiqadi, qo'lda yozilgan narx uchun chiqmaydi", () => {
+    const id = repo(day("18")).addRival(product().id, { ...other, price: 99_000 })!;
+    recordRival(db, alice, id, { price: 90_000, in_stock: true, source: "page" }, day("19"));
+    recordRival(db, alice, id, { price: 90_000, in_stock: true, source: "page" }, day("19", 11));
+    recordRival(db, alice, id, { price: 88_000, in_stock: true, source: "hand" }, day("19", 12));
+    const list = repo().alerts();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ kind: "rival", was: 99_000, rival: 90_000, price: 100_000, advice: 89_100 });
+    const { reply } = outgoing(db, day("19", 13))[0]!;
+    expect(reply.text).toContain("raqobatchi arzonlashtirdi");
+    expect(reply.buttons![0]).toContainEqual({ text: "Tavsiya narxni nusxalash", copy: "89100" });
+  });
+  it("sizdan qimmat, bir foizdan kam tushgan, sotuvda yo'q yoki kuzatilmayotgan holatda xabar yo'q", () => {
+    const run = (from: number, to: number, in_stock = true) => {
+      const id = repo(day("18")).addRival(product().id, { ...other, external_product: from, price: from })!;
+      recordRival(db, alice, id, { price: to, in_stock, source: "page" }, day("19"));
+      repo().removeRival(id);
+    };
+    run(130_000, 110_000);
+    run(99_000, 98_500);
+    run(99_000, 80_000, false);
+    repo().muteProduct(product().id, true);
+    run(99_000, 90_000);
+    expect(repo().alerts()).toEqual([]);
+  });
+  it("40 foiz tushsa tekshirishni so'raydi, tasdiqlansa tavsiya beradi", () => {
+    const id = repo(day("18")).addRival(product().id, { ...other, price: 150_000 })!;
+    recordRival(db, alice, id, { price: 88_000, in_stock: true, source: "service" }, day("19"));
+    expect(repo().alerts()[0]!.kind).toBe("rival_sharp");
+    expect(repo().trustRival(id)).toBe(true);
+    expect(repo().rival(id)!.prev).toBeNull();
+  });
+  it("begona odam ko'rmaydi va o'zgartira olmaydi", () => {
+    const id = repo().addRival(product().id, { ...other, price: 90_000 })!;
+    const bob = createLocalUser(db);
+    const b = ownerRepo(db, bob);
+    expect([b.rivals(), b.rival(id), b.rivalHistory(id), b.changes(), b.sales("2000"), b.salesRead("2000")]).toEqual([[], undefined, [], [], [], []]);
+    expect([b.removeRival(id), b.trustRival(id), b.setRule(product().id, "keep"), b.addRival(product().id, { ...other, price: 1 }), recordRival(db, bob, id, { price: 1, in_stock: true, source: "page" })]).toEqual([false, false, false, null, false]);
+    expect(repo().rival(id)!.price).toBe(90_000);
+  });
+  it("do'kon uzilsa, hammasi birga o'chadi", async () => {
+    repo().addRival(product().id, { ...other, price: 90_000 });
+    price = 95_000;
+    sold = () => 2;
+    await sync(day("20"));
+    for (const t of ["rivals", "rival_days", "price_changes", "sales_days", "sales_read"]) expect((db.prepare(`SELECT count(*) n FROM ${t}`).get() as { n: number }).n, t).toBeGreaterThan(0);
+    repo().removeShop(repo().shops()[0]!.id);
+    for (const t of ["rivals", "rival_days", "price_changes", "sales_days", "sales_read"]) expect(db.prepare(`SELECT count(*) n FROM ${t}`).get(), t).toEqual({ n: 0 });
+  });
+});
+
+describe("o'z narxi va sotuvi", () => {
+  it("narx o'zgarishi o'sha paytdagi tavsiya bilan yoziladi", async () => {
+    repo().addRival(product().id, { ...other, price: 95_000 });
+    price = 94_000;
+    await sync(day("19", 12));
+    await sync(day("19", 13));
+    expect(repo().changes()).toMatchObject([{ was: 100_000, price: 94_000, advised: 94_000, day: "2026-12-19" }]);
+  });
+  it("sotuv kunma-kun yig'iladi: bir safarda 5 kun, o'qilgan kun qayta so'ralmaydi", async () => {
+    sold = () => 3;
+    await sync(day("19", 12));
+    expect(repo().salesRead("2000")).toHaveLength(10);
+    for (let h = 13; h < 24; h++) await sync(day("19", h));
+    expect(repo().salesRead("2000")).toHaveLength(60);
+    expect(repo().salesRead("2000").at(-1)!.day).toBe("2026-12-18");
+    expect(repo().sales("2026-12-01")[0]).toMatchObject({ sold: 3, price: 100_000 });
+  });
+  it("7 kunlik foyda haqiqiy sotuvdan chiqadi; yig'ilmagan bo'lsa, raqam aytilmaydi", async () => {
+    const stats = () => statistics({ user: repo().user()!, products: repo().products(), history: (id) => repo().history(id), changes: repo().changes(), sales: repo().sales(statsFrom(day("19"))), read: repo().salesRead(statsFrom(day("19"))) }, day("19"));
+    expect(stats().week).toBeNull();
+    db.prepare("DELETE FROM sales_read").run();
+    sold = (d) => (d >= new Date("2026-12-11T19:00:00Z") ? 2 : 1);
+    for (let h = 12; h < 16; h++) await sync(day("19", h));
+    const s = stats();
+    expect(s.week!.missed).toBe(0);
+    expect(s.week!.sum).toBe(s.top[0]!.kept);
+    expect(s.week!.sum).toBe(s.week!.before! * 2);
+    expect(s.top[0]!.sold).toBe(14);
+  });
+  it("har soatda o'qiladi, Uzum cheklasa 6 soat kutiladi", () => {
+    const at = (h: number) => dueShops(db, day("19").getTime() + h * 3_600_000).length;
+    expect([at(0.5), at(1.1)]).toEqual([0, 1]);
+    db.prepare("UPDATE shops SET status = 'rate_limited'").run();
+    expect([at(1.1), at(6.1)]).toEqual([0, 1]);
+  });
+  it("jimgina qayta hisoblash xabar yaratmaydi", () => expect(raiseAlerts(db, repo().shops()[0]!, "x", true)).toBe(0));
+});
+
+describe("Uzum havolasi", () => {
+  it.each([
+    ["https://uzum.uz/ru/product/zhenskoe-kolco-2698152?skuId=9875277&utm_source=x", 2698152, 9875277, "https://uzum.uz/ru/product/zhenskoe-kolco-2698152?skuId=9875277", "zhenskoe kolco"],
+    ["Mana: uzum.uz/uz/product/termos-1-litr-55 zo'r", 55, null, "https://uzum.uz/uz/product/termos-1-litr-55", "termos 1 litr"],
+    ["https://www.uzum.uz/product/123/", 123, null, "https://uzum.uz/product/123", ""],
+  ])("%s", (text, product, sku, url, name) => expect(readLink(text)).toEqual({ product, sku, url, name }));
+  it.each(["", "https://uzum.uz/", "https://uzum.uz.evil.com/product/x-5", "https://evil.com/?u=https:uzum.uz/product/x-5", "https://uzum.uz/uz/category/kiyim-77", "https://uzum.uz@evil.com/product/x-5", "javascript:alert(1)//uzum.uz/product/x", "https://uzum.uz/product/x-0"])("rad: %s", (text) => {
+    const got = readLink(text);
+    if (got) expect(got.url).toMatch(/^https:\/\/uzum\.uz\//);
+    if (!text.includes("evil.com/?u")) expect(got).toBeNull();
+  });
+});
+
+it("namunada ham hamma holat bor: foydali tavsiya, ergashmaslik, tahlil", () => {
+  const now = new Date("2026-12-19T10:00:00Z");
+  const s = statistics(demoShop(now), now);
+  expect(s.week!.sum).toBeGreaterThan(0);
+  expect(s.best.length).toBeGreaterThan(0);
+  expect(s.changes.some((c) => c.effect)).toBe(true);
+  expect(s.low.length).toBeGreaterThan(0);
+  expect(new Set(demoAlerts(now).map((a) => a.kind))).toEqual(new Set(["loss", "attention", "old_price", "rival", "rival_floor"]));
+});

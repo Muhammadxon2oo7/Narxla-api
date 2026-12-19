@@ -1,6 +1,7 @@
 import type { Db } from "@/db";
 import type { Alert, User } from "@/db/repo";
 import { translator } from "@/i18n";
+import { alertText } from "@/i18n/alert";
 import { bold, esc, type Button, type Reply } from "./flow";
 
 type Waiting = Alert & Pick<User, "lang" | "digest" | "quiet_from" | "quiet_to"> & { telegram_id: number };
@@ -49,23 +50,21 @@ export function outgoing(db: Db, now = new Date()): Outgoing[] {
   });
 }
 
-const varsOf = (lang: User["lang"], a: Waiting) => {
-  const sum = (n: number | null) => (n === null ? "" : translator(lang).som(Math.abs(n)));
-  return { title: a.title ?? "", price: sum(a.price), floor: sum(a.floor), profit: sum(a.profit), lowest: sum(a.lowest) };
-};
 function listOf(lang: User["lang"], all: Waiting[]): Reply {
   const t = translator(lang);
-  const shown = all.slice(0, 10).map((a) => esc(t(`alerts.${a.kind}`, varsOf(lang, a))));
+  const shown = all.slice(0, 10).map((a) => esc(alertText(t, a).head));
   const more = all.length - shown.length;
   return { text: [bold(t("bot.alerts.many", { n: all.length })), ...shown, ...(more > 0 ? [esc(t("bot.alerts.more", { n: more }))] : [])].join("\n"), buttons: [[{ text: t("bot.open"), page: "/tg" }]] };
 }
 function oneOf(lang: User["lang"], a: Waiting): Reply {
   const t = translator(lang);
-  const vars = varsOf(lang, a);
+  const { head, text } = alertText(t, a);
   const buttons: Button[][] = [[{ text: t(a.product_id ? "bot.more" : "bot.open"), page: a.product_id ? `/tg?to=/dokon/${a.product_id}` : "/tg" }]];
-  if (a.floor && a.kind !== "old_price") buttons[0]!.push({ text: t("bot.copy"), copy: String(a.floor) });
+  // Nusxalash tugmasi doim bitta: tavsiya bo'lsa o'sha, bo'lmasa eng past narx.
+  if (a.advice && a.kind === "rival") buttons[0]!.push({ text: t("bot.copy.advice"), copy: String(a.advice) });
+  else if (a.floor && a.kind !== "old_price") buttons[0]!.push({ text: t("bot.copy"), copy: String(a.floor) });
   if (a.product_id) buttons.push([{ text: t("bot.mute"), data: `q:${a.product_id}` }]);
-  return { text: `${bold(t(`alerts.${a.kind}`, vars))}\n${esc(t(`alerts.${a.kind}.text`, vars))}`, buttons };
+  return { text: `${bold(head)}\n${esc(text)}`, buttons };
 }
 
 export function markSent(db: Db, ids: number[], now = new Date()) {

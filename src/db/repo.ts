@@ -1,10 +1,14 @@
+import type { RivalPrice, Rule } from "@/core/advice";
 import type { Bp, Som } from "@/core/money";
 import type { PayoutKey, TaxRegime } from "@/tariffs";
+import { tashkentDay } from "@/tariffs";
 import { scrub, type Db } from "./index";
 
 export type Lang = "uz" | "uzc" | "ru";
 export type ShopStatus = "new" | "ok" | "bad_key" | "rate_limited" | "unavailable" | "changed";
-export type AlertKind = "loss" | "attention" | "old_price" | "sync";
+export type AlertKind = "loss" | "attention" | "old_price" | "sync" | "rival" | "rival_floor" | "rival_sharp";
+/** hand: odam yozgan. page: odam brauzerida ochgan Uzum sahifasidan. service: ulangan ma'lumot xizmatidan. */
+export type RivalSource = "hand" | "page" | "service";
 
 export interface User {
   id: number;
@@ -58,6 +62,7 @@ export interface Product {
   active: number;
   /** 1: bu tovar haqida xabar berilmaydi. */
   muted: number;
+  rule: Rule;
   seen_at: string;
   /** Egasi kiritgan oxirgi tannarx. */
   cost: Som | null;
@@ -68,6 +73,36 @@ export interface PriceDay {
   low: Som;
   high: Som;
   last: Som;
+  /** Kun davomida eng ko'p qoldiq; noma'lum bo'lsa null. */
+  stock?: number | null;
+}
+export interface Rival extends Omit<RivalPrice, "in_stock"> {
+  id: number;
+  product_id: number;
+  external_product: number | null;
+  external_sku: number | null;
+  title: string;
+  seller: string | null;
+  url: string | null;
+  in_stock: number;
+  source: RivalSource;
+}
+export interface PriceChange {
+  id: number;
+  product_id: number;
+  was: Som;
+  price: Som;
+  /** O'zgarishdan oldin turgan tavsiya. */
+  advised: Som | null;
+  day: string;
+  at: string;
+}
+export interface SalesDay {
+  product_id: number;
+  day: string;
+  sold: number;
+  /** Shu kungi haqiqiy sotuv narxi; aniq bo'lmasa null. */
+  price: Som | null;
 }
 export interface Alert {
   id: number;
@@ -79,6 +114,10 @@ export interface Alert {
   floor: Som | null;
   profit: Som | null;
   lowest: Som | null;
+  /** Raqobatchining oldingi va hozirgi narxi, shunga qarab tavsiya. */
+  was: Som | null;
+  rival: Som | null;
+  advice: Som | null;
   created_at: string;
   sent_at: string | null;
   seen_at: string | null;
@@ -90,6 +129,13 @@ const WITH_COST = /* sql */ `
   SELECT p.*, c.cost, c.created_at AS cost_at FROM products p
   JOIN shops s ON s.id = p.shop_id
   LEFT JOIN costs c ON c.id = (SELECT id FROM costs WHERE product_id = p.id ORDER BY id DESC LIMIT 1)`;
+
+const RIVALS = "SELECT r.* FROM rivals r JOIN products p ON p.id = r.product_id JOIN shops s ON s.id = p.shop_id";
+export const RIVALS_MAX = 10;
+const rivalDay = (db: Db, id: number, price: Som, at: string) =>
+  void db
+    .prepare("INSERT INTO rival_days (rival_id, day, low, high, last) VALUES (@id, @day, @price, @price, @price) ON CONFLICT (rival_id, day) DO UPDATE SET low = min(low, @price), high = max(high, @price), last = @price")
+    .run({ id, price, day: tashkentDay(new Date(at)) });
 
 /**
  * Foydalanuvchi ma'lumotiga yagona kirish yo'li.
@@ -151,8 +197,72 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
     },
     history: (productId: number, days = 60): PriceDay[] =>
       owns(productId)
-        ? (db.prepare("SELECT day, low, high, last FROM price_days WHERE product_id = ? ORDER BY day DESC LIMIT ?").all(productId, days) as PriceDay[]).reverse()
+        ? (db.prepare("SELECT day, low, high, last, stock FROM price_days WHERE product_id = ? ORDER BY day DESC LIMIT ?").all(productId, days) as PriceDay[]).reverse()
         : [],
+    setRule: (productId: number, rule: Rule) => owns(productId) && db.prepare("UPDATE products SET rule = ? WHERE id = ?").run(rule, productId).changes > 0,
+
+    rivals: (productId?: number) =>
+      db
+        .prepare(`${RIVALS} WHERE s.user_id = ? ${productId === undefined ? "" : "AND r.product_id = ?"} ORDER BY r.price, r.id`)
+        .all(...(productId === undefined ? [userId] : [userId, productId])) as Rival[],
+    rival: (id: number) => db.prepare(`${RIVALS} WHERE r.id = ? AND s.user_id = ?`).get(id, userId) as Rival | undefined,
+    /** Yangi raqobatchi. Bir tovarga 10 tagacha. Shu Uzum tovari allaqachon bo'lsa, o'shaning o'zi qaytadi. */
+    addRival(productId: number, v: { external_product: number | null; external_sku: number | null; url: string | null; title: string; seller: string | null; price: Som; in_stock: boolean; source: RivalSource }): number | null {
+      if (!owns(productId)) return null;
+      return db.transaction(() => {
+        const same = v.external_product === null ? undefined : (db.prepare("SELECT id FROM rivals WHERE product_id = ? AND external_product = ? AND external_sku IS ?").get(productId, v.external_product, v.external_sku) as { id: number } | undefined);
+        if (same) {
+          this.seeRival(same.id, v);
+          return same.id;
+        }
+        if ((db.prepare("SELECT count(*) n FROM rivals WHERE product_id = ?").get(productId) as { n: number }).n >= RIVALS_MAX) return null;
+        const id = Number(
+          db
+            .prepare("INSERT INTO rivals (product_id, external_product, external_sku, url, title, seller, price, in_stock, source, seen_at, created_at) VALUES (@p, @external_product, @external_sku, @url, @title, @seller, @price, @in_stock, @source, @at, @at)")
+            .run({ ...v, in_stock: v.in_stock ? 1 : 0, p: productId, at: now() }).lastInsertRowid,
+        );
+        rivalDay(db, id, v.price, now());
+        return id;
+      })();
+    },
+    /** Raqobatchining yangi ko'rilgan narxi. Qaytadi: narx o'zgargan bo'lsa, oldingisi. */
+    seeRival(id: number, v: { price: Som; in_stock: boolean; source: RivalSource; title?: string; seller?: string | null }): { was: Som } | null {
+      const r = this.rival(id);
+      if (!r) return null;
+      const at = now();
+      const changed = r.price !== v.price;
+      db.transaction(() => {
+        db.prepare(
+          `UPDATE rivals SET price = @price, in_stock = @in_stock, source = @source, seen_at = @at, title = coalesce(@title, title), seller = coalesce(@seller, seller)
+           ${changed ? ", prev = @was, changed_at = @at" : ""} WHERE id = @id`,
+        ).run({ price: v.price, in_stock: v.in_stock ? 1 : 0, source: v.source, title: v.title ?? null, seller: v.seller ?? null, id, at, ...(changed && { was: r.price }) });
+        rivalDay(db, id, v.price, at);
+      })();
+      return changed ? { was: r.price } : null;
+    },
+    /** Egasi keskin tushgan narxni tekshirib, to'g'ri deb tasdiqladi. */
+    trustRival: (id: number) => db.prepare("UPDATE rivals SET prev = NULL WHERE id = ? AND product_id IN (SELECT p.id FROM products p JOIN shops s ON s.id = p.shop_id WHERE s.user_id = ?)").run(id, userId).changes > 0,
+    removeRival: (id: number) => db.prepare("DELETE FROM rivals WHERE id = ? AND product_id IN (SELECT p.id FROM products p JOIN shops s ON s.id = p.shop_id WHERE s.user_id = ?)").run(id, userId).changes > 0,
+    rivalHistory: (id: number, days = 30) =>
+      (db
+        .prepare("SELECT d.day, d.low, d.high, d.last FROM rival_days d JOIN rivals r ON r.id = d.rival_id JOIN products p ON p.id = r.product_id JOIN shops s ON s.id = p.shop_id WHERE d.rival_id = ? AND s.user_id = ? ORDER BY d.day DESC LIMIT ?")
+        .all(id, userId, days) as PriceDay[]).reverse(),
+
+    changes: (limit = 100, productId?: number) =>
+      db
+        .prepare(
+          `SELECT c.* FROM price_changes c JOIN products p ON p.id = c.product_id JOIN shops s ON s.id = p.shop_id
+           WHERE s.user_id = ? ${productId === undefined ? "" : "AND c.product_id = ?"} ORDER BY c.id DESC LIMIT ?`,
+        )
+        .all(...(productId === undefined ? [userId, limit] : [userId, productId, limit])) as PriceChange[],
+    /** Kunlik sotuv. Faqat to'liq o'qilgan kunlar; sotuv bo'lmagan kun qator bermaydi. */
+    sales: (from: string) =>
+      db
+        .prepare("SELECT d.product_id, d.day, d.sold, d.price FROM sales_days d JOIN products p ON p.id = d.product_id JOIN shops s ON s.id = p.shop_id WHERE s.user_id = ? AND d.day >= ? ORDER BY d.day")
+        .all(userId, from) as SalesDay[],
+    salesRead: (from: string) =>
+      db.prepare("SELECT r.shop_id, r.day FROM sales_read r JOIN shops s ON s.id = r.shop_id WHERE s.user_id = ? AND r.day >= ? ORDER BY r.day").all(userId, from) as { shop_id: number; day: string }[],
+
     alerts: (limit = 50) =>
       db
         .prepare("SELECT a.*, p.title, p.variant FROM alerts a LEFT JOIN products p ON p.id = a.product_id WHERE a.user_id = ? ORDER BY a.id DESC LIMIT ?")

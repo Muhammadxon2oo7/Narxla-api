@@ -1,13 +1,15 @@
+import { advisedPrice } from "@/core/advice";
 import { judge } from "@/core/portfolio";
 import type { Db } from "@/db";
-import { ownerRepo, type AlertKind, type Shop, type User } from "@/db/repo";
+import { ownerRepo, type AlertKind, type Product, type Shop, type User } from "@/db/repo";
 import { needsRotation, seal, unseal } from "@/server/crypto";
 import { resolveInputs } from "@/server/inputs";
 import { oldPriceOf } from "@/server/board";
 import { log } from "@/server/log";
+import { adviceFor } from "@/server/watch";
 import { categories, tashkentDay } from "@/tariffs";
 import { createUzumReader, UzumError, type UzumReader } from "@/uzum/client";
-import { percentToBp, saleFacts } from "@/uzum/facts";
+import { percentToBp, saleFacts, type SaleFacts } from "@/uzum/facts";
 
 export const keyContext = (userId: number, externalShopId: number) => `uzum:${userId}:${externalShopId}`;
 
@@ -33,6 +35,36 @@ export interface SyncResult {
 }
 
 class ShopGone extends Error {}
+
+const DAY = 86_400_000;
+const SALES_DAYS = 60;
+/**
+ * Sotuvni kunlarga bo'lib o'qiydi: kechadan orqaga, bir safarda ko'pi bilan 5 kun.
+ * Shunda 60 kunlik tarix bir necha soatda yig'iladi va Uzumga birdan ko'p so'rov ketmaydi.
+ * Oxirgi 3 kun kuniga bir marta qayta o'qiladi: buyurtma kechroq rasmiylashishi mumkin.
+ */
+async function dailySales(db: Db, shopId: number, reader: UzumReader, externalId: number, now: Date): Promise<{ day: string; sold: Map<number, SaleFacts> }[]> {
+  const read = new Map((db.prepare("SELECT day, read_at FROM sales_read WHERE shop_id = ?").all(shopId) as { day: string; read_at: string }[]).map((r) => [r.day, r.read_at]));
+  const wanted: string[] = [];
+  for (let back = 1; back <= SALES_DAYS && wanted.length < 5; back++) {
+    const day = tashkentDay(new Date(now.getTime() - back * DAY));
+    const at = read.get(day);
+    if (!at || (back <= 3 && now.getTime() - Date.parse(at) > 20 * 3_600_000)) wanted.push(day);
+  }
+  const out: { day: string; sold: Map<number, SaleFacts> }[] = [];
+  for (const day of wanted) {
+    const start = new Date(`${day}T00:00:00+05:00`);
+    try {
+      const list = await reader.sales(externalId, start, new Date(start.getTime() + DAY - 1));
+      out.push({ day, sold: new Map(list.map((s) => [s.skuId, saleFacts(s)])) });
+    } catch (e) {
+      // Kunlik sotuv qo'shimcha ma'lumot: ochilmasa, narxlar baribir yoziladi.
+      if (e instanceof UzumError && e.kind !== "bad_key") break;
+      throw e;
+    }
+  }
+  return out;
+}
 
 /** Bitta do'konni o'qiydi. Qayta ishga tushsa ham natija bir xil: hamma yozuv takrorga chidamli. */
 export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReader; now?: Date } = {}): Promise<SyncResult> {
@@ -64,13 +96,15 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
       reader = createUzumReader(key);
     }
     const products = await reader.products(shop.external_id);
-    const from = new Date(now.getTime() - 30 * 86_400_000);
+    const from = new Date(now.getTime() - 30 * DAY);
     // Sotuvlar ochilmasa ham narxlar yangilanadi: sotuv soni shunchaki "noma'lum" bo'lib qoladi.
     const sales = await reader.sales(shop.external_id, from, now).catch((e: unknown) => {
       if (e instanceof UzumError && e.kind !== "bad_key") return null;
       throw e;
     });
     const facts = new Map((sales ?? []).map((s) => [s.skuId, saleFacts(s)]));
+
+    const days = await dailySales(db, shop.id, reader, shop.external_id, now);
 
     const upsert = db.prepare(/* sql */ `
       INSERT INTO products (shop_id, marketplace, external_product, external_sku, title, variant, category_name, category_id, price, stock,
@@ -87,35 +121,53 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
         sold30 = excluded.sold30, active = 1, seen_at = excluded.seen_at
       RETURNING id`);
     const point = db.prepare(/* sql */ `
-      INSERT INTO price_days (product_id, day, low, high, last) VALUES (@id, @day, @price, @price, @price)
-      ON CONFLICT (product_id, day) DO UPDATE SET low = min(low, @price), high = max(high, @price), last = @price`);
+      INSERT INTO price_days (product_id, day, low, high, last, stock) VALUES (@id, @day, @price, @price, @price, @stock)
+      ON CONFLICT (product_id, day) DO UPDATE SET low = min(low, @price), high = max(high, @price), last = @price,
+        stock = CASE WHEN stock IS NULL THEN @stock WHEN @stock IS NULL THEN stock ELSE max(stock, @stock) END`);
+    const moved = db.prepare("INSERT INTO price_changes (product_id, was, price, advised, day, at) VALUES (?, ?, ?, ?, ?, ?)");
+    const soldOn = db.prepare("INSERT INTO sales_days (product_id, day, sold, price) VALUES (?, ?, ?, ?) ON CONFLICT (product_id, day) DO UPDATE SET sold = excluded.sold, price = coalesce(excluded.price, price)");
+    const dayRead = db.prepare("INSERT INTO sales_read (shop_id, day, read_at) VALUES (?, ?, ?) ON CONFLICT (shop_id, day) DO UPDATE SET read_at = excluded.read_at");
 
     let count = 0;
     db.transaction(() => {
       if (!still()) throw new ShopGone();
+      const repo = ownerRepo(db, shop.user_id);
+      const user = repo.user()!;
+      const before = new Map(repo.products().filter((p) => p.shop_id === shop.id).map((p): [number, Product] => [p.external_sku, p]));
+      const today = tashkentDay(now);
       db.prepare("UPDATE products SET active = 0 WHERE shop_id = ?").run(shop.id);
       for (const p of products) {
         for (const s of p.skuList) {
           if (s.price === null || s.price <= 0 || s.archived) continue;
           const f = facts.get(s.skuId);
           const shipped = f ? f.sold + f.returned : 0;
+          const stock = s.quantityActive === null && s.quantityFbs === null ? null : (s.quantityActive ?? 0) + (s.quantityFbs ?? 0);
+          const old = before.get(s.skuId);
+          // Narxni egasi o'zgartirgan. O'sha paytdagi tavsiya bilan birga yozib qo'yamiz: keyin natijasini ko'rsatamiz.
+          if (old && old.price !== s.price) moved.run(old.id, old.price, s.price, advisedPrice(adviceFor(user, old, repo.rivals(old.id), repo.changes(20, old.id), now)), today, at);
           const { id } = upsert.get({
             shop: shop.id, product: p.productId, sku: s.skuId,
             title: (p.title ?? s.skuFullTitle ?? s.skuTitle ?? `SKU ${s.skuId}`).slice(0, 300),
             variant: (s.characteristics ?? s.skuTitle)?.slice(0, 200) ?? null,
             categoryName: p.category, categoryId: categoryByName(p.category), price: s.price,
-            stock: s.quantityActive === null && s.quantityFbs === null ? null : (s.quantityActive ?? 0) + (s.quantityFbs ?? 0),
+            stock,
             uzumCost: s.purchasePrice, uzumCommission: percentToBp(s.commission ?? p.commission),
             factCommission: f?.commission ?? null, factLogistics: f?.logistics ?? null,
             // 20 tadan kam jo'natmada qaytish ulushi tasodifga bog'liq, taxmin ishonchliroq.
             factReturns: f && shipped >= 20 ? Math.min(9_000, Math.round((f.returned * 10_000) / shipped)) : null,
             sold30: sales === null ? null : (f?.sold ?? 0), at,
           }) as { id: number };
-          point.run({ id, day: tashkentDay(now), price: s.price });
+          point.run({ id, day: today, price: s.price, stock });
+          for (const d of days) {
+            const f = d.sold.get(s.skuId);
+            if (f) soldOn.run(id, d.day, f.sold, f.price);
+          }
           count++;
         }
       }
-      db.prepare("DELETE FROM price_days WHERE day < ?").run(tashkentDay(new Date(now.getTime() - 400 * 86_400_000)));
+      for (const d of days) dayRead.run(shop.id, d.day, at);
+      const yearAgo = tashkentDay(new Date(now.getTime() - 400 * DAY));
+      for (const table of ["price_days", "sales_days", "sales_read", "rival_days"]) db.prepare(`DELETE FROM ${table} WHERE day < ?`).run(yearAgo);
     })();
     const alerts = raiseAlerts(db, shop, at);
     return finish("ok", count, alerts);
@@ -164,9 +216,10 @@ export function raiseAlerts(db: Db, shop: Pick<Shop, "id" | "user_id">, at: stri
 }
 
 const HOUR = 3_600_000;
-/** Kuniga 4 marta. Xato bo'lsa, navbatdagi urinish ham shu oraliqda; kalit noto'g'ri bo'lsa, egasi yangilaguncha to'xtaydi. */
-export function dueShops(db: Db, now = Date.now(), everyMs = 6 * HOUR): Shop[] {
+/** Har soatda. Uzum "ko'p so'radingiz" desa, 6 soat kutiladi; kalit noto'g'ri bo'lsa, egasi yangilaguncha to'xtaydi. */
+export function dueShops(db: Db, now = Date.now()): Shop[] {
+  const ago = (hours: number) => new Date(now - hours * HOUR).toISOString();
   return db
-    .prepare("SELECT * FROM shops WHERE status != 'bad_key' AND (tried_at IS NULL OR tried_at < ?) ORDER BY coalesce(tried_at, '') LIMIT 20")
-    .all(new Date(now - everyMs).toISOString()) as Shop[];
+    .prepare("SELECT * FROM shops WHERE status != 'bad_key' AND (tried_at IS NULL OR tried_at < CASE status WHEN 'rate_limited' THEN ? ELSE ? END) ORDER BY coalesce(tried_at, '') LIMIT 20")
+    .all(ago(6), ago(1)) as Shop[];
 }

@@ -2,8 +2,10 @@ import { suggest } from "@/core/scenarios";
 import { checkOldPrice, guessDiscountStart, type OldPriceCheck } from "@/core/oldPrice";
 import { summarize, type ItemState } from "@/core/portfolio";
 import type { CostInputs, Breakdown } from "@/core/calc";
-import type { PriceDay, Product, User } from "@/db/repo";
+import type { Advice, Rule } from "@/core/advice";
+import type { PriceChange, PriceDay, Product, Rival, User } from "@/db/repo";
 import { resolveInputs, type Resolved } from "./inputs";
+import { adviceFor, rivalView, today, type RivalView } from "./watch";
 
 export interface ItemView {
   id: number;
@@ -21,6 +23,8 @@ export interface ItemView {
   approximate: boolean;
   oldPrice: OldPriceCheck["status"];
   trend: number[];
+  /** Shu tovardan arzon sotayotgan eng arzon raqobatchi. */
+  rival: number | null;
 }
 export interface BoardView {
   items: ItemView[];
@@ -37,7 +41,7 @@ export function oldPriceOf(p: Product, history: PriceDay[]): OldPriceCheck {
   return checkOldPrice(days, p.price, p.old_price, p.discount_start ?? guessDiscountStart(days, p.price));
 }
 
-export function board(user: User, products: Product[], historyOf: (id: number) => PriceDay[]): BoardView {
+export function board(user: User, products: Product[], historyOf: (id: number) => PriceDay[], rivals?: Map<number, { rival: number | null }>): BoardView {
   const resolved = new Map(products.map((p) => [p.id, resolveInputs(p, user)]));
   const summary = summarize(products.map((p) => ({ id: String(p.id), price: p.price, inputs: resolved.get(p.id)!.inputs, sold30: p.sold30 })));
   const byId = new Map(products.map((p) => [String(p.id), p]));
@@ -64,6 +68,7 @@ export function board(user: User, products: Product[], historyOf: (id: number) =
       approximate: r.approximate,
       oldPrice,
       trend: history.slice(-30).map((d) => d.last),
+      rival: rivals?.get(p.id)?.rival ?? null,
     };
   });
   return { items, counts: summary.counts, left30: summary.left30, covered: summary.coveredItems, oldPriceRisks: risks };
@@ -80,9 +85,20 @@ export interface ProductView extends ItemView {
   litres: number | null;
   categoryId: number | null;
   categoryName: string | null;
+  rule: Rule;
+  rivals: RivalView[];
+  dayStart: number;
+  movesToday: number;
+  /** Server vaqti: brauzer soati noto'g'ri bo'lsa ham tavsiya o'zgarmasin. */
+  now: number;
+  advice: Advice;
+}
+export interface Watch {
+  rivals: Rival[];
+  changes: PriceChange[];
 }
 
-export function productView(user: User, p: Product, history: PriceDay[]): ProductView {
+export function productView(user: User, p: Product, history: PriceDay[], watch: Watch = { rivals: [], changes: [] }, now = new Date()): ProductView {
   const item = board(user, [p], () => history).items[0]!;
   return {
     ...item,
@@ -95,5 +111,10 @@ export function productView(user: User, p: Product, history: PriceDay[]): Produc
     litres: p.litres,
     categoryId: p.category_id,
     categoryName: p.category_name,
+    rule: p.rule,
+    rivals: watch.rivals.map((r) => rivalView(r, now.getTime())),
+    ...today(p, watch.changes, now),
+    now: now.getTime(),
+    advice: adviceFor(user, p, watch.rivals, watch.changes, now),
   };
 }

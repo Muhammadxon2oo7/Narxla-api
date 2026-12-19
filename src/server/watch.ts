@@ -1,0 +1,113 @@
+import { advise, advisedPrice, cheapest, isFresh, type Advice, type RivalPrice } from "@/core/advice";
+import type { Som } from "@/core/money";
+import type { Db } from "@/db";
+import { ownerRepo, type OwnerRepo, type PriceChange, type Product, type Rival, type RivalSource, type User } from "@/db/repo";
+import { tashkentDay } from "@/tariffs";
+import { resolveInputs } from "./inputs";
+
+export const asPrice = (r: Rival): RivalPrice & { id: number } => ({ id: r.id, price: r.price, prev: r.prev, changed_at: r.changed_at, seen_at: r.seen_at, in_stock: r.in_stock === 1 });
+
+/** Bugungi birinchi o'zgarishdan oldingi narx va bugungi o'zgarishlar soni. `changes` eng yangisi birinchi. */
+export function today(p: Pick<Product, "price">, changes: PriceChange[], now: Date) {
+  const day = tashkentDay(now);
+  const mine = changes.filter((c) => c.day === day);
+  return { dayStart: mine.at(-1)?.was ?? p.price, movesToday: mine.length };
+}
+
+export function adviceFor(user: User, p: Product, rivals: Rival[], changes: PriceChange[], now = new Date()): Advice {
+  return advise({
+    inputs: resolveInputs(p, user).inputs,
+    price: p.price,
+    ...today(p, changes, now),
+    rule: p.rule,
+    margin: user.margin,
+    rivals: rivals.map(asPrice),
+    now: now.getTime(),
+  });
+}
+
+/** Ekran uchun raqobatchi: eskirgan-eskirmagani server vaqtida hal qilinadi. */
+export interface RivalView extends RivalPrice {
+  id: number;
+  title: string;
+  seller: string | null;
+  source: RivalSource;
+  url: string | null;
+  fresh: boolean;
+}
+export const rivalView = (r: Rival, now: number): RivalView => ({ ...asPrice(r), title: r.title, seller: r.seller, source: r.source, url: r.url, fresh: isFresh(r, now) });
+
+/** Hamma tovar uchun tavsiya: bitta so'rovda o'qilib, tovar bo'yicha ajratiladi. */
+export function advices(repo: OwnerRepo, user: User, products: Product[], now = new Date()): Map<number, { advice: Advice; rival: Som | null; watched: number }> {
+  const group = <T extends { product_id: number }>(list: T[]) => Map.groupBy(list, (x) => x.product_id);
+  const rivals = group(repo.rivals());
+  const changes = group(repo.changes(1_000));
+  return new Map(
+    products.map((p) => {
+      const mine = rivals.get(p.id) ?? [];
+      return [p.id, { advice: adviceFor(user, p, mine, changes.get(p.id) ?? [], now), rival: cheapest(mine.map(asPrice), now.getTime())?.price ?? null, watched: mine.length }];
+    }),
+  );
+}
+
+export interface Seen {
+  price: Som;
+  in_stock: boolean;
+  source: RivalSource;
+  title?: string;
+  seller?: string | null;
+}
+/**
+ * Raqobatchi narxini yozadi va kerak bo'lsa xabar qoldiradi.
+ * Xabar faqat narx tushib, shu raqobatchi sizdan arzon bo'lib qolganda chiqadi: mayda tebranish bezovta qilmaydi.
+ */
+export function recordRival(db: Db, userId: number, rivalId: number, seen: Seen, now = new Date()): boolean {
+  const repo = ownerRepo(db, userId, () => now.toISOString());
+  const before = repo.rival(rivalId);
+  if (!before) return false;
+  const changed = repo.seeRival(rivalId, seen);
+  const product = repo.product(before.product_id);
+  // Egasi o'zi yozgan narxning natijasi ekranda turibdi.
+  if (!changed || !product || product.muted || !seen.in_stock || seen.source === "hand") return true;
+  const rivals = repo.rivals(product.id);
+  const lowest = cheapest(rivals.map(asPrice), now.getTime());
+  const fell = seen.price < changed.was && (changed.was - seen.price) * 100 >= changed.was;
+  if (!fell || lowest?.id !== rivalId || seen.price >= product.price) return true;
+  const advice = adviceFor(repo.user()!, product, rivals, repo.changes(20, product.id), now);
+  const kind = advice.kind === "ask" ? "rival_sharp" : advice.kind === "below_floor" ? "rival_floor" : "rival";
+  db.prepare(
+    "INSERT INTO alerts (user_id, shop_id, product_id, kind, price, floor, profit, was, rival, advice, created_at) VALUES (@user, @shop, @product, @kind, @price, @floor, @profit, @was, @rival, @advice, @at)",
+  ).run({
+    user: userId, shop: product.shop_id, product: product.id, kind, price: product.price, was: changed.was, rival: seen.price,
+    floor: advice.kind === "below_floor" ? advice.price : null, profit: advice.kind === "move" ? advice.profit : null, advice: advisedPrice(advice), at: now.toISOString(),
+  });
+  return true;
+}
+
+export interface UzumLink {
+  product: number;
+  sku: number | null;
+  /** Havolaning faqat kerakli qismi: kuzatuv belgilari olib tashlanadi. */
+  url: string;
+  /** Havoladagi nom, masalan "termos 1 litr". */
+  name: string;
+}
+/** Uzum tovar havolasi: raqam havola oxirida turadi. */
+export function readLink(text: string): UzumLink | null {
+  const raw = text.match(/(?:https?:\/\/)?(?:www\.|m\.)?uzum\.uz\/[^\s<>"']+/i)?.[0];
+  if (!raw) return null;
+  const href = /^https?:/i.test(raw) ? raw : `https://${raw}`;
+  if (!URL.canParse(href)) return null;
+  const url = new URL(href);
+  if (!/^(?:www\.|m\.)?uzum\.uz$/i.test(url.hostname)) return null;
+  const [path, slug = "", id] = url.pathname.match(/^\/(?:[a-z]{2}\/)?product\/(?:([^/]*)-)?(\d{1,12})\/?$/i) ?? [];
+  const product = Number(id);
+  if (!path || product <= 0) return null;
+  const sku = Number(url.searchParams.get("skuId"));
+  const known = Number.isSafeInteger(sku) && sku > 0 ? sku : null;
+  let name = slug;
+  try {
+    name = decodeURIComponent(slug);
+  } catch { /* buzilgan belgi bo'lsa, borligicha qoladi */ }
+  return { product, sku: known, url: `https://uzum.uz${path.replace(/\/$/, "")}${known ? `?skuId=${known}` : ""}`, name: name.replace(/-+/g, " ").trim().slice(0, 120) };
+}

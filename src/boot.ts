@@ -6,6 +6,7 @@ import { botState } from "@/server/bot-state";
 import { errorKind, log } from "@/server/log";
 import { appUrl } from "@/server/url";
 import { dueShops, syncShop } from "@/sync/shop";
+import { pollService } from "@/watch/service";
 import { installUzumGuard } from "@/uzum/guard";
 
 const MINUTE = 60_000;
@@ -33,6 +34,7 @@ export function boot() {
   }
   const bot = token ? createBot(token, db(), appUrl(), {}, { owners: OWNERS, paused: process.env.MAINTENANCE === "1", mode: webhook ? "webhook" : "polling" }) : null;
   let busy = false;
+  let serviceAfter = 0;
   const tick = async () => {
     if (busy) return;
     busy = true;
@@ -41,6 +43,11 @@ export function boot() {
         // Navbat kutguncha do'kon uzilgan bo'lishi mumkin: o'chirilgan kalit bilan so'rov ketmasin.
         const shop = ownerRepo(db(), user_id).shop(id);
         if (shop) await syncShop(db(), shop);
+      }
+      const { SELLERPRO_KEY: key, SELLERPRO_FIELD: field } = process.env;
+      if (key && field && Date.now() > serviceAfter) {
+        // Kalit yoki chegara muammosida bir soat kutamiz: xabarlar navbati bundan to'xtab qolmasin.
+        await pollService(db(), { key, field }).catch(() => { serviceAfter = Date.now() + 60 * MINUTE; });
       }
       if (bot) await sendAlerts(bot, db(), appUrl());
       const old = new Date(Date.now() - 30 * 24 * 60 * MINUTE).toISOString();
