@@ -23,7 +23,7 @@ type Kind = [sku: number, name: string, price: number, stock?: boolean];
 /** Haqiqiy sahifa tuzilishi: bitta ProductGroup, har turi o'z narxi bilan. */
 const page = (id: number, slug: string, seller: string, kinds: Kind[], reviews = 10) => {
   const url = `https://uzum.uz/ru/product/${slug}-${id}`;
-  const graph = [{ "@type": "ProductGroup", name: kinds[0]![1], url, aggregateRating: { "@type": "AggregateRating", reviewCount: reviews }, hasVariant: kinds.map(([sku, name, price, stock = true]) => ({ "@type": "Product", sku: String(sku), name, url: `${url}?skuId=${sku}`, offers: { "@type": "Offer", url: `${url}?skuId=${sku}`, priceCurrency: "UZS", price, availability: `https://schema.org/${stock ? "InStock" : "OutOfStock"}`, seller: { "@type": "Organization", name: seller } } })) }];
+  const graph = [{ "@type": "ProductGroup", name: kinds[0]![1], url, image: Array.from({ length: (id % 5) + 1 }, (_, i) => `https://images.uzum.uz/${id}-${i}.jpg`), aggregateRating: { "@type": "AggregateRating", reviewCount: reviews }, hasVariant: kinds.map(([sku, name, price, stock = true]) => ({ "@type": "Product", sku: String(sku), name, url: `${url}?skuId=${sku}`, offers: { "@type": "Offer", url: `${url}?skuId=${sku}`, priceCurrency: "UZS", price, availability: `https://schema.org/${stock ? "InStock" : "OutOfStock"}`, seller: { "@type": "Organization", name: seller } } })) }];
   return { url, html: `<html><script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph })}</script><body>${kinds[0]![2]}</body></html>` };
 };
 const A16 = page(101, "smartfon-samsung-galaxy-a16", "TechnoShop", [[1, "Смартфон Samsung Galaxy A16 4/128 ГБ", 2_100_000], [2, "Смартфон Samsung Galaxy A16 8/256 ГБ", 2_990_000]], 57);
@@ -210,6 +210,11 @@ describe("Uzumning ochiq sahifalari", () => {
       const p = good(), kin = kinReader([p], new Date("2026-12-19T06:00:00Z"), () => server);
       const v = kin(p)!;
       expect(v.own).toMatchObject({ orders: 50, kinds: 2, out: 1 });
+      // Yo'lda birorta belgi tushib qolmaydi: kompyuterdagi tahlil serverdagisi bilan bir xil.
+      const local = kinReader([p], new Date("2026-12-19T06:00:00Z"), () => db)(p)!;
+      expect(v.own!.photos).toBeGreaterThan(0);
+      expect(v.found).toEqual(local.found);
+      expect(v.list.map(({ id: _, ...o }) => o)).toEqual(local.list.map(({ id: _, ...o }) => o));
       expect(v.found).toMatchObject({ known: 4, leaders: 2, place: 3, topOrders: 250, first: "stock" });
       expect(v.list.map((o) => [o.shop, o.orders])).toEqual([["Birinchi, Uzum", 300], ["Ikkinchi, Uzum", 200], ["Uchinchi, Uzum", 9], ["To'rtinchi, Uzum", 5]]);
 

@@ -282,7 +282,7 @@ export function haulOf(db: MarketDb, sources: string[], since: string): Haul {
   const mark = sources.map(() => "?").join(",");
   const own = sources.includes("uzum") ? "OR (o.source = 'uzum' AND (o.product IN (SELECT product FROM owns) OR o.product IN (SELECT product FROM peers WHERE near > 0)))" : "";
   const offers = (db.prepare(`SELECT ${FIELDS} FROM offers o WHERE o.source IN (${mark}) AND o.gone_at IS NULL AND o.seen_at >= ? AND (EXISTS (SELECT 1 FROM matches m WHERE m.offer = o.id) OR EXISTS (SELECT 1 FROM links l WHERE o.url = l.url OR (o.url >= l.url || '?' AND o.url < l.url || '@')) ${own})`).all(...sources, since) as Raw[]).map(shaped)
-    .map(({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, seller, reviews, orders, week, rating, photos, product }) => ({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, ...(product !== null && { seller, reviews, orders, week, rating }) }));
+    .map(({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, seller, reviews, orders, week, rating, photos, product }) => ({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, ...(product !== null && { seller, reviews, orders, week, rating, photos }) }));
   return {
     sources: db.prepare(`SELECT s.id, s.listed_at, s.read_at, (SELECT count(*) FROM pages p WHERE p.source = s.id) listed FROM sources s WHERE s.id IN (${mark}) AND s.read_at IS NOT NULL AND s.stopped_at IS NULL`).all(...sources) as Haul["sources"],
     offers,
@@ -299,7 +299,8 @@ export function takeHaul(db: MarketDb, haul: Haul): number {
     let n = 0;
     for (const { source, url, seen_at, ...offer } of haul.offers) {
       const old = offerAt(db, url);
-      if (old && old.seen_at >= seen_at) continue;
+      // Vaqti bir xil bo'lsa, faqat avval yetib kelmagan rasm soni uchun qayta yoziladi.
+      if (old && (old.seen_at > seen_at || (old.seen_at === seen_at && !(old.photos === null && offer.photos)))) continue;
       saveOffer(db, source, url, offer, new Date(seen_at), { tag: null, changed: null });
       n++;
     }
