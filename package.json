@@ -1,5 +1,5 @@
 {
-  "name": "narxla",
+  "name": "narxla-api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,7 +9,6 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test",
     "check": "npm run typecheck && npm test && npm run build",
     "kirish": "tsx scripts/kirish.ts",
     "bot-sozla": "tsx --env-file=.env scripts/bot-sozla.ts",
@@ -24,7 +23,6 @@
     "node": ">=22.13"
   },
   "dependencies": {
-    "@fontsource-variable/onest": "^5.3.2",
     "@fontsource/onest": "^5.3.2",
     "better-sqlite3": "^13.2.0",
     "grammy": "^1.48.0",
@@ -33,12 +31,9 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsx": "^4.23.16",
-    "uqr": "^0.1.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.66.1",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
@@ -46,13 +41,5 @@
     "fast-check": "^5.0.1",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
-  },
-  "browserslist": [
-    "chrome >= 90",
-    "edge >= 90",
-    "firefox >= 100",
-    "safari >= 15",
-    "ios_saf >= 15",
-    "samsung >= 15"
-  ]
+  }
 }
