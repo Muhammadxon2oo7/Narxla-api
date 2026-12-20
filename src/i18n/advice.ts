@@ -11,7 +11,7 @@ export function adviceText(t: Translator, a: Advice): { head: string; text: stri
       return { head: t("advice.move", { price: t.som(a.price) }), text: [why, a.above && t("advice.above", { why: t(`above.${a.above}`) }), a.limited && t("advice.limited")].filter(Boolean).join(" ") };
     }
     case "stay": return a.rival === null ? null : { head: t("advice.stay"), text: t(a.by ? "advice.market.stay" : "advice.stay.text", { rival: t.som(a.rival) }) };
-    case "fair": return { head: t("advice.fair", { price: t.som(a.price) }), text: `${a.rival === null ? t("advice.fair.text", { mid: t.som(a.mid) }) : t("advice.fair.rival", { rival: t.som(a.rival) })} ${t("advice.fair.cost")}` };
+    case "fair": return { head: t(a.limited ? "advice.move" : "advice.fair", { price: t.som(a.price) }), text: `${a.rival === null ? t("advice.fair.text", { mid: t.som(a.mid) }) : t("advice.fair.rival", { rival: t.som(a.rival) })} ${a.limited ? `${t(a.fit > a.price ? "advice.fair.up" : "advice.fair.down", { fit: t.som(a.fit) })} ` : ""}${t("advice.fair.cost")}` };
     case "below_floor": if (a.by) return { head: t("advice.market.floor"), text: t("advice.market.floor.text", { mid: t.som(a.rival), price: t.som(a.price) }) }; return { head: t("advice.below_floor"), text: t("advice.below_floor.text", { rival: t.som(a.rival), price: t.som(a.price) }) };
     case "wait": return { head: t("advice.wait"), text: t("advice.wait.text", { price: t.som(a.price) }) };
     case "ask": return { head: t("advice.ask"), text: a.prev === null ? t("advice.ask.far", { rival: t.som(a.rival) }) : t(a.rival > a.prev ? "advice.ask.up" : "advice.ask.text", { prev: t.som(a.prev), rival: t.som(a.rival) }) };

@@ -152,7 +152,7 @@ export function worthReader(products: Product[], kin: KinReader) {
       // Kam sotiladigan tovarda kunlar soni tasodifga bog'liq: besh donadan kam sotilgan bo'lsa olinmaydi.
       const days = sold !== null && stock !== null && sold >= 5 && stock > 0 ? Math.round((stock * 30) / sold) : null;
       const { price: _, ...mine } = v?.own ?? { price: 0, ...(p.rating != null && { rating: p.rating }) };
-      seen.set(key, v ? worth({ ...mine, days }, (modelled(p.title) ? v.list.filter((o) => o.same) : v.list).map((o) => ({ ...o, source: o.source }))) : null);
+      seen.set(key, v ? worth({ ...mine, price: cheapest, days }, (modelled(p.title) ? v.list.filter((o) => o.same) : v.list).map((o) => ({ ...o, source: o.source }))) : null);
     }
     const w = seen.get(key)!;
     return w && scaled(w, p.price / cheapest);

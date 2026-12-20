@@ -34,6 +34,17 @@ describe("bozorga mos narx", () => {
     expect(days(40)).toBe(100_000);
     expect(days(400)).toBeLessThan(100_000);
   });
+  it("arzon sotilayotgan tovarning ko'p buyurtmasi narxni ko'tarishga asos emas, reytingi esa asos", () => {
+    const busy: OwnSigns = { ...even, orders: 5_000, reviews: 900, week: 90 };
+    const [low, same] = [worth({ ...busy, price: 60_000 }, market)!, worth({ ...busy, price: 100_000 }, market)!];
+    expect(low.price).toBe(100_000);
+    expect(low.traits.filter((t) => t.held).map((t) => t.id).sort()).toEqual(["orders", "reviews", "week"]);
+    expect(same.price).toBeGreaterThan(100_000);
+    expect(same.traits.some((t) => t.held)).toBe(false);
+    expect(worth({ ...busy, price: 60_000, rating: 50 }, market)!.price).toBeGreaterThan(100_000);
+    // Kam buyurtma esa narxi arzon bo'lsa ham pastga tortaveradi.
+    expect(worth({ ...even, orders: 0, price: 60_000 }, market)!.price).toBeLessThan(100_000);
+  });
   it("uchtadan kam sharhli reyting hisobga olinmaydi", () => {
     expect(worth({ ...even, reviews: 2, rating: 50 }, market)!.traits.some((x) => x.id === "rating")).toBe(false);
   });
@@ -65,10 +76,19 @@ describe("raqobatchi kuzatilmagan tovarga tavsiya", () => {
   });
   it("tannarxsiz ham narx aytiladi va tekshirilmagani yoziladi", () => {
     const a = advise(at({ inputs: null }));
-    expect(a).toEqual({ kind: "fair", price: 100_000, mid: 100_000, rival: null });
+    expect(a).toEqual({ kind: "fair", price: 110_500, fit: 100_000, limited: true, mid: 100_000, rival: null });
+    expect(advise(at({ inputs: null, price: 112_000 }))).toMatchObject({ kind: "fair", price: 100_000, limited: false });
     expect(adviceText(translator("uz"), a)!.text).toContain("Tannarxini yozsangiz");
     expect(advise(at({ inputs: null, market: null }))).toEqual({ kind: "no_data" });
-    expect(advise(at({ inputs: null, rivals: [rival(92_000)] }))).toMatchObject({ kind: "fair", price: 92_000, rival: 92_000 });
+    expect(advise(at({ inputs: null, rivals: [rival(92_000)] }))).toMatchObject({ kind: "fair", fit: 92_000, rival: 92_000 });
+  });
+  it("bozordan ikki baravar arzon tovarga birdan ikki baravar narx aytilmaydi, kunlik qadam aytiladi", () => {
+    const up = advise(at({ inputs: null, price: 50_000 }));
+    expect(up).toMatchObject({ kind: "fair", price: 57_500, fit: 100_000, limited: true });
+    expect(adviceText(translator("uz"), up)!.text).toContain("birdan ko\u02BBtarmang");
+    expect(adviceText(translator("uz"), advise(at({ inputs: null })))!.text).toContain("birdan tushirmang");
+    // Bugungi qadam qo'yildi: yana bugun emas, ertaga davom etadi.
+    expect(advise(at({ inputs: null, price: 57_500, dayStart: 50_000 }))).toEqual({ kind: "wait", price: 66_100 });
   });
   it("zarar chegarasidan pastga tushmaydi, bozor undan arzon bo'lsa shu aytiladi", () => {
     const cheap = worth({}, [40_000, 45_000, 50_000, 55_000].map((p) => peer(p)));

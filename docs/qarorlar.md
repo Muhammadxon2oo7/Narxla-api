@@ -200,6 +200,9 @@ Telefon, quloqchin, televizor kabi tovarda boshqa modelning narxi o'lchov emas. 
 **48. Sotuvdan olingan sahifa saytning buzilgani emas.**
 Do'kon eski tovarni sotuvdan oladi, sahifasini esa ro'yxatda qoldiradi. Bunday sahifada nom bor, narx yo'q. U "mos emas" deb yozib qo'yiladi va qayta ochilmaydi. Narxi ma'lum sahifalarda taklif ketma-ket besh marta yo'qolsa, sayt shakli o'zgargan deb olinadi va manba to'xtaydi.
 
+**49. Ko'p buyurtma arzonlik natijasi bo'lishi mumkin.**
+Haqiqiy do'konda bozordan ikki baravar arzon tovarga, buyurtmasi ko'p deb, bozordan ham qimmat narx chiqqan edi. Endi bozordan arzon tovarda ko'p buyurtma, sharh va haftalik xaridor narxni ko'tarmaydi, ekranda shunday yoziladi. Tannarxsiz tovarda ham kunlik 15 foiz chegarasi ishlaydi.
+
 ## Tezlik
 
 2026-12-19, ishlab chiqish kompyuterida, yig'ilgan (production) holatda o'lchangan.

@@ -103,8 +103,10 @@ Kuzatuvdagi raqobatchi bo'lmasa ishlaydi. Kod: `src/core/worth.ts`.
 | Rang va o'lchamlar | 0,5 | 5 barobar farq |
 | Qoldiq | 1 | 10 kundan kamga yetsa ko'taradi, 120 kundan ko'pga yetsa tushiradi |
 
+Narxingiz bozor o'rtasidan 5 foizdan ko'proq arzon bo'lsa, ko'p buyurtma, sharh va haftalik xaridor narxni ko'tarmaydi: ular arzon narxning natijasi bo'lishi mumkin. Narx bozorga yetgach ham sotuv ko'p bo'lsa, hisobga qo'shiladi.
+
 Og'irliklarni biz tanlaganmiz, ular bozor ma'lumotidan o'rgatilmagan. Shuning uchun ekranda har omilning hissasi so'mda ko'rinadi.
 
-Tannarx ma'lum bo'lsa, natija eng past narxdan tushmaydi va xohlagan foyda tomonga suriladi, lekin oraliqdan chiqmaydi. Hozirgi narxdan farqi 5 foizdan kam bo'lsa, "o'zgartirmang" deyiladi. Bir kunda 15 foizdan ko'p o'zgartirish aytilmaydi.
+Tannarx ma'lum bo'lsa, natija eng past narxdan tushmaydi va xohlagan foyda tomonga suriladi, lekin oraliqdan chiqmaydi. Hozirgi narxdan farqi 5 foizdan kam bo'lsa, "o'zgartirmang" deyiladi. Bir kunda 15 foizdan ko'p o'zgartirish aytilmaydi, tannarx yozilmagan tovarda ham.
 
 Kuzatuvda bir nechta raqobatchi bo'lsa, asos eng arzoni bo'ladi. Tovarning ballari musbat bo'lsa, narx ularning o'rtasiga qarab ko'tariladi.

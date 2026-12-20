@@ -15,6 +15,8 @@ export interface Trait {
   them: number | null;
   /** Narxga qo'shgani yoki ayirgani, so'mda. Yig'indisi `price - mid` ga teng. */
   som: Som;
+  /** Siznikida ko'p, lekin narxingiz bozordan arzon: ko'pligi shundan bo'lishi mumkin, shuning uchun narxni ko'tarmaydi. */
+  held?: true;
 }
 export interface Worth {
   price: Som;
@@ -31,6 +33,8 @@ export interface Worth {
 }
 export interface WorthPeer extends Signs { source?: string | undefined; /** Nomi va bo'limi qanchalik yaqin, 0 dan 100 gacha. */ score: number }
 export interface OwnSigns extends Partial<Omit<Signs, "price">> {
+  /** Hozirgi narx. Bozordan arzon bo'lsa, ko'p sotilgani narxni ko'tarishga asos emas. */
+  price?: Som;
   /** Oxirgi 30 kunlik sotuv bilan qoldiq necha kunga yetadi. */
   days?: number | null;
 }
@@ -39,7 +43,8 @@ const clamp = (x: number) => Math.max(-1, Math.min(1, x));
 /** Yaxlitlashda qolgan mayda farq eng katta omilga qo'shiladi: ro'yxat yig'indisi narxga aynan teng chiqadi. */
 function settled(list: Trait[], sum: Som): Trait[] {
   const traits = [...list].sort((a, b) => Math.abs(b.som) - Math.abs(a.som));
-  if (traits[0]) traits[0] = { ...traits[0], som: traits[0].som + sum - traits.reduce((s, t) => s + t.som, 0) };
+  const left = sum - traits.reduce((s, t) => s + t.som, 0);
+  if (traits[0] && left !== 0) traits[0] = { ...traits[0], som: traits[0].som + left };
   return traits;
 }
 const step = (x: number): Som => Math.round(x / PRICE_STEP) * PRICE_STEP;
@@ -75,6 +80,9 @@ const RULES: Record<Exclude<TraitId, "stock">, Rule> = {
 };
 /** Bitta-ikkita belgi bilan narx oraliqning chetiga borib qolmaydi. */
 const LEAST = 4;
+/** Arzon narx ko'paytirib yuboradigan belgilar va narx o'rtadan necha foiz past bo'lsa arzon hisoblanishi. */
+const VOLUME: readonly TraitId[] = ["orders", "reviews", "week"];
+const CHEAP = 0.95;
 /** Shuncha kundan kamga yetsa, arzon sotishga shoshilmaydi. Shunchadan ko'pga yetsa, pul tovarda qotib turibdi. */
 const SOON = 10, LONG = 120;
 
@@ -83,7 +91,8 @@ export function worth(own: OwnSigns, peers: WorthPeer[]): Worth | null {
   const prices = peers.map((p) => ({ v: p.price, w: weight(p) }));
   const [low, mid, high] = [quantile(prices, 0.25), quantile(prices, 0.5), quantile(prices, 0.75)];
   const me = full(own), all = peers.map(full);
-  const pulls: { id: TraitId; own: number; them: number | null; x: number; w: number }[] = [];
+  const pulls: { id: TraitId; own: number; them: number | null; x: number; w: number; held?: true }[] = [];
+  const cheap = own.price !== undefined && own.price < mid * CHEAP;
   for (const id of ["rating", "orders", "reviews", "week", "photos", "kinds"] as const) {
     const { of, pull, w } = RULES[id];
     const mine = of(me);
@@ -91,7 +100,8 @@ export function worth(own: OwnSigns, peers: WorthPeer[]): Worth | null {
     const known = all.filter((p) => id !== "kinds" || p.orders !== null).flatMap((p) => { const v = of(p); return v == null ? [] : [{ v, w: p.score }]; });
     if (mine == null || known.length < ENOUGH_PEERS) continue;
     const them = quantile(known, 0.5);
-    pulls.push({ id, own: mine, them: Math.round(them), x: pull(mine, them), w });
+    const x = pull(mine, them), held = cheap && x > 0 && VOLUME.includes(id);
+    pulls.push({ id, own: mine, them: Math.round(them), x: held ? 0 : x, w, ...(held && { held }) });
   }
   if (own.days != null) pulls.push({ id: "stock", own: own.days, them: null, x: own.days <= SOON ? 1 - own.days / (2 * SOON) : own.days >= LONG ? -clamp(own.days / (2 * LONG)) : 0, w: 1 });
   const total = Math.max(LEAST, pulls.reduce((s, p) => s + p.w, 0));
@@ -100,7 +110,7 @@ export function worth(own: OwnSigns, peers: WorthPeer[]): Worth | null {
   const price = step(mid + strength * room);
   return {
     price, low: step(low), mid: step(mid), high: step(high), peers: peers.length, shops: new Set(peers.map((p) => p.source ?? "")).size, strength,
-    traits: settled(pulls.map((p) => ({ id: p.id, own: p.own, them: p.them, som: step((p.x * p.w * room) / total) })), price - step(mid)),
+    traits: settled(pulls.map((p) => ({ id: p.id, own: p.own, them: p.them, som: step((p.x * p.w * room) / total), ...(p.held && { held: p.held }) })), price - step(mid)),
   };
 }
 /** Bitta tovarning kattaroq turi oraliqda ham o'sha nisbatda qimmat turadi. */

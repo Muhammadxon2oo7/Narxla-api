@@ -82,7 +82,7 @@ describe("do'koni ulanmagan odamning tovari", () => {
     const w = worthReader([p], kin)(p)!;
     expect(w.mid).toBeGreaterThan(300_000);
     expect(w.mid).toBeLessThan(400_000);
-    expect(advices(repo, user, [p], now, kin).get(p.id)!.advice).toMatchObject({ kind: "fair", price: w.price });
+    expect(advices(repo, user, [p], now, kin).get(p.id)!.advice).toMatchObject({ kind: "fair", price: 510_000, fit: w.price, limited: true });
   });
   it("vaqti tugasa to'xtaydi va qolgani borligini aytadi, qayta so'ralgani yo'q", async () => {
     list();

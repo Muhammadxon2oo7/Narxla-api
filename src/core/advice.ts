@@ -51,7 +51,7 @@ export type Advice =
   /** Tannarx yoki komissiya yo'q. */
   | { kind: "no_data" }
   /** Tannarxi yo'q, lekin o'xshashlari bor: bozordagi narxi aytiladi, zarar chegarasi tekshirilmagan. */
-  | { kind: "fair"; price: Som; mid: Som; /** Kuzatuvdagi eng arzon raqobatchi, narx shundan chiqqan bo'lsa. */ rival: Som | null }
+  | { kind: "fair"; price: Som; /** Bozorga mos narx. Bir kunda yetib bo'lmasa, `price` bugungi qadam. */ fit: Som; limited: boolean; mid: Som; /** Kuzatuvdagi eng arzon raqobatchi, narx shundan chiqqan bo'lsa. */ rival: Som | null }
   /** Hech qaysi narxda foyda qolmaydi. */
   | { kind: "no_price" }
   /** Yangi raqobatchi narxi yo'q. `stale`: bor, lekin eskirgan. */
@@ -67,6 +67,8 @@ export type Advice =
   | { kind: "move"; price: Som; profit: Som; rival: Som | null; limited: boolean; /** O'xshashlarining o'rtacha narxi. */ mid?: Som; /** Raqobatchi narxi shubhali, lekin hozirgi narx zarar: undan chiqish kutib turmaydi. */ doubt?: true; by?: By; /** Bozor narxidan yuqori: xohlagan foyda shundan pastda chiqmaydi. */ held?: true; /** Eng arzon raqobatchidan yuqori olindi. Bunga eng ko'p sabab bo'lgan belgi. */ above?: TraitId };
 
 const HOUR = 3_600_000;
+/** Bir kunda narx shu oraliqdan chiqmaydi. */
+const dayRange = (start: Som): [Som, Som] => [ceilToStep(Frac.of(start).mul(Frac.of(BP - DAY_LIMIT, BP))), floorToStep(Frac.of(start).mul(Frac.of(BP + DAY_LIMIT, BP)))];
 export const isFresh = (r: Pick<RivalPrice, "seen_at">, now: number) => now - Date.parse(r.seen_at) <= FRESH_HOURS * HOUR;
 export const isSharp = (r: RivalPrice, now: number) =>
   r.prev !== null && r.changed_at !== null && now - Date.parse(r.changed_at) < SHARP_HOURS * HOUR && (r.price * BP <= r.prev * (BP - SHARP) || r.price * BP >= r.prev * (BP + SHARP));
@@ -87,8 +89,11 @@ export function advise(s: Situation): Advice {
     if (!s.market) return { kind: "no_data" };
     const low = cheapest(live, s.now);
     const led = low !== null && low.price < s.market.price && !isSharp(low, s.now) && !isFarPrice(s.market.price, low.price) ? low.price : null;
-    const price = led ?? s.market.price;
-    return near(price) ? { kind: "stay", rival: led ?? s.market.mid, ...(led === null && { by: "market" as const }) } : { kind: "fair", price, mid: s.market.mid, rival: led };
+    const fit = led ?? s.market.price;
+    if (near(fit)) return { kind: "stay", rival: led ?? s.market.mid, ...(led === null && { by: "market" as const }) };
+    const step = (from: Som) => { const [least, most] = dayRange(from); return Math.min(Math.max(fit, least), most); };
+    const price = step(s.dayStart);
+    return price === s.price || s.movesToday >= DAY_MOVES ? { kind: "wait", price: step(s.price) } : { kind: "fair", price, fit, limited: price !== fit, mid: s.market.mid, rival: led };
   }
   const floor = floorPrice(s.inputs);
   if (!floor.ok) return { kind: "no_price" };
@@ -137,8 +142,7 @@ export function advise(s: Situation): Advice {
     if (times !== null && times >= FAR && s.price >= rival.price) return { kind: "far", price: target, profit: then, now: own, rival: rival.price, times10: Math.round(times * 10) };
   }
 
-  const low = ceilToStep(Frac.of(s.dayStart).mul(Frac.of(BP - DAY_LIMIT, BP)));
-  const high = floorToStep(Frac.of(s.dayStart).mul(Frac.of(BP + DAY_LIMIT, BP)));
+  const [low, high] = dayRange(s.dayStart);
   // Zararli narxdan chiqish kunlik chegaradan muhimroq, shuning uchun eng past narx oxirida qo'llanadi.
   const price = Math.max(floor.price, Math.min(Math.max(target, low), high));
   // Raqobatchidan allaqachon arzon bo'lsa, yana bir oz tushirish faqat foydani kamaytiradi.
