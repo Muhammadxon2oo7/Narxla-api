@@ -9,7 +9,7 @@ import { missingCosts } from "@/server/costs";
 import { doubtfulCost, knownCost, resolveInputs, sizeMissing } from "@/server/inputs";
 import { closeSession, createLoginLink, openSession, sessionUser, useLoginLink } from "@/server/session";
 import { testShop } from "../fixtures/shop";
-import { categoryByName, dueShops, raiseAlerts, readShop, syncShop } from "@/sync/shop";
+import { categoryByName, dueShops, raiseAlerts, readShop, readShops, syncShop } from "@/sync/shop";
 import { categories } from "@/tariffs";
 import { UzumError, type UzumReader } from "@/uzum/client";
 import type { UzumProduct, UzumSku, UzumSoldSku } from "@/uzum/schema";
@@ -66,6 +66,27 @@ describe("yig'ish", () => {
     expect(await readShop(db, bob, shop.id, new Date(Date.now() + 1_000), { reader: slow })).toBeNull();
     expect((await readShop(db, alice, shop.id, new Date(Date.now() + 1_000), { reader: slow }))?.status).toBe("ok");
     expect(asked).toBe(2);
+  });
+  it("yangi ulangan do'konlarning tovarlari sotuvlar o'qilishini kutmaydi", async () => {
+    const [a, b] = [shopOf(alice, 10), shopOf(alice, 20)];
+    const asked: string[] = [];
+    let open = () => {};
+    const wait = new Promise<void>((r) => (open = r));
+    const slow: UzumReader = { shops: async () => [], products: async (id) => { asked.push(`tovar ${id}`); return [product(id, sku(id + 1, 100_000), sku(id + 2, 90_000, { quantityActive: 0, quantityFbs: 0 }))]; }, sales: async (id) => { asked.push(`sotuv ${id}`); await wait; return [sold(id + 1)]; } };
+    const running = readShops(db, alice, [a.id, b.id], new Date(), { reader: slow });
+    await new Promise((r) => setTimeout(r, 5));
+    const repo = ownerRepo(db, alice);
+    expect(asked).toEqual(["tovar 10", "tovar 20", "sotuv 10"]);
+    expect(repo.products().filter((p) => p.active === 1).map((p) => [p.shop_id, p.price, p.sold30])).toEqual([[a.id, 100_000, null], [b.id, 100_000, null]]);
+    expect(repo.shops().map((s) => s.status)).toEqual(["new", "new"]);
+    open();
+    expect((await running).map((r) => r.status)).toEqual(["ok", "ok"]);
+    expect(repo.products().filter((p) => p.active === 1).map((p) => p.sold30)).toEqual([4, 4]);
+  });
+  it("birinchi o'qishda sotuvlar ochilmasa, tugagan turlar ro'yxatga chiqmaydi", async () => {
+    const shop = shopOf(alice);
+    await syncShop(db, shop, { reader: reader([product(1, sku(11, 100_000), sku(12, 90_000, { quantityActive: 0, quantityFbs: 0 }))], new UzumError("unavailable")) });
+    expect(ownerRepo(db, alice).products().filter((p) => p.active === 1).map((p) => p.external_sku)).toEqual([11]);
   });
   it("Uzum yozgan jami sotuv, qaytgani va reyting saqlanadi, baholanmagani noma'lum", async () => {
     const shop = shopOf(alice);

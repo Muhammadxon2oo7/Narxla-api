@@ -51,7 +51,7 @@ export async function nameGoods(db: Db, titles: string[], o: { key?: string | un
   const { n } = db.prepare("INSERT INTO names_asked (day, n) VALUES (?, 1) ON CONFLICT (day) DO UPDATE SET n = n + 1 RETURNING n").get(day) as { n: number };
   if (n > DAILY) return 0;
   try {
-    const list = await readTitles(ask, key, o.model ?? (process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b"), o.transport);
+    const list = await readTitles(ask, key, o.model ?? (process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b"), o.transport);
     const put = db.prepare("INSERT OR REPLACE INTO names (title, name, kind, at) VALUES (?, ?, ?, ?)");
     let found = 0;
     db.transaction(() => ask.forEach((t, i) => { const r = list.find((x) => x.i === i), name = standard(t, r); put.run(t, name, kindFrom(r), now.toISOString()); if (name) found++; }))();
@@ -59,7 +59,7 @@ export async function nameGoods(db: Db, titles: string[], o: { key?: string | un
     return found;
   } catch (e) {
     holder.__narxlaNom = now.getTime() + (e instanceof Busy ? e.seconds : 600) * 1_000;
-    log("job_failed", { job: "names", kind: errorKind(e) });
+    log("job_failed", { job: "names", kind: e instanceof Error && /^groq: \d{3}$/.test(e.message) ? e.message : errorKind(e) });
     return 0;
   }
 }

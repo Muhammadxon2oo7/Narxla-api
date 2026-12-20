@@ -10,14 +10,14 @@ import { storedMarket, type MarketPack } from "@/market";
 import { storedRates, type Rates } from "@/market/cbu";
 import type { Health } from "@/collect/store";
 import { importTable, movePrice } from "@/sync/table";
-import { keyContext, raiseAlerts, readShop } from "@/sync/shop";
+import { keyContext, raiseAlerts, readFirst } from "@/sync/shop";
 import { category, tashkentDay } from "@/tariffs";
 import { createUzumReader, UzumError } from "@/uzum/client";
 import { briefs, context, isModule, run, type Brief, type Context, type Result } from "@/analysis";
 import { VIEW_PATH } from "@/analysis/arrange";
 import { board } from "./board";
 import { missingCosts } from "./costs";
-import { seal, verifyInitData } from "./crypto";
+import { seal, unseal, verifyInitData } from "./crypto";
 import { foundOf, type Found } from "./lookup";
 import { exportCsv, exportRivals, readCosts, readRivals } from "./csv";
 import { createDevice, devices, removeDevice } from "./devices";
@@ -349,9 +349,15 @@ export const back = {
       return fail(`connect.${e instanceof UzumError ? e.kind : "unavailable"}`);
     }
     if (shops.length === 0) return fail("connect.noshops");
-    const ids = shops.map((s) => o.repo.saveShop(s.id, s.name.slice(0, 200), seal(key, keyContext(o.user.id, s.id))));
-    const since = new Date();
-    after(async () => { for (const id of ids) await readShop(db(), o.user.id, id, since); });
+    // Shu kalit bilan ulangan do'kon qaytadan boshlanmaydi: o'qilayotgani oxirigacha boradi, Uzumga ikki barobar so'rov ketmaydi.
+    const known = new Map(o.repo.shops().filter((s) => s.marketplace === "uzum" && s.key_cipher !== null).map((s) => [s.external_id, s]));
+    const same = (s: Shop | undefined): s is Shop => { try { return s !== undefined && s.status !== "bad_key" && unseal(s.key_cipher!, keyContext(o.user.id, s.external_id)) === key; } catch { return false; } };
+    const ids = shops.flatMap((s) => {
+      const old = known.get(s.id);
+      if (!same(old)) return [o.repo.saveShop(s.id, s.name.slice(0, 200), seal(key, keyContext(o.user.id, s.id)))];
+      return old.status === "ok" ? [] : [old.id];
+    });
+    after(() => readFirst(db(), o.user.id, ids));
     return OK;
   }),
   unplugShop: mine((o, _, id: number) => (isId(id) && o.repo.removeShop(id) ? OK : fail("error.save"))),

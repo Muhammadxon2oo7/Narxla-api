@@ -7,7 +7,7 @@ import { errorKind, log } from "@/server/log";
 import { titlesOf, trade } from "@/server/offers";
 import { nameGoods } from "@/names";
 import { apiUrl, appUrl } from "@/server/url";
-import { dueShops, readShop } from "@/sync/shop";
+import { connecting, dueShops, readShop } from "@/sync/shop";
 import { refreshMarket } from "@/market";
 import { refreshRates } from "@/market/cbu";
 import { pollService } from "@/watch/service";
@@ -43,8 +43,11 @@ export function boot() {
     if (busy) return;
     busy = true;
     try {
-      const since = new Date();
-      for (const { id, user_id } of dueShops(db())) await readShop(db(), user_id, id, since);
+      // Navbat uzun bo'lsa, oxiridagi do'kon kutguncha o'zi o'qilib bo'lishi mumkin: soat ichida o'qilgani qayta so'ralmaydi.
+      for (const { id, user_id } of dueShops(db())) {
+        if (connecting()) break;
+        await readShop(db(), user_id, id, new Date(Date.now() - 50 * MINUTE));
+      }
       const { SELLERPRO_KEY: key, SELLERPRO_FIELD: field } = process.env;
       if (key && field && Date.now() > serviceAfter) {
         // Kalit yoki chegara muammosida bir soat kutamiz: xabarlar navbati bundan to'xtab qolmasin.

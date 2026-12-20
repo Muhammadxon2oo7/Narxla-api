@@ -10,6 +10,7 @@ import { kinReader, worthReader } from "@/server/kin";
 import { adviceFor } from "@/server/watch";
 import { categories, tashkentDay } from "@/tariffs";
 import { createUzumReader, UzumError, type UzumReader } from "@/uzum/client";
+import type { UzumProduct, UzumSoldSku } from "@/uzum/schema";
 import { litresIn, percentToBp, promoOf, saleFacts, starsOf, type SaleFacts } from "@/uzum/facts";
 
 export const keyContext = (userId: number, externalShopId: number) => `uzum:${userId}:${externalShopId}`;
@@ -68,13 +69,26 @@ async function dailySales(db: Db, shopId: number, reader: UzumReader, externalId
   return out;
 }
 
+interface Job {
+  /** Tovarlar ro'yxati. Birinchi marta ulangan do'konda darhol yoziladi: egasi sotuvlar o'qilguncha bo'sh sahifaga qarab turmaydi. */
+  goods(): Promise<void>;
+  /** Sotuvlar va yakuniy yozuv. */
+  rest(): Promise<SyncResult>;
+}
 /** Bitta do'konni o'qiydi. Qayta ishga tushsa ham natija bir xil: hamma yozuv takrorga chidamli. */
 export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReader; now?: Date } = {}): Promise<SyncResult> {
+  const job = syncJob(db, shop, options);
+  await job.goods();
+  return job.rest();
+}
+function syncJob(db: Db, shop: Shop, options: { reader?: UzumReader; now?: Date }): Job {
   const now = options.now ?? new Date();
   const at = now.toISOString();
-  const started = Date.now();
+  let started = Date.now();
   let cipher = shop.key_cipher;
-  if (cipher === null) return { status: shop.status, products: 0, alerts: 0 };
+  if (cipher === null) return { goods: async () => {}, rest: async () => ({ status: shop.status, products: 0, alerts: 0 }) };
+  const first = shop.synced_at === null;
+  let reader = options.reader, products: UzumProduct[] = [], failed: unknown = null;
   /** Uzum javobini kutgan paytda do'kon uzilgan bo'lishi mumkin. Har yozuvdan oldin shu tekshiriladi. */
   const still = () =>
     db.prepare("SELECT 1 FROM shops WHERE id = ? AND user_id = ? AND external_id = ? AND key_cipher = ?").get(shop.id, shop.user_id, shop.external_id, cipher) !== undefined;
@@ -85,30 +99,23 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
     return { status, products, alerts };
   };
 
-  try {
+  const open = (): UzumReader => {
     if (!still()) throw new ShopGone();
     const context = keyContext(shop.user_id, shop.external_id);
-    let reader = options.reader;
     if (!reader) {
-      const key = unseal(cipher, context);
-      if (needsRotation(cipher)) {
+      const key = unseal(cipher!, context);
+      if (needsRotation(cipher!)) {
         const fresh = seal(key, context);
         db.prepare("UPDATE shops SET key_cipher = ? WHERE id = ? AND key_cipher = ?").run(fresh, shop.id, cipher);
         cipher = fresh;
       }
       reader = createUzumReader(key);
     }
-    const products = await reader.products(shop.external_id);
-    const from = new Date(now.getTime() - 30 * DAY);
-    // Sotuvlar ochilmasa ham narxlar yangilanadi: sotuv soni shunchaki "noma'lum" bo'lib qoladi.
-    const sales = await reader.sales(shop.external_id, from, now).catch((e: unknown) => {
-      if (e instanceof UzumError && e.kind !== "bad_key") return null;
-      throw e;
-    });
+    return reader;
+  };
+  /** `sales` null: sotuvlar hali o'qilmagan yoki ochilmadi, soni "noma'lum" bo'lib turadi. */
+  const write = (sales: UzumSoldSku[] | null, days: { day: string; sold: Map<number, SaleFacts> }[]): number => {
     const facts = new Map((sales ?? []).map((s) => [s.skuId, saleFacts(s)]));
-
-    const days = await dailySales(db, shop.id, reader, shop.external_id, now);
-
     const upsert = db.prepare(/* sql */ `
       INSERT INTO products (shop_id, marketplace, external_product, external_sku, title, variant, category_name, category_id, price, stock,
         uzum_cost, uzum_commission, uzum_litres, fact_commission, fact_logistics, fact_returns, sold30, promo_price, promo_name, promo_until, promo_in, active, seen_at, sold_all, returned_all, rating)
@@ -151,7 +158,7 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
           const stock = s.quantityActive === null && s.quantityFbs === null ? null : (s.quantityActive ?? 0) + (s.quantityFbs ?? 0);
           const old = before.get(s.skuId);
           // Haqiqiy do'konda turlarning ko'pi tugagan bo'ladi. Ular ro'yxatni to'ldirmaydi, lekin qayta sotuvga chiqsa tannarxi joyida turadi.
-          const live = !s.blocked && (stock === null || stock > 0 || (sales === null ? old !== undefined : (f?.sold ?? 0) > 0));
+          const live = !s.blocked && (stock === null || stock > 0 || (sales === null ? !first && old !== undefined : (f?.sold ?? 0) > 0));
           const promo = live ? promoOf(s, now) : null;
           // Narxni egasi o'zgartirgan. O'sha paytdagi tavsiya bilan birga yozib qo'yamiz: keyin natijasini ko'rsatamiz.
           if (live && old && old.price !== s.price) moved.run(old.id, old.price, s.price, advisedPrice(adviceFor(user, old, repo.rivals(old.id), repo.changes(20, old.id), now, worthAt(old))), today, at);
@@ -183,15 +190,42 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
       const yearAgo = tashkentDay(new Date(now.getTime() - 400 * DAY));
       for (const table of ["price_days", "sales_days", "sales_read", "rival_days"]) db.prepare(`DELETE FROM ${table} WHERE day < ?`).run(yearAgo);
     })();
-    const alerts = raiseAlerts(db, shop, at);
-    return finish("ok", count, alerts);
-  } catch (e) {
+    return count;
+  };
+  const fail = (e: unknown): SyncResult => {
     if (e instanceof ShopGone || !still()) return { status: "gone", products: 0, alerts: 0 };
     const status = e instanceof UzumError ? e.kind : "unavailable";
     if (!(e instanceof UzumError)) log("sync_failed", { shop: shop.id, kind: e instanceof Error ? e.name : "unknown" });
     if (status === "bad_key" && shop.status !== "bad_key") addAlert(db, { user_id: shop.user_id, shop_id: shop.id, kind: "sync", created_at: at });
     return finish(status);
-  }
+  };
+  return {
+    async goods() {
+      try {
+        products = await open().products(shop.external_id);
+        if (first) log("goods", { shop: shop.id, count: write(null, []), ms: Date.now() - started });
+      } catch (e) {
+        failed = e ?? new Error("goods");
+      }
+    },
+    async rest() {
+      try {
+        if (failed !== null) throw failed;
+        if (first) started = Date.now();
+        const from = new Date(now.getTime() - 30 * DAY);
+        // Sotuvlar ochilmasa ham narxlar yangilanadi: sotuv soni shunchaki "noma'lum" bo'lib qoladi.
+        const sales = await open().sales(shop.external_id, from, now).catch((e: unknown) => {
+          if (e instanceof UzumError && e.kind !== "bad_key") return null;
+          throw e;
+        });
+        const days = await dailySales(db, shop.id, open(), shop.external_id, now);
+        const count = write(sales, days);
+        return finish("ok", count, raiseAlerts(db, shop, at));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  };
 }
 
 function addAlert(db: Db, a: { user_id: number; shop_id: number; kind: AlertKind; created_at: string; product_id?: number; price?: number; floor?: number | null; profit?: number; lowest?: number | null }) {
@@ -201,19 +235,44 @@ function addAlert(db: Db, a: { user_id: number; shop_id: number; kind: AlertKind
 }
 
 const reading = new Set<number>();
+let urgent = 0;
+/** Kimdir hozir do'kon ulayapti: navbatdagi o'qish unga yo'l beradi. Bitta kalit sekundiga bitta so'rov qiladi. */
+export const connecting = () => urgent > 0;
 /**
  * Navbatdagi o'qish. Do'kon ulanganda ham, har daqiqadagi navbat ham shu yerdan o'tadi: bitta do'kon bir vaqtda ikki marta
  * o'qilmaydi va `since` dan keyin o'qilgani qayta so'ralmaydi. Uzumga ortiqcha so'rov ketmaydi.
  */
 export async function readShop(db: Db, userId: number, id: number, since: Date, options: { reader?: UzumReader } = {}): Promise<SyncResult | null> {
-  // Navbat kutguncha do'kon uzilgan bo'lishi mumkin: o'chirilgan kalit bilan so'rov ketmasin.
-  const shop = ownerRepo(db, userId).shop(id);
-  if (!shop || reading.has(id) || (shop.status !== "new" && shop.tried_at !== null && shop.tried_at >= since.toISOString())) return null;
-  reading.add(id);
+  return (await readShops(db, userId, [id], since, options))[0] ?? null;
+}
+/** Bir nechta do'kon: avval hammasining tovarlari, keyin navbat bilan sotuvlari. Shunda ulangan odam tovarlarini bir necha soniyada ko'radi. */
+export async function readShops(db: Db, userId: number, ids: number[], since: Date, options: { reader?: UzumReader } = {}): Promise<SyncResult[]> {
+  const mine = ids.flatMap((id) => {
+    // Navbat kutguncha do'kon uzilgan bo'lishi mumkin: o'chirilgan kalit bilan so'rov ketmasin.
+    const shop = ownerRepo(db, userId).shop(id);
+    if (!shop || reading.has(id) || (shop.status !== "new" && shop.tried_at !== null && shop.tried_at >= since.toISOString())) return [];
+    reading.add(id);
+    return [{ id, job: syncJob(db, shop, options) }];
+  });
+  const out: SyncResult[] = [];
   try {
-    return await syncShop(db, shop, options);
+    for (const { job } of mine) await job.goods();
+    for (const { id, job } of mine) {
+      out.push(await job.rest());
+      reading.delete(id);
+    }
+    return out;
   } finally {
-    reading.delete(id);
+    for (const { id } of mine) reading.delete(id);
+  }
+}
+/** Hozirgina ulangan do'konlar. */
+export async function readFirst(db: Db, userId: number, ids: number[], options: { reader?: UzumReader } = {}): Promise<SyncResult[]> {
+  urgent++;
+  try {
+    return await readShops(db, userId, ids, new Date(), options);
+  } finally {
+    urgent--;
   }
 }
 
