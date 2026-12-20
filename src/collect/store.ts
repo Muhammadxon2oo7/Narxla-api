@@ -210,6 +210,13 @@ export function openMarket(file: string): MarketDb {
   return db;
 }
 const holder = globalThis as typeof globalThis & { __narxlaBozor?: MarketDb };
+const statements = new WeakMap<MarketDb, Map<string, Database.Statement>>();
+/** Bitta sahifa bir xil so'rovni yuzlab marta beradi: so'rov bir marta tayyorlanadi. */
+function ready(db: MarketDb, sql: string): Database.Statement {
+  const all = statements.get(db) ?? new Map<string, Database.Statement>();
+  if (all.size === 0) statements.set(db, all);
+  return all.get(sql) ?? all.set(sql, db.prepare(sql)).get(sql)!;
+}
 export const marketDb = (): MarketDb => (holder.__narxlaBozor ??= openMarket(process.env.MARKET_DB_PATH || "var/bozor.db"));
 
 export interface OfferRow extends Offer {
@@ -268,48 +275,49 @@ export function touchOffer(db: MarketDb, o: { id: number; price: number }, at: D
 
 /** Bitta tovar nomi uchun topilgan takliflar, eng ishonchlisi birinchi. */
 export function offersFor(db: MarketDb, title: string): (OfferRow & { score: number; days: { day: string; last: number }[] })[] {
-  const rows = db.prepare(`SELECT ${FIELDS}, m.score FROM wants w JOIN matches m ON m.want = w.id JOIN offers o ON o.id = m.offer WHERE w.title = ? AND o.gone_at IS NULL ORDER BY o.in_stock DESC, o.price`).all(title) as (Raw & { score: number })[];
-  const days = db.prepare("SELECT day, last FROM offer_days WHERE offer = ? ORDER BY day");
+  const rows = ready(db, `SELECT ${FIELDS}, m.score FROM wants w JOIN matches m ON m.want = w.id JOIN offers o ON o.id = m.offer WHERE w.title = ? AND o.gone_at IS NULL ORDER BY o.in_stock DESC, o.price`).all(title) as (Raw & { score: number })[];
+  const days = ready(db, "SELECT day, last FROM offer_days WHERE offer = ? ORDER BY day");
   return rows.map((r) => ({ ...shaped(r), score: r.score, days: days.all(r.id) as { day: string; last: number }[] }));
 }
 /** Yaqinda o'qilgan, sotuvda turgan hamma taklif. Bozorda yana nima borligini ko'rish uchun. */
 export const recentOffers = (db: MarketDb, since: string, limit = 4_000) =>
-  db.prepare("SELECT id, source, title, url, price, seen_at FROM offers WHERE in_stock = 1 AND gone_at IS NULL AND seen_at >= ? ORDER BY seen_at DESC LIMIT ?").all(since, limit) as Pick<OfferRow, "id" | "source" | "title" | "url" | "price" | "seen_at">[];
+  ready(db, "SELECT id, source, title, url, price, seen_at FROM offers WHERE in_stock = 1 AND gone_at IS NULL AND seen_at >= ? ORDER BY seen_at DESC LIMIT ?").all(since, limit) as Pick<OfferRow, "id" | "source" | "title" | "url" | "price" | "seen_at">[];
 /** Shu nom nechta do'konda qidirilgan. 0: navbatda turibdi. */
-export const lookedIn = (db: MarketDb, title: string): number => (db.prepare("SELECT count(*) n FROM looks l JOIN wants w ON w.id = l.want WHERE w.title = ?").get(title) as { n: number }).n;
+export const lookedIn = (db: MarketDb, title: string): number => (ready(db, "SELECT count(*) n FROM looks l JOIN wants w ON w.id = l.want WHERE w.title = ?").get(title) as { n: number }).n;
 export const offerAt = (db: MarketDb, url: string): OfferRow | null => {
-  const r = db.prepare(`SELECT ${FIELDS} FROM offers o WHERE o.url = ? AND o.gone_at IS NULL`).get(url) as Raw | undefined;
+  const r = ready(db, `SELECT ${FIELDS} FROM offers o WHERE o.url = ? AND o.gone_at IS NULL`).get(url) as Raw | undefined;
   return r ? shaped(r) : null;
 };
 
 /** Bitta sahifadagi hamma tur: manzili shu sahifaniki yoki uning "?" dan keyingi qismi bilan. '@' belgisi '?' dan keyingisi. */
-const ON_PAGE = "source = @source AND (url = @page OR (url >= @page || '?' AND url < @page || '@'))";
+// "+source": so'rov manzil indeksidan yuradi. Aks holda har sahifa uchun butun do'kon ko'rib chiqilardi.
+const ON_PAGE = "+source = @source AND (url = @page OR (url >= @page || '?' AND url < @page || '@'))";
 export const offersOn = (db: MarketDb, source: string, page: string): OfferRow[] =>
-  (db.prepare(`SELECT ${FIELDS} FROM offers o WHERE ${ON_PAGE} AND o.gone_at IS NULL ORDER BY o.seen_at DESC, o.id`).all({ source, page }) as Raw[]).map(shaped);
+  (ready(db, `SELECT ${FIELDS} FROM offers o WHERE ${ON_PAGE} AND o.gone_at IS NULL ORDER BY o.seen_at DESC, o.id`).all({ source, page }) as Raw[]).map(shaped);
 export const markPage = (db: MarketDb, field: "gone_at" | "failed_at", source: string, page: string, at: string, before = at) =>
-  db.prepare(`UPDATE offers SET ${field} = @at WHERE ${ON_PAGE} AND gone_at IS NULL AND seen_at < @before`).run({ source, page, at, before }).changes;
+  ready(db, `UPDATE offers SET ${field} = @at WHERE ${ON_PAGE} AND gone_at IS NULL AND seen_at < @before`).run({ source, page, at, before }).changes;
 /** Marketdagi raqami bo'yicha: turi aytilmagan bo'lsa, sotuvda turgan eng arzoni. */
 export function offerOf(db: MarketDb, source: string, product: number, sku: number | null): OfferRow | null {
-  const r = db.prepare(`SELECT ${FIELDS} FROM offers o WHERE o.source = ? AND o.product = ? AND (? IS NULL OR o.sku = ?) AND o.gone_at IS NULL ORDER BY o.in_stock DESC, o.price LIMIT 1`).get(source, product, sku, sku) as Raw | undefined;
+  const r = ready(db, `SELECT ${FIELDS} FROM offers o WHERE o.source = ? AND o.product = ? AND (? IS NULL OR o.sku = ?) AND o.gone_at IS NULL ORDER BY o.in_stock DESC, o.price LIMIT 1`).get(source, product, sku, sku) as Raw | undefined;
   return r ? shaped(r) : null;
 }
 
 /** Sotuvchining shu tovari qidirilganmi va unga o'xshash deb topilgan sahifalar, yaqini oldin. */
 export function peersFor(db: MarketDb, own: number): { looked: string | null; list: { product: number; near: number; offers: OfferRow[] }[] } {
-  const row = db.prepare("SELECT looked_at FROM owns WHERE product = ?").get(own) as { looked_at: string | null } | undefined;
-  const list = db.prepare("SELECT product, near FROM peers WHERE own = ? AND near > 0 ORDER BY near DESC, product").all(own) as { product: number; near: number }[];
+  const row = ready(db, "SELECT looked_at FROM owns WHERE product = ?").get(own) as { looked_at: string | null } | undefined;
+  const list = ready(db, "SELECT product, near FROM peers WHERE own = ? AND near > 0 ORDER BY near DESC, product").all(own) as { product: number; near: number }[];
   return { looked: row?.looked_at ?? null, list: list.map((p) => ({ ...p, offers: offersAt(db, p.product) })) };
 }
 /** Marketdagi bitta tovarning hamma turi. */
 export const offersAt = (db: MarketDb, product: number): OfferRow[] =>
-  (db.prepare(`SELECT ${FIELDS} FROM offers o WHERE o.source = 'uzum' AND o.product = ? AND o.gone_at IS NULL ORDER BY o.in_stock DESC, o.price`).all(product) as Raw[]).map(shaped);
+  (ready(db, `SELECT ${FIELDS} FROM offers o WHERE o.source = 'uzum' AND o.product = ? AND o.gone_at IS NULL ORDER BY o.in_stock DESC, o.price`).all(product) as Raw[]).map(shaped);
 
 /** Nomidan topilgan o'xshashlar: nechta do'kondan qidirilgan va sahifalar, yaqini oldin. Navbatda yo'q tovarga null. */
 export function seekOf(db: MarketDb, title: string): { looked: number; /** Qidirib bo'lingan do'konlar. */ sources: string[]; list: { source: string; page: string; near: number; offers: OfferRow[] }[] } | null {
-  const row = db.prepare("SELECT id FROM seeks WHERE title = ?").get(title) as { id: number } | undefined;
+  const row = ready(db, "SELECT id FROM seeks WHERE title = ?").get(title) as { id: number } | undefined;
   if (!row) return null;
-  const list = db.prepare("SELECT source, page, near FROM seek_pages WHERE seek = ? AND near > 0 ORDER BY near DESC, page").all(row.id) as { source: string; page: string; near: number }[];
-  const sources = db.prepare("SELECT source FROM seek_looks WHERE seek = ? ORDER BY source").pluck().all(row.id) as string[];
+  const list = ready(db, "SELECT source, page, near FROM seek_pages WHERE seek = ? AND near > 0 ORDER BY near DESC, page").all(row.id) as { source: string; page: string; near: number }[];
+  const sources = ready(db, "SELECT source FROM seek_looks WHERE seek = ? ORDER BY source").pluck().all(row.id) as string[];
   return { looked: sources.length, sources, list: list.map((p) => ({ ...p, offers: offersOn(db, p.source, p.page).sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price) })) };
 }
 

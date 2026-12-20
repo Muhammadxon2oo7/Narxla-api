@@ -32,7 +32,7 @@ it("qidiruv: telefon modeli yozilsa g'ilofi, o'yinchog'i va kamera himoyasi narx
     ["Смартфон Samsung Galaxy A16 4/128GB", 2_085_000], ["Смартфон Samsung Galaxy A16 6/128GB Black", 2_300_000, "radius"], ["Samsung Galaxy A16 8/256GB", 2_970_000, "mediapark", "Смартфоны"], ["Смартфон Samsung Galaxy A17 4/128GB", 2_400_000],
     ["Смартфон Samsung Galaxy A16, современный дизайн", 69_300, "uzum", "Электроника > Смартфоны и телефоны > Аксессуары для смартфонов"], ["Защита Камеры Samsung A16 Со Стразами, 3 Штучки", 42_000], ["Samsung A06 A07 A16 A17 Зеленый A57", 29_780],
     ["Чехол для Samsung Galaxy A16", 30_000], ["Чехол Samsung Galaxy A16 силиконовый", 35_000], ["Чехол Samsung Galaxy A16 прозрачный", 25_000], ["Чехол Samsung Galaxy A16 черный", 27_000],
-    ["Муляж телефона iPhone 16 Белый", 100_000, "uzum", "Детские товары > Игрушки и игры"], ["Смартфон Apple iPhone 16 128GB", 11_000_000],
+    ["Муляж телефона iPhone 16 Белый", 100_000, "uzum", "Детские товары > Игрушки и игры"], ["Смартфон Apple iPhone 16 128GB", 11_000_000], ["Смартфон iPhone 16 128GB Green (Б/У)", 6_000_000],
     ["IPAD 11 / iPAD 10 (2022) чехол", 250_000], ["Планшет Apple iPad 10.2 64GB", 4_000_000], ["Геймпад Sony DualSense PlayStation 5", 1_000_000], ["Геймпад Sony PlayStation 5 белый", 1_050_000], ["Игровая приставка Sony PlayStation 5 Slim", 7_300_000],
   ]);
   for (const q of ["Galaxy A16", "Samsung A16", "smartfon Samsung Galaxy A16", "telefon Samsung A16"]) expect(ask(q).price, q).toEqual({ low: 2_085_000, mid: 2_300_000, high: 2_970_000 });

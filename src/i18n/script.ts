@@ -1,3 +1,4 @@
+import { memo } from "@/core/memo";
 /** O'zbek lotin yozuvini kirillga va kirillni lotinga o'giradi. */
 
 const APOSTROPHES = /[\u02BB\u02BC\u2018\u2019\u0060\u00B4']/g;
@@ -84,9 +85,9 @@ const CYR: Record<string, string> = {
   е: "e", э: "e", ъ: "", ь: "", ы: "i", щ: "sh", ц: "s",
 };
 /** Qidiruv uchun: har qanday yozuvni tutuqsiz kichik lotinga keltiradi. */
-export function searchLatin(text: string): string {
+export const searchLatin = memo((text: string): string => {
   return text
     .toLowerCase()
     .replace(/[а-яёўқғҳ]/g, (c) => CYR[c] ?? c)
     .replace(APOSTROPHES, "");
-}
+});

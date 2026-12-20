@@ -120,6 +120,11 @@ export function kinFrom(own: Signs & { image: string | null; url: string; seen_a
   return { own, looked: true, list, strict: modelled(title), found: findings(own, list) };
 }
 
+/** Tayyor ko'rinishlar ikki daqiqa turadi: sahifadan sahifaga o'tgan odam bir xil hisobni qayta kutmaydi. Bozor bazasiga shu jarayon yozsa, darrov eskiradi. */
+interface Kept { at: number; changes: number; view: KinView }
+const keptIn = new WeakMap<MarketDb, Map<string, Kept>>();
+const KEPT = 2 * 60_000, KEPT_MOST = 5_000;
+const changesOf = (db: MarketDb) => db.prepare("SELECT total_changes()").pluck().get() as number;
 type Asked = Pick<Product, "marketplace" | "external_product" | "title" | "price"> & Partial<Pick<Product, "shop_id" | "variant" | "sold_all" | "rating" | "by_hand" | "page">>;
 /**
  * Bir odamning hamma tovari uchun: o'z sahifalari va do'konlari bitta marta o'qiladi.
@@ -127,7 +132,7 @@ type Asked = Pick<Product, "marketplace" | "external_product" | "title" | "price
  */
 export function kinReader(products: Pick<Product, "marketplace" | "external_product" | "by_hand" | "page">[], now = new Date(), market: () => MarketDb = marketDb) {
   const seen = new Map<string, KinView | null>();
-  let sellers: Set<string> | null = null;
+  let sellers: Set<string> | null = null, side = "", changes: number | null = null;
   return (p: Asked): KinView | null => {
     const key = `${p.shop_id ?? 0}:${p.external_product}`;
     if (seen.has(key)) return seen.get(key)!;
@@ -138,6 +143,11 @@ export function kinReader(products: Pick<Product, "marketplace" | "external_prod
       const fresh = (o: OfferRow) => enabled(o.source) && now.getTime() - Date.parse(o.seen_at) <= FRESH;
       // Bitta odamning boshqa do'konidagi tovari unga raqobatchi emas.
       sellers ??= new Set([...new Set(products.flatMap((x) => (uzum ? (pageNumber(x) ?? []) : [])))].flatMap((x) => offersAt(db, x).slice(0, 1).flatMap((o) => (o.seller ? [o.seller.toLowerCase()] : []))));
+      if (changes === null) { changes = changesOf(db); side = [...sellers].sort().join(","); }
+      const kept = keptIn.get(db) ?? new Map<string, Kept>();
+      if (kept.size === 0 || kept.size >= KEPT_MOST) { kept.clear(); keptIn.set(db, kept); }
+      const mark = JSON.stringify([id, p.title, p.price, p.rating ?? null, side]), old = kept.get(mark);
+      if (old && old.changes === changes && Math.abs(now.getTime() - old.at) < KEPT) { seen.set(key, old.view); return old.view; }
       const page = id === null ? [] : offersAt(db, id).filter(fresh);
       const peers = id === null ? null : peersFor(db, id), named = seekOf(db, p.title.trim());
       const own: Signs = page.length > 0 ? signs(page) : { price: p.price, orders: null, week: null, reviews: null, rating: p.rating ?? null, photos: null, kinds: 1, out: 0 };
@@ -165,6 +175,8 @@ export function kinReader(products: Pick<Product, "marketplace" | "external_prod
         by: id === null ? "name" : "page", progress: named && { looked: Math.min(named.looked, openShops()), shops: openShops() },
       };
       seen.set(key, view);
+      // Hali qidirilayotgan tovar saqlanmaydi: yangi topilgani darrov ko'rinsin.
+      if (!view.progress || view.progress.looked >= view.progress.shops || close.length >= ENOUGH_READY) kept.set(mark, { at: now.getTime(), changes: changes!, view });
       return view;
     } catch (e) {
       log("job_failed", { job: "offers", kind: errorKind(e) });

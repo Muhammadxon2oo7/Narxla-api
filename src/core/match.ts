@@ -1,3 +1,4 @@
+import { memo } from "./memo";
 import { searchLatin } from "@/i18n/script";
 
 /** Ikki nom bitta tovar haqidami? Faqat aniq farq aytiladi: shubha bo'lmasa null, qarorni odam qiladi. */
@@ -47,7 +48,7 @@ function amounts(list: string[], unitAt: number, decimal: boolean): number[] {
   return out;
 }
 
-function look(title: string): Seen {
+const look = memo((title: string): Seen => {
   const list = words(title);
   const sizes: Seen["sizes"] = new Map();
   const models: Seen["models"] = new Map();
@@ -68,7 +69,7 @@ function look(title: string): Seen {
     put(models, list[i - 1 - Number(letter)]!, letter ? `${list[i - 1]}${w}` : w);
   });
   return { words: list, sizes, models };
-}
+});
 
 const apart = <T,>(a: Set<T>, b: Set<T>) => ![...a].some((x) => b.has(x));
 const same = (a: string, b: string) => {

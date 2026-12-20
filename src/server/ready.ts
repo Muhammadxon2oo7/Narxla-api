@@ -9,14 +9,14 @@ import { enabled, shopName } from "@/sources/registry";
 import { numbered } from "./good";
 
 /** Bazada tayyor turgan narxlar. Yangi yozilgan tovarga javob shu yerdan chiqadi: internetga so'rov ketmaydi. */
-interface Page { source: string; page: string; title: string; category: string | null; price: number; orders: number | null; head: string | null; /** Qurilmaning nomi yozilgan, o'zi esa g'ilof, oyna yoki o'yinchoq. */ extra: boolean }
+interface Page { source: string; page: string; title: string; category: string | null; price: number; orders: number | null; head: string | null; /** Qurilmaning nomi yozilgan, o'zi esa g'ilof, oyna, o'yinchoq yoki ishlatilgani. */ extra: boolean }
 interface Shelf { at: number; pages: Page[]; heads: Map<string, Page[]>; brands: Map<string, Page[]>; found: Map<string, { page: Page; near: number }[]> }
 const KEEP = 10 * 60_000, EARLY = 7 * 60_000, FRESH = 7 * 86_400_000, MOST = 24;
 // Davriy ish va sahifalar alohida yig'iladi: javon ikkalasiga bitta bo'lishi uchun umumiy joyda turadi.
 const shelves = ((globalThis as typeof globalThis & { __narxlaJavon?: WeakMap<MarketDb, Shelf> }).__narxlaJavon ??= new WeakMap());
 
 /** Qurilmaning o'zi emas, unga taqiladigani. Nomi "Смартфон Galaxy A16" bo'lsa ham, bo'limi yoki "муляж" so'zi buni bildiradi. */
-const DEVICE = /^(?:смартфон|телефон|планшет|ноутбук|телевизор)/, AROUND = /^(?:аксессуары для (?:смартфон|телефон|планшет|ноутбук|телевизор)|чехл|ст[её]кл|защитн|пл[её]нк|запчаст|игруш|детск)/i, DUMMY = /муляж|макет телефона|mulyaj/i, CASE = /(?<!(?:\+|(?<!\p{L})[ис])\s*)(?:чехол|чехлы|бампер)(?!\s+в\s+подарок)/iu;
+const DEVICE = /^(?:смартфон|телефон|планшет|ноутбук|телевизор)/, AROUND = /^(?:аксессуары для (?:смартфон|телефон|планшет|ноутбук|телевизор)|чехл|ст[её]кл|защитн|пл[её]нк|запчаст|игруш|детск)/i, DUMMY = /муляж|макет телефона|mulyaj|(?<!\p{L})б\s*[/\\]\s*у(?!\p{L})|подержан|ishlatilgan/iu, CASE = /(?<!(?:\+|(?<!\p{L})[ис])\s*)(?:чехол|чехлы|бампер)(?!\s+в\s+подарок)/iu;
 /** Telefon nomi yozilgan qidiruvda telefonning o'zi so'ralgan bo'ladi, uning g'ilofi emas. */
 const WORN = /^(?:чех|ст[её]кл|защит|пл[её]нк|бампер|накладк|ремеш|кабел|заряд|зарядн|адаптер|держател|подставк|амбушюр|картридж|сумк|наклейк|пульт|кронштейн|батаре|аккумулятор|блок|диспле)/;
 

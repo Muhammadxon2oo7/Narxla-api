@@ -1,3 +1,4 @@
+import { memo } from "./memo";
 import { searchLatin } from "@/i18n/script";
 import { doubt, words } from "./match";
 
@@ -32,7 +33,7 @@ const BRANDS = new Set("samsung apple xiaomi honor huawei tecno infinix realme o
 const LINE: Record<string, RegExp> = { xiaomi: /\b(?:redmi|poco|mi)\b/, apple: /\b(?:iphone|ipad|airpods|macbook|imac)\b/, sony: /\bplaystation\b/, samsung: /\bgalaxy\b/ };
 
 /** "VC18K5170HG/UZ", "SM-A165F": harf va raqam aralash belgi. O'lchovlar bunga kirmaydi. */
-export function codes(title: string): string[] {
+export const codes = memo((title: string): string[] => {
   const found = searchLatin(title).replace(/(?<=[a-z\d])[-/](?=[a-z\d])/g, "\u0001").match(/[a-z\d\u0001]+/g) ?? [];
   const out = new Set<string>();
   for (const raw of found) {
@@ -41,21 +42,21 @@ export function codes(title: string): string[] {
     for (const c of [whole, ...parts]) if (c.length >= 4 && c.length <= 24 && /[a-z]/.test(c) && /\d/.test(c) && !UNIT.test(c) && !/^\d+(?:gb|tb)\d*/.test(c) && !/^(?:\d+x)+\d+$/.test(c)) out.add(c);
   }
   return [...out];
-}
+});
 const fits = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 6 && (a.startsWith(b) || b.startsWith(a)));
 
 /** "8/256", "8GB+256GB": ikkalasi ham ma'lum bo'lsa, tezkor xotirasi ham mos kelishi kerak. */
 const PAIR = /(^|[^\d.,])(\d{1,2})\s*(?:gb)?\s*[/+|x]\s*(\d{2,4})(?!\d)\s*(?:gb)?/;
 const DISKS = [64, 128, 256, 512, 1_024, 2_048];
 const bytes = (title: string) => searchLatin(title).replace(/gigabayt/g, "gb").replace(/(\d)\s*(?:tb|t\b)/g, (_, d) => `${Number(d) * 1_024}gb`);
-function memory(title: string): { ram: number | null; disk: number | null } {
+const memory = memo((title: string): { ram: number | null; disk: number | null } => {
   const s = bytes(title);
   const pair = PAIR.exec(s);
   if (pair && DISKS.includes(Number(pair[3]))) return { ram: Number(pair[2]), disk: Number(pair[3]) };
   const all = [...s.matchAll(/(\d{1,4})\s*gb/g)].map(([, d]) => Number(d));
   const disk = all.filter((x) => x >= 32).sort((a, b) => b - a)[0] ?? null;
   return { ram: all.find((x) => x < 32) ?? null, disk };
-}
+});
 
 interface Marks {
   /** "a16", "note14", "go4", "c6": nomi va raqami birga yozilgan belgi. */
@@ -73,7 +74,7 @@ const roman = (s: string) => s.replace(/(?<=\b[a-z]{3,} )(viii|vii|vi|v|iv|ix|ii
 const CODED = /^\d+(?!x\d|in\d|v\d)[a-z]+\d+[a-z\d]*$/;
 /** Rang nomi bo'lsa ham son oldida tovar nomining o'zi: "Space 2". */
 const NAMED = new Set(["space", "light", "sky", "star"]);
-function marks(title: string): Marks {
+const marks = memo((title: string): Marks => {
   let s = roman(bytes(title)).replace(PAIR, (all, before: string, _ram, disk) => (DISKS.includes(Number(disk)) ? `${before} ` : all));
   s = s.replace(/\b[a-z]-\d+\/[\d/]+/g, " ").replace(/\(?\bgen(?:eration)?\s*(\d)\)?/g, " $1 ").replace(/(\d)(?:nd|rd|th)\s+gen(?:eration)?/g, "$1").replace(SIZE, " ").replace(/\d+[.,]\d+\s*m\b/g, " ").replace(/\b[2-5]g\b/g, " ").replace(/\b20[12]\d\b/g, " ");
   const list = s.match(/\d+[.,]\d+|[a-z]+\d[a-z\d]*|\d+[a-z][a-z\d]*|\d+|[a-z]+/g) ?? [];
@@ -96,20 +97,20 @@ function marks(title: string): Marks {
     if (next && /^[a-z]$/.test(next)) out.tail.add(next);
   });
   return out;
-}
+});
 
-const names = (title: string) => [...new Set(words(title).filter((w) => /^\p{L}{2,}$/u.test(w) && !COMMON.has(w)))];
-export function brandOf(title: string): string | null {
+const names = memo((title: string) => [...new Set(words(title).filter((w) => /^\p{L}{2,}$/u.test(w) && !COMMON.has(w)))]);
+export const brandOf = memo((title: string): string | null => {
   const list = searchLatin(title).match(/[a-z]+/g) ?? [];
   return list.find((w) => BRANDS.has(w)) ?? Object.entries(LINE).find(([, re]) => re.test(list.join(" ")))?.[0] ?? null;
-}
+});
 const uneven = <T,>(a: Set<T>, b: Set<T>) => [...a].some((x) => !b.has(x)) || [...b].some((x) => !a.has(x));
 /** "Smart-soat" tovar turi, "X9c Smart" esa model. */
-const kinds = (title: string) => new Set(words(searchLatin(title).replace(/\bsmart[- ]+(?=chas|soat|watch|band|braslet|telefon|tv)/g, "").replace(/(?<=[a-z])(?=\d)/g, " ")).flatMap((w) => (KIND.has(w) ? [w] : /^(?:chas[iy]|soat)/.test(w) ? ["watch"] : [])));
+const kinds = memo((title: string) => new Set(words(searchLatin(title).replace(/\bsmart[- ]+(?=chas|soat|watch|band|braslet|telefon|tv)/g, "").replace(/(?<=[a-z])(?=\d)/g, " ")).flatMap((w) => (KIND.has(w) ? [w] : /^(?:chas[iy]|soat)/.test(w) ? ["watch"] : []))));
 
 /** Bir xil o'lchovda boshqa son: "40mm" va "44mm", "7 kg" va "8 kg". Bir nomda bir nechta bo'lsa, xulosa qilinmaydi. */
 const MEASURE = /(?<![a-z\d.,-])(\d+(?:[.,]\d+)?)\s*(mm|sm|cm|kg|ml|l|w|vt|mah)(?![a-z\d])/g;
-function sizes(title: string): Map<string, number | null> {
+const sizes = memo((title: string): Map<string, number | null> => {
   const out = new Map<string, number | null>();
   for (const [, n, u] of searchLatin(title).matchAll(MEASURE)) {
     const unit = u === "cm" ? "sm" : u === "vt" ? "w" : u!;
@@ -117,7 +118,7 @@ function sizes(title: string): Map<string, number | null> {
     out.set(unit, out.has(unit) && out.get(unit) !== value ? null : value);
   }
   return out;
-}
+});
 const otherSize = (a: string, b: string) => {
   const theirs = sizes(b);
   return [...sizes(a)].some(([u, v]) => v !== null && theirs.get(u) != null && Math.abs(v - theirs.get(u)!) > v * 0.03);

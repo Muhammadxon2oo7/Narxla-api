@@ -1,3 +1,4 @@
+import { memo } from "@/core/memo";
 import { brandOf, codes } from "@/core/same";
 import { kindName, SHOES } from "@/names/kinds";
 import { kindStems, rivalClash, slugWords, who } from "./peers";
@@ -33,7 +34,7 @@ const TWINS: Record<string, string> = { телефон: "смартфон", эл
 const named = (head: string) => [head, ...Object.keys(TWINS).filter((w) => TWINS[w] === head)];
 interface Read { head: string | null; more: string[]; aim: string | null; latin: string[] }
 /** Nomdagi so'zlar: tur nomi, qolgan belgilari va nima uchun ekani. */
-export function readKind(name: string): Read {
+export const readKind = memo((name: string): Read => {
   const words: string[] = (name.toLowerCase().match(/[а-яё]+|[a-z]+\d*/g) ?? [] as string[]).map((w: string) => TWINS[w] ?? w);
   const at = words.indexOf("для");
   // "Для" dan keyingisi tovar emas, uning o'rni: "крючок для полотенец" sochiq emas.
@@ -42,7 +43,7 @@ export function readKind(name: string): Read {
   const head = own.find((w) => telling(w) && !ADJECTIVE.test(w)) ?? own.find(telling) ?? null;
   const aim = at < 0 ? null : (words.slice(at + 1, at + 4).find((w) => telling(w) && !/^(?:дом|кухн|улиц|повсед|спорт|прогул|путеш)/.test(w)) ?? null);
   return { head, more: own.filter((w) => w !== head && telling(w)), aim, latin: [...new Set(words.filter((w) => /^[a-z]{3,}/.test(w)))] };
-}
+});
 const any = (list: string[]) => list.map((s) => `"${s}"*`).join(" OR ");
 /** Ro'yxatdan qidirish so'rovlari, aniqrog'i oldin. */
 export function seekQueries(title: string, kind: string, bare = false): string[] {

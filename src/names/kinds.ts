@@ -1,3 +1,4 @@
+import { memo } from "@/core/memo";
 import { brandOf } from "@/core/same";
 import { searchLatin } from "@/i18n/script";
 
@@ -71,7 +72,7 @@ const KID_SIZE = /(?<!\d)(?:1[6-9]|2\d|3[0-2]) (?:3\d|2\d|40)(?!\d)/;
 export const SHOES = /^(?:кроссовки|кеды|туфли|сапоги|ботинки|тапочки|сандалии|босоножки|бутсы|балетки|мокасины|лоферы|угги|обувь)$/;
 const sidesOf = (s: string) => { const all = new Set(hits(s, sides).map((h) => h.ru)); if (all.has("детский")) { all.delete("женский"); all.delete("мужской"); } return [...all]; };
 /** Tovar turi ruscha, oti oldinda. Nom ruscha bo'lsa, o'zi. Aniqlab bo'lmasa null. */
-export function kindName(title: string): string | null {
+export const kindName = memo((title: string): string | null => {
   const clean = title.replace(/\s+/g, " ").trim();
   if (isRussian(clean)) return clean.slice(0, 160);
   const all = searchLatin(clean);
@@ -99,4 +100,4 @@ export function kindName(title: string): string | null {
   }
   const line = hits(all.replace(/[^a-z\d]+/g, " "), lines)[0];
   return line && brand ? said(line.ru, all) : null;
-}
+});
