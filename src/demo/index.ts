@@ -26,6 +26,12 @@ export const demoDay = (): string => tashkentDay(demoAt());
 export const DEMO_NEAR = prices.near as NearOffer[];
 /** Dastur bilan kelgan o'xshashlar: baza javob bermasa ham namuna bo'sh qolmaydi. */
 const ALIKE = alike as unknown as DemoKin;
+/** Bazadagisi yangiroq, lekin yarim yig'ilgan bo'lishi mumkin: har tovarda to'laroq ro'yxat olinadi, teng bo'lsa yangisi. */
+const alikeNow = (): DemoKin => {
+  const out: DemoKin = { ...ALIKE };
+  for (const [id, x] of Object.entries(holder.__narxlaNamuna?.kin ?? {})) if (x.list.length >= (out[Number(id)]?.list.length ?? 0)) out[Number(id)] = x;
+  return out;
+};
 const TABLE = { marketplace: "other", commission: 0, delivery: 25_000 } as const;
 
 const own = (good: Good, s: Omit<Seed, "offers">): Seed => ({ ...s, page: DEMO_PAGES[good] ?? null, offers: prices.goods[good] });
@@ -48,5 +54,5 @@ const SEEDS: Seed[] = [
   ...(more as Seed[]).map((s) => ({ ...s, page: DEMO_PAGES[s.title] ?? null })),
 ];
 
-export const demoShop = (lang: User["lang"] = "uz") => shopOf(SEEDS, TABLE, demoAt(), lang, { live: holder.__narxlaNamuna?.live ?? {}, kin: { ...ALIKE, ...holder.__narxlaNamuna?.kin }, grow: true });
+export const demoShop = (lang: User["lang"] = "uz") => shopOf(SEEDS, TABLE, demoAt(), lang, { live: holder.__narxlaNamuna?.live ?? {}, kin: alikeNow(), grow: true });
 export const demoAlerts = (lang: User["lang"] = "uz") => alertsOf(demoShop(lang), demoAt());

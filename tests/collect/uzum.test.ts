@@ -201,6 +201,15 @@ describe("Uzumning ochiq sahifalari", () => {
       await again.run();
       expect(again.calls.filter((c) => c.url.includes("/ru/product/") && !c.url.includes("id.uzum"))).toEqual([]);
     });
+    it("hali qidirilmagan tovar navbatda birinchi: so'rov chegarasi yangi sotuvchini kuttirib qo'ymaydi", async () => {
+      own(db, [201, 208], new Date("2026-12-19T04:00:00Z"));
+      db.prepare("UPDATE owns SET looked_at = '2026-12-18T05:00:00Z' WHERE product = 201").run();
+      const s = go([mine, ...others, kinds(208, "kovrik-pridvernyj", "Meniki", "Коврик придверный", 50_000, "5 заказов"), kinds(209, "kovrik-pridvernyj-rezinovyj", "Oltinchi", "Коврик придверный резиновый", 45_000, "80+ заказов")], at);
+      expect(await s.run()).toBe("done");
+      const first = (slug: string) => s.calls.findIndex((c) => c.url.includes(slug));
+      expect(first("kovrik-pridvernyj-rezinovyj-209")).toBeGreaterThan(-1);
+      expect(first("kovrik-pridvernyj-rezinovyj-209")).toBeLessThan(first("sharf-palantin-kashemir-202"));
+    });
     it("boshqa kompyuterdan serverga raqam bilan o'tadi, sahifadagi tahlilning hammasi shundan chiqadi", async () => {
       const server = openMarket(":memory:");
       own(server, [201], new Date("2026-12-19T04:00:00Z"));

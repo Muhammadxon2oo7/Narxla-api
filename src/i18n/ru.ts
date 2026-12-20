@@ -1751,6 +1751,7 @@ export const ru: Record<MessageKey, string> = {
   "kpi.ending.text": "Остатка не хватит на неделю",
   "kpi.sold": "Продано за 30 дней",
   "kpi.sold.text": "Выручка примерно {sum}",
+  "kpi.sold.day": "В среднем {n} шт. в день",
   "vs.title": "Вы и конкурент",
   "vs.lead": "В этом разделе Uzum нашлось похожих товаров: {n}.",
   "vs.you": "Ваш товар",

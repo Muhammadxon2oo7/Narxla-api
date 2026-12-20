@@ -58,6 +58,11 @@ export function summarize(list: PortfolioItem[]): Summary {
 
 /** Boshqa narxdan necha foiz farq qiladi, o'ndan bir foizgacha yaxlitlangan (bp). */
 export const gapOf = (price: Som, than: Som): number => Math.round(((price - than) * 1_000) / than) * 10;
+/** Turlari bor tovarning farqi. Raqobatchisi bor turlarda eng qimmat turgani. O'xshashida esa eng arzon turlar solishtiriladi: 10 juftlik to'plam 3 juftlik narxiga qo'yilmaydi. */
+export function groupGap(items: { price: Som; low: Som | null }[], alike: Som | null): number | null {
+  const own = items.filter((i) => i.low !== null).map((i) => gapOf(i.price, i.low!));
+  return own.length > 0 ? Math.max(...own) : alike === null ? null : gapOf(Math.min(...items.map((i) => i.price)), alike);
+}
 
 /** Ro'yxat saralanadigan holatlar; manzildagi ?f= ham shundan. Avval bozordagi o'rni, keyin foydasi. */
 export const FILTERS = ["dear", "raise", "above", "ending", "bare", "loss", "attention", "unknown", "ok", "promo"] as const;

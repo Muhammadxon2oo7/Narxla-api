@@ -49,6 +49,7 @@ export interface Overview {
   rivals: { all: number; live: number; seen: string | null };
   /** Raqobatchi kuzatilmasa ham ma'lum: 30 kunda sotilgani, tushumi va tugayotganlari. */
   sold30: number | null;
+  /** Taxminiy tushum. Kunlik sotuvi o'qilgan do'konda null: aniq son chizmada turadi. */
   income30: Som | null;
   ending: number;
   above: number;
@@ -136,7 +137,10 @@ export function shopView(src: Source & { advices: Map<number, Watched>; rivals: 
   // Sotilayotgan tovarlar ichida kamchiligi ko'ringanlari: avval ko'p sotiladigani, chunki unda tuzatishning foydasi katta.
   const weak = groups.filter((g) => g.kin?.factor).sort((a, b) => (soldOf.get(b.key) ?? 0) - (soldOf.get(a.key) ?? 0)).slice(0, 6).map((g) => ({ id: g.items[0]!.id, title: g.title, image: g.image ?? null, sold: soldOf.get(g.key) ?? 0, place: g.kin!.place, known: g.kin!.known, factor: g.kin!.factor! }));
   const marks = changes.map((c) => ({ day: c.day, title: c.title, was: c.was, price: c.price }));
-  return { series, marks, tops, bare, weak, left30: view.left30, groups, counts: groupCounts(groups), tasks: todo(view, src.advices), overview: overview(view, groups, src.products, src.rivals, now, alike.size), week, daily };
+  const brief = overview(view, groups, src.products, src.rivals, now, alike.size);
+  // Hamma sotuv kunma-kun o'qilgan bo'lsa, kartadagi son tepadagi chizma bilan bir xil bo'ladi. Taxminiy tushum uning yonida turmaydi.
+  if (series.length >= 30 && src.products.every((p) => p.sold30 === null || (p.marketplace === "uzum" && !p.by_hand))) Object.assign(brief, { sold30: series.slice(-30).reduce((s, d) => s + d.sold, 0), income30: null });
+  return { series, marks, tops, bare, weak, left30: view.left30, groups, counts: groupCounts(groups), tasks: todo(view, src.advices), overview: brief, week, daily };
 }
 export type ShopView = ReturnType<typeof shopView>;
 

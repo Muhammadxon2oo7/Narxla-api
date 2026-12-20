@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import prices from "../../data/demo/narxlar-2026-12-19.json";
+import alike from "../../data/demo/oxshash.json";
 import more from "../../data/demo/qoshimcha-2026-12-19.json";
 import { likeness, SAME } from "@/core/same";
 import { DEMO_AT, demoAlerts, demoAt, demoShop, setLive } from "@/demo";
 import { run } from "@/analysis";
 import { demoContext, demoPage } from "@/demo/pages";
+import { DEMO_PAGES } from "@/demo/urls";
 import { SNAPSHOT } from "@/market";
+import type { DemoKin } from "@/server/kin";
 import { RATES } from "@/market/cbu";
 import { SHOPS } from "@/collect/shops";
 import { SOURCES } from "@/sources/registry";
@@ -23,6 +26,27 @@ describe("namuna do'kon", () => {
       expect([r.prev, r.changed_at, shop.rivalDays(r.id).length]).toEqual([null, null, 1]);
     }
     expect(overview.moves).toEqual([]);
+  });
+  it("o'xshash tovarlar ham haqiqiy: sahifasi va rasmi Uzumniki, ko'p tovarda solishtirishga yetadi", () => {
+    const pages = Object.values(alike as Record<string, { list: { url: string; image: string | null; price: number; orders: number | null }[] }>);
+    for (const o of pages.flatMap((x) => x.list)) {
+      expect(o.url).toMatch(/^https:\/\/uzum\.uz\/ru\/product\//);
+      expect(o.image ?? "https://images.uzum.uz/").toMatch(/^https:\/\/images\.uzum\.uz\//);
+      expect(o.price).toBeGreaterThan(0);
+    }
+    expect(shop.products.filter((p) => (shop.kin(p)?.list.length ?? 0) >= 4).length).toBeGreaterThanOrEqual(10);
+  });
+  it("bazadagi yarim yig'ilgan ro'yxat dastur bilan kelgan to'lasini bosib ketmaydi", () => {
+    const at = 16, id = DEMO_PAGES[shop.products.find((p) => p.id === at)!.title]!;
+    const full = (alike as unknown as DemoKin)[id]!;
+    const size = (n: number) => demoShop().kin(demoShop().products.find((p) => p.id === n)!)!.list.length;
+    const before = size(at);
+    try {
+      setLive({}, { [id]: { ...full, list: full.list.slice(0, 1) } } as unknown as DemoKin);
+      expect(size(at)).toBe(before);
+      setLive({}, { [id]: { ...full, list: full.list.map((o) => ({ ...o, orders: 777 })) } } as unknown as DemoKin);
+      expect(demoShop().kin(demoShop().products.find((p) => p.id === at)!)!.list[0]!.orders).toBe(777);
+    } finally { setLive({}); }
   });
   it("har havola ruxsat berilgan do'konning tovar sahifasiga olib boradi va namuna vaqtidan keyin emas", () => {
     for (const o of [...real, ...prices.near]) {

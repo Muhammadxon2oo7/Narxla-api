@@ -1754,6 +1754,7 @@ export const uz = {
   "kpi.ending.text": "Qoldiq bir haftaga yetmaydi",
   "kpi.sold": "30 kunda sotildi",
   "kpi.sold.text": "Tushumi taxminan {sum}",
+  "kpi.sold.day": "Kuniga o'rtacha {n} ta",
   "vs.title": "Siz va raqobatchi",
   "vs.lead": "Uzumda shu bo'limda sizga o'xshash {n} ta tovar topildi.",
   "vs.you": "Sizning tovaringiz",

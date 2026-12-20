@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { effort } from "@/core/effort";
-import { gapOf, inFilter } from "@/core/portfolio";
+import { gapOf, inFilter, groupGap } from "@/core/portfolio";
 import type { PriceDay } from "@/db/repo";
 import { briefs } from "@/analysis";
 import { SNAPSHOT } from "@/market";
@@ -56,6 +56,12 @@ describe("asosiy grafik", () => {
       const own = shop.sales.filter((s) => s.day === d.day && shop.products.some((p) => p.id === s.product_id && p.marketplace === "uzum"));
       expect(d.sold, d.day).toBe(own.reduce((n, s) => n + s.sold, 0));
     }
+  });
+  it("kartadagi 30 kunlik sotuv chizmadagi bilan bir xil, taxminiy tushum faqat kunlik sotuvi yo'q do'konda", () => {
+    const only = shop.products.filter((p) => p.marketplace === "uzum" && !p.by_hand);
+    const daily = shopView({ ...shop, products: only, sales: shop.sales.filter((s) => only.some((p) => p.id === s.product_id)) }, now);
+    expect(daily.overview).toMatchObject({ sold30: daily.series.slice(-30).reduce((s, d) => s + d.sold, 0), income30: null });
+    expect(page.overview.income30).toBeGreaterThan(0);
   });
   it("tannarx yozilmagan do'konda foyda o'rniga eng ko'p sotilgani chiqadi, foydaga kirmagani sanaladi", () => {
     const bare = shopView({ ...shop, products: shop.products.map((p) => ({ ...p, cost: null })) }, now);
@@ -126,4 +132,11 @@ describe("narx tarixi chizmasi", () => {
       for (const x of list) { expect(x).toBeGreaterThanOrEqual(a); expect(x).toBeLessThanOrEqual(b); }
     }
   });
+});
+
+it("turlari bor tovar o'xshashi bilan eng arzon turi bo'yicha solishtiriladi", () => {
+  const packs = [35_000, 45_000, 75_000].map((price) => ({ price, low: null }));
+  expect(groupGap(packs, 18_000)).toBe(9_440);
+  expect(groupGap([...packs, { price: 50_000, low: 40_000 }], 18_000)).toBe(2_500);
+  expect(groupGap(packs, null)).toBeNull();
 });

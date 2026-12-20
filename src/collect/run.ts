@@ -166,7 +166,9 @@ export class Collector {
 
     const put = db.prepare("INSERT INTO peers (own, product, near) VALUES (?, ?, ?) ON CONFLICT (own, product) DO UPDATE SET near = excluded.near");
     const find = db.prepare("SELECT p.url, p.words FROM page_words JOIN pages p ON p.id = page_words.rowid WHERE page_words MATCH ? AND p.source = ? ORDER BY bm25(page_words) LIMIT 600");
-    for (const o of owns) {
+    // Hali qidirilmagani birinchi: so'rov chegarasi har kuni bir xil joyda tugasa, oxiridagilarga navbat umuman yetmasdi.
+    const turns = [...owns.filter((o) => o.looked_at === null), ...owns.filter((o) => o.looked_at !== null)];
+    for (const o of turns) {
       const page = offersAt(db, o.product);
       const own = page[0] && { ...page[0], title: commonTitle(page.map((x) => x.title)) };
       const query = own && kinQuery(own.title);
