@@ -197,6 +197,9 @@ Yonida zarar chegarasi tekshirilmagani yoziladi. Tannarx yozilgach, tavsiya eng 
 **47. Modeli aniq tovar faqat o'z modeli bilan solishtiriladi.**
 Telefon, quloqchin, televizor kabi tovarda boshqa modelning narxi o'lchov emas. Shu modelning 4 ta taklifi topilmasa, bozor narxi aytilmaydi.
 
+**48. Sotuvdan olingan sahifa saytning buzilgani emas.**
+Do'kon eski tovarni sotuvdan oladi, sahifasini esa ro'yxatda qoldiradi. Bunday sahifada nom bor, narx yo'q. U "mos emas" deb yozib qo'yiladi va qayta ochilmaydi. Narxi ma'lum sahifalarda taklif ketma-ket besh marta yo'qolsa, sayt shakli o'zgargan deb olinadi va manba to'xtaydi.
+
 ## Tezlik
 
 2026-12-19, ishlab chiqish kompyuterida, yig'ilgan (production) holatda o'lchangan.

@@ -91,6 +91,34 @@ describe("do'koni ulanmagan odamning tovari", () => {
     expect(await collector().quick()).toEqual({ had: 1, left: 0 });
     expect(seekOf(db, "Elektr choynak")!.list).toHaveLength(4);
   });
+  it("sotuvdan olingan sahifalar do'konni to'xtatmaydi, ertaga qayta ochilmaydi", async () => {
+    list();
+    const old = Array.from({ length: 7 }, (_, i) => urlOf(`elektrochaynik-eski-${i + 10}`));
+    for (const u of old) db.prepare("INSERT INTO pages (source, url, words, listed_at) VALUES ('mediapark', ?, 'elektricheskiy chaynik eski', ?)").run(u, now.toISOString());
+    let opened: string[] = [];
+    const bare = async (u: string) => { opened.push(u); return old.includes(u) ? new Response(`<script type="application/ld+json">{"@type":"Product","name":"Электрочайник"}</script>`) : transport(u); };
+    const go = (at: Date) => new Collector({ db, shop, agent: "x", transport: bare, wait: async () => {}, now: () => at });
+    seek(db, [{ title: "Elektr choynak", kind: "электрочайник", own: null }], now);
+    expect(await go(now).quick()).toEqual({ had: 1, left: 0 });
+    expect(opened.filter((u) => old.includes(u)).length).toBeGreaterThanOrEqual(5);
+    expect(db.prepare("SELECT stopped_at, stop FROM sources WHERE id = 'mediapark'").get()).toEqual({ stopped_at: null, stop: null });
+    expect(seekOf(db, "Elektr choynak")!.list).toHaveLength(4);
+    const before = opened.filter((u) => old.includes(u));
+    opened = [];
+    await go(new Date(now.getTime() + 24 * 3_600_000)).seek();
+    expect(opened.filter((u) => before.includes(u))).toEqual([]);
+  });
+  it("narxi bor sahifalarning taklifi birdan yo'qolsa, sayt shakli o'zgargan deb to'xtaydi", async () => {
+    const slugs = Array.from({ length: 6 }, (_, i) => urlOf(`elektrochaynik-x-${i + 20}`));
+    list();
+    let full = true;
+    const site = async (u: string) => u.endsWith("robots.txt") ? new Response("", { status: 404 }) : new Response(`<script type="application/ld+json">${JSON.stringify({ "@type": "Product", name: "Электрочайник", ...(full && { offers: { "@type": "Offer", price: 300_000, priceCurrency: "UZS" } }) })}</script>`);
+    const c = () => new Collector({ db, shop, agent: "x", transport: site, wait: async () => {}, now: () => now });
+    for (const u of slugs) await c().page(u);
+    full = false;
+    const after = c();
+    await expect((async () => { for (const u of slugs) await after.page(u); })()).rejects.toThrow("takliflar");
+  });
   it("qo'lda yozilgan tovar o'zi ichki raqami bilan birovning Uzum sahifasiga ulanib qolmaydi", () => {
     const app = openDb(":memory:");
     const user = userByTelegram(app, 8);

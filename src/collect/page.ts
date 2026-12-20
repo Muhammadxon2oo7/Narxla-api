@@ -63,6 +63,9 @@ export function seenNumbers(html: string): Set<number> {
   return new Set([...body.matchAll(/\d{1,3}(?:[ .,]\d{3})+|\d{3,}/g)].map(([x]) => Number(x.replace(/[ .,]/g, ""))));
 }
 
+/** Tovar yozuvi bor, taklifi yo'q: do'kon uni sotuvdan olgan, sahifasini esa qoldirgan. */
+export const NO_OFFER = "taklif yo'q";
+
 /** schema.org Product yozuvi: do'konlar uni qidiruv tizimlari o'qishi uchun ochiq qo'yadi. */
 export function readProduct(html: string): Offer {
   const all = blocks(html);
@@ -73,6 +76,7 @@ export function readProduct(html: string): Offer {
   const title = text(p.name);
   const currency = text(offer?.priceCurrency);
   const price = asPrice(offer?.price ?? offer?.lowPrice);
+  if (title && !offer) throw new Halt("gone", NO_OFFER);
   if (!title || !offer || (currency !== null && currency !== "UZS")) throw new Halt("shape", "nom yoki valyuta yo'q");
   // Sotuvda yo'q tovarda narx bo'lmasligi oddiy hol: shakl buzilgani emas.
   if (price === null) throw new Halt("gone", "narx yo'q");

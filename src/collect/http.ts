@@ -17,7 +17,7 @@ export type Stop =
   | "budget"
   | "gone";
 export class Halt extends Error {
-  constructor(readonly why: Stop, detail = "") {
+  constructor(readonly why: Stop, readonly detail = "") {
     super(`${why}${detail && `: ${detail}`}`);
     this.name = "Halt";
   }

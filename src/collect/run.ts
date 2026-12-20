@@ -2,7 +2,7 @@ import { closeness } from "@/core/match";
 import { ALIKE, codes, likeness } from "@/core/same";
 import { searchLatin } from "@/i18n/script";
 import { Halt, Reader, type Stop, type Transport } from "./http";
-import { locations, nameInUrl } from "./page";
+import { locations, nameInUrl, NO_OFFER } from "./page";
 import { commonTitle, kinQuery, kinship, promise } from "./peers";
 import { pageOf, type Shop } from "./shops";
 import { seekHope, seekNear, seekQueries } from "./seek";
@@ -25,6 +25,8 @@ const KIN = { enough: 12, first: 8, perDay: 6, most: 40 };
 const SEEK = { market: { enough: 12, first: 10, perDay: 4, most: 40 }, shop: { enough: 5, first: 5, perDay: 2, most: 15 } };
 /** Kutib turgan odam uchun yurishda avval shuncha tovar: bitta tovar yozgan odam katta do'kon ortida qolib ketmaydi. */
 const TURN = 6;
+/** Sotuvdan olingan sahifalar hisobga kirmaydi, lekin bitta tovar uchun shunchasidan ko'p ochilmaydi. */
+const DEAD = 8;
 /** Navbatsiz yurishlar bir kunda shuncha marta kunlik chegaradan oshmaydi. */
 const QUICK_DAY = 4;
 
@@ -245,7 +247,7 @@ export class Collector {
         for (const page of [...known.keys()]) judge(page);
         for (const [page, near] of [...known]) { const old = near > 0 ? offersOn(db, shop.id, page)[0] : undefined; if (old && Date.parse(old.seen_at) < stale) await this.page(page); }
         const good = () => [...known.values()].filter((n) => n > 0).length;
-        let left = Math.min(s.at === null ? limits.first : limits.perDay, limits.most - known.size);
+        let left = Math.min(s.at === null ? limits.first : limits.perDay, limits.most - known.size), dead = DEAD;
         if (good() < limits.enough && left > 0) {
           const hopes = new Map<string, number>();
           for (const q of seekQueries(s.title, s.kind, shop.bare)) {
@@ -259,7 +261,11 @@ export class Collector {
             if (left <= 0 || good() >= limits.enough) break;
             if (known.has(url)) continue;
             const old = offersOn(db, shop.id, url)[0];
-            if (!old || Date.parse(old.seen_at) < stale) { left--; await this.page(url); }
+            if (!old || Date.parse(old.seen_at) < stale) {
+              // Sotuvdan olingani ertaga yana ochilmasin: mos emas deb yozib qo'yiladi.
+              if (await this.page(url) === "gone") { put.run(s.id, shop.id, url, 0); known.set(url, 0); if (dead-- <= 0) left--; continue; }
+              left--;
+            }
             judge(url);
           }
         }
@@ -282,7 +288,7 @@ export class Collector {
   }
 
   /** Bitta sahifa. Yo'qolgan tovar belgilanadi, g'alati sahifalar ketma-ket kelsa, manba to'xtaydi. */
-  async page(url: string): Promise<void> {
+  async page(url: string): Promise<"gone" | void> {
     const { db, shop } = this.r;
     if (this.r.until !== undefined && this.now().getTime() >= this.r.until) throw new Halt("budget", "vaqt");
     const known = offersOn(db, shop.id, url)[0];
@@ -314,8 +320,10 @@ export class Collector {
       this.count("failed");
       if (e.why === "gone") {
         this.answered++;
+        // Narxi bor edi, endi taklifi ham yo'q: bittasi oddiy hol, ketma-ket ko'pi esa sayt shakli o'zgarganini bildiradi.
+        if (known && e.detail === NO_OFFER && ++this.strange >= SHAPE_LIMIT) throw new Halt("shape", "takliflar yo'qoldi");
         markPage(db, "gone_at", shop.id, url, this.now().toISOString(), "9");
-        return;
+        return "gone";
       }
       markPage(db, "failed_at", shop.id, url, this.now().toISOString(), "9");
       // Odam bergan havola tovar sahifasi bo'lmasligi mumkin, avval ham ochilmagan sahifa esa o'lgan bo'lishi mumkin: ikkalasi ham manbani to'xtatmaydi.
