@@ -8,7 +8,7 @@ import { RATES } from "@/market/cbu";
 import { shopView } from "@/server/overview";
 import { testContext, testPage, testShop } from "../fixtures/shop";
 import { FOE_DAYS, foesOf } from "@/server/foes";
-import { fill, ticks } from "@/ui/race";
+import { fill, ticks } from "@/core/axis";
 
 const now = new Date("2026-12-19T09:00:00Z");
 const shop = testShop(now);

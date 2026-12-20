@@ -52,4 +52,12 @@ describe("sayt va server orasidagi eshik", () => {
     expect(await (await call("unplugShop", [shop], tb)).json()).toMatchObject({ ok: false });
     expect(await (await call("unplugShop", [shop], ta)).json()).toEqual({ ok: true });
   });
+  it("paket faqat o'ziga yoziladi, notanish nom va kirmagan odam rad etiladi", async () => {
+    const [ta, tb] = [openSession(db, a), openSession(db, b)];
+    expect(await (await call("pickPlan", ["pro"], ta)).json()).toEqual({ ok: true });
+    expect(await (await call("pickPlan", ["tekin"], ta)).json()).toMatchObject({ ok: false });
+    expect(await (await call("planPage", [], ta)).json()).toEqual({ chosen: "pro", use: { goods: 0, shops: 0, key: false } });
+    expect((await (await call("planPage", [], tb)).json()).chosen).toBeNull();
+    expect(await (await call("pickPlan", ["pro"])).json()).toBeNull();
+  });
 });

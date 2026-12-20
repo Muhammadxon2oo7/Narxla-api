@@ -64,6 +64,7 @@ export function health(db: Db, u: User, mode: string): Reply {
       bold(t("bot.owner", { hours: Math.floor(process.uptime() / 3_600), mode })),
       esc(t("bot.owner.people", { n: count("SELECT count(*) n FROM users WHERE telegram_id IS NOT NULL"), week: count("SELECT count(*) n FROM chats WHERE updated_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-7 days')") })),
       esc(t("bot.owner.shops", { n: count("SELECT count(*) n FROM shops"), bad: count("SELECT count(*) n FROM shops WHERE status NOT IN ('ok', 'new')") })),
+      esc(t("bot.owner.plans", { n: count("SELECT count(*) n FROM users WHERE plan IS NOT NULL"), paid: count("SELECT count(*) n FROM users WHERE plan IS NOT NULL AND plan <> 'free'") })),
       esc(t("bot.owner.waiting", { n: count("SELECT count(*) n FROM alerts WHERE sent_at IS NULL") })),
       esc(t("bot.owner.last", { when: last ? momentName(u.lang, last) : t("bot.owner.never") })),
     ].join("\n"),

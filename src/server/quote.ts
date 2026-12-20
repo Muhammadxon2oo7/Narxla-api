@@ -3,7 +3,7 @@ import { formInputs, type CalcForm } from "@/core/form";
 import type { Shared } from "@/core/share";
 import type { Lang } from "@/db/repo";
 import { category, feePack } from "@/tariffs";
-import type { PickedCategory } from "@/ui/category-picker";
+import type { PickedCategory } from "./picked";
 import { pickedCategory } from "./picked";
 import { popularCategories } from "./popular";
 

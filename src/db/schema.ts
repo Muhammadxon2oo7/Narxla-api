@@ -413,4 +413,9 @@ export const MIGRATIONS: string[] = [
   -- Tovar turi ruscha: o'xshashlari shu so'z bilan qidiriladi. NULL: hali so'ralmagan, bo'sh: aniqlab bo'lmagan.
   ALTER TABLE names ADD COLUMN kind TEXT;
   `,
+  /* sql */ `
+  -- Egasi tanlab qo'ygan paket. Pul olinmaydi va cheklov yo'q: to'lov ochilganda qaysi birini xohlagani ma'lum turadi.
+  ALTER TABLE users ADD COLUMN plan TEXT CHECK (plan IN ('free', 'start', 'pro', 'biznes'));
+  ALTER TABLE users ADD COLUMN plan_at TEXT;
+  `,
 ];

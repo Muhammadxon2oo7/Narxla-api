@@ -3,7 +3,18 @@ import { inScript } from "@/i18n";
 import type { Category } from "@/tariffs";
 import { GROUPS } from "@/tariffs/groups";
 import { POPULAR } from "@/tariffs/popular";
-import type { PickedCategory } from "@/ui/category-picker";
+
+/** Ekranda tanlangan toifa. */
+export interface PickedCategory {
+  id: number | null;
+  name: string;
+  /** Uzum jadvalidagi nomi. */
+  official: string;
+  path: string;
+  /** Uzum ombori orqali; yopiq bo'lsa o'zi yetkazish stavkasi. */
+  commission: number;
+  selfDelivery: boolean;
+}
 
 /** Toifani ekran shakliga keltiradi. Uzum omboriga olinmasa, o'zi yetkazish stavkasi ko'rsatiladi. */
 export function pickedCategory(c: Category, lang: Lang, name?: string): PickedCategory | null {

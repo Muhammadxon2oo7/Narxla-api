@@ -1,3 +1,4 @@
+import { isPlan } from "@/core/plans";
 import { after } from "next/server";
 import { z } from "zod";
 import { RULES } from "@/core/advice";
@@ -303,6 +304,8 @@ export const back = {
     const products = o.repo.products(), kin = kinReader(products);
     return { offers: found(p, o.repo.rivals(p.id)), kin: kin(p), item: productProps({ ...o.user, lang: c.lang ?? o.user.lang }, p, o.repo.history(p.id), { worth: worthReader(products, kin)(p), rivals: o.repo.rivals(p.id), changes: o.repo.changes(20, p.id), days: (rival) => o.repo.rivalHistory(rival, 60) }, o.repo.variants(p.id), storedMarket(db()), { sales: o.repo.sales(from), read: o.repo.salesRead(from) }) };
   }),
+  planPage: mine((o) => { const shops = o.repo.shops(); return { chosen: o.user.plan ?? null, use: { goods: o.repo.goodsCount(), shops: shops.length, key: shops.some((s) => s.key_cipher !== null) } }; }),
+  pickPlan: mine((o, _, id: string): Outcome => { if (!calm(o)) return fail("error.busy"); if (!isPlan(id)) return fail("error.save"); o.repo.setPlan(id); return OK; }),
   costsPage: mine((o) => ({ shops: o.repo.shops().length, asks: missingCosts(o.repo.products()) })),
   statsPage: mine((o): Stats | null => {
     if (o.repo.shops().length === 0) return null;

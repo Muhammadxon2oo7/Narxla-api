@@ -1,3 +1,4 @@
+import type { PlanId } from "@/core/plans";
 import type { RivalPrice, Rule } from "@/core/advice";
 import type { Bp, Som } from "@/core/money";
 import type { Market } from "@/core/market";
@@ -32,6 +33,8 @@ export interface User {
   quiet_to: number;
   /** 1: Telegram orqali kirmagan. */
   guest?: number;
+  /** Tanlab qo'ygan paketi. */
+  plan?: PlanId | null;
 }
 export interface Shop {
   id: number;
@@ -197,6 +200,9 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
       if (keys.length === 0) return;
       db.prepare(`UPDATE users SET ${keys.map((k) => `${k} = @${k}`).join(", ")} WHERE id = @id`).run({ ...v, id: userId });
     },
+    setPlan: (plan: PlanId) => void db.prepare("UPDATE users SET plan = ?, plan_at = ? WHERE id = ?").run(plan, new Date().toISOString(), userId),
+    /** Sotuvdagi tovarlar soni, turlari bitta sanaladi. */
+    goodsCount: () => db.prepare("SELECT count(*) FROM (SELECT DISTINCT p.shop_id, p.external_product FROM products p JOIN shops s ON s.id = p.shop_id WHERE s.user_id = ? AND p.active = 1)").pluck().get(userId) as number,
     shops: () => db.prepare("SELECT * FROM shops WHERE user_id = ? ORDER BY id").all(userId) as Shop[],
     shop: (id: number) => db.prepare("SELECT * FROM shops WHERE id = ? AND user_id = ?").get(id, userId) as Shop | undefined,
     saveShop(externalId: number, name: string, keyCipher: string): number {

@@ -2,7 +2,7 @@ import type { Lang } from "@/db/repo";
 import { inScript } from "@/i18n";
 import { category } from "@/tariffs";
 import { POPULAR } from "@/tariffs/popular";
-import type { PickedCategory } from "@/ui/category-picker";
+import type { PickedCategory } from "./picked";
 import { pickedCategory } from "./picked";
 
 export const popularCategories = (lang: Lang): PickedCategory[] =>
