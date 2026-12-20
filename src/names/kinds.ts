@@ -7,7 +7,7 @@ import { searchLatin } from "@/i18n/script";
  */
 const NOUNS: [string, string][] = [
   // Birikmalar oldin turadi: "soch quritgich" ichidagi "soch" alohida tovar emas.
-  ["soch qurit\\w*", "фен"], ["soch olish mashina\\w*", "машинка для стрижки"], ["soqol olish mashina\\w*|soqol olgich\\w*", "бритва"], ["chang ?(?:yut|sur)gich\\w*|changyutkich\\w*", "пылесос"],
+  ["soch qurit\\w*|fen(?:i|lar)?", "фен"], ["soch to ?g ?rila\\w*", "выпрямитель для волос"], ["epilyator\\w*", "эпилятор"], ["video ?registrator\\w*", "видеорегистратор"], ["shurupov[ey]rt\\w*|shurupovyort\\w*", "шуруповерт"], ["koptok\\w*|to ?p(?:i|lar)?(?= |$)", "мяч"], ["shina(?:si|lar)?", "шина"], ["akk?umulyator\\w*", "аккумулятор"], ["vitamin\\w*", "витамины"], ["protein\\w*", "протеин"], ["soch olish mashina\\w*", "машинка для стрижки"], ["soqol olish mashina\\w*|soqol olgich\\w*", "бритва"], ["chang ?(?:yut|sur)gich\\w*|changyutkich\\w*", "пылесос"],
   ["kir yuvish mashina\\w*", "стиральная машина"], ["idish yuvish mashina\\w*", "посудомоечная машина"], ["tikuv mashina\\w*", "швейная машина"], ["gosht (?:maydalagich|qiymalagich)\\w*", "мясорубка"],
   ["sharbat (?:chiqar|sik)\\w*", "соковыжималка"], ["suv isitgich\\w*", "водонагреватель"], ["havo namla\\w*", "увлажнитель воздуха"], ["havo tozala\\w*", "очиститель воздуха"], ["mikro ?tolqinli(?: pech\\w*)?", "микроволновая печь"],
   ["gaz plita\\w*", "газовая плита"], ["qahva filtr\\w*|kofe filtr\\w*", "фильтр для кофе"], ["qahva mashina\\w*", "кофемашина"], ["suv (?:idish|butilka)\\w*", "бутылка для воды"], ["tish cho ?tka\\w*", "зубная щетка"], ["tish pasta\\w*", "зубная паста"],

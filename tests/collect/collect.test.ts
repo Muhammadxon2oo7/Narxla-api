@@ -157,6 +157,25 @@ describe("to'liq yurish", () => {
     const pages = Object.fromEntries(slugs.map((s) => [`https://dokon.uz/p/${s}`, { body: "<html><body>yangi dizayn</body></html>" }]));
     expect(await go({ ...pages, "https://dokon.uz/s.xml": PAGES["https://dokon.uz/s.xml"], "https://dokon.uz/goods1.xml": { body: map(...slugs) } }).run()).toBe("shape");
     expect(health(db)[0]!.stopped_at).not.toBeNull();
+    // Shu kuni qayta so'ralmaydi, ertasiga o'zi uriniladi va tuzalgan bo'lsa davom etadi.
+    const soon = go(PAGES, "2026-12-19T12:00:00Z");
+    expect([await soon.run(), soon.calls.length]).toEqual(["blocked", 0]);
+    expect(await go(PAGES, "2026-12-20T05:00:00Z").run()).toBe("done");
+    expect(health(db)[0]!.stopped_at).toBeNull();
+  });
+  it("bir nechta bo'sh sahifa butun do'konni to'xtatmaydi: tanish sahifa bilan tekshiriladi", async () => {
+    want(db, ["Samsung Galaxy A16 8/256 GB"], new Date("2026-12-19T04:00:00Z"));
+    await go(PAGES).run();
+    const names = Array.from({ length: 6 }, (_, i) => `Samsung VC${i}5K4130HG`), slugs = names.map((n) => n.toLowerCase().replace(" ", "-"));
+    want(db, names, new Date("2026-12-27T04:00:00Z"));
+    const site = { ...PAGES, ...Object.fromEntries(slugs.map((s) => [`https://dokon.uz/p/${s}`, { body: "<html>bo'sh</html>" }])), "https://dokon.uz/goods1.xml": { body: map("smartfon-samsung-galaxy-a16-8-256gb-black", ...slugs) } };
+    const g = go(site, "2026-12-27T05:00:00Z");
+    expect(await g.run()).toBe("done");
+    expect(health(db)[0]!.stopped_at).toBeNull();
+    // Bo'sh sahifalar bir hafta eslab qolinadi.
+    const next = go(site, "2026-12-31T05:00:00Z");
+    await next.run();
+    expect(next.calls.filter((c) => slugs.some((s) => c.url.endsWith(s)))).toEqual([]);
   });
   it("odam bergan yaroqsiz havolalar manbani to'xtatmaydi va yaxshi sahifani o'qishga xalaqit bermaydi", async () => {
     const bad = Array.from({ length: 7 }, (_, i) => `https://dokon.uz/p/a-yoq-${i}`);

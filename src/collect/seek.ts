@@ -20,7 +20,7 @@ export function root(w: string): string {
   if (w.length > 5 && ADJECTIVE.test(w)) return w.slice(0, -2);
   return w.length > 3 && /[аеиоуыьэюя]$/.test(w) ? w.slice(0, -1) : w;
 }
-const alike = (a: string, b: string) => { const [x, y] = [root(a), root(b)]; return x === y || (x.startsWith(y) && x.length - y.length < 3) || (y.startsWith(x) && y.length - x.length < 3); };
+export const alike = (a: string, b: string) => { const [x, y] = [root(a), root(b)]; return x === y || (x.startsWith(y) && x.length - y.length < 3) || (y.startsWith(x) && y.length - x.length < 3); };
 /** So'z o'zagining hamma yozuvi, eng ko'pi 24 ta. */
 export function spellings(word: string, bare = false): string[] {
   let out = [""];
@@ -74,7 +74,7 @@ export function seekHope(title: string, kind: string, slug: string, bare = false
   return 2 / (1 + at / 3) + side * 0.6 + Number(aimed) + (branded ? 1 : 0) + (folk ? 0.6 : 0);
 }
 /** Bitta tovarning do'konlarda uchraydigan boshqa nomlari. */
-const SAME_AS: Record<string, string[]> = { леггинсы: ["лосины", "легинсы"], бутсы: ["сороконожки"], тапочки: ["шлепанцы", "шлёпанцы", "сланцы"], угги: ["uggi", "ugg"], духи: ["парфюм", "парфюмерная"], кисти: ["кисть", "кистей"], чехол: ["чехлы"], носки: ["носков", "носочки"], соковыжималка: ["пресс"], шарф: ["палантин"] };
+export const SAME_AS: Record<string, string[]> = { леггинсы: ["лосины", "легинсы"], бутсы: ["сороконожки"], тапочки: ["шлепанцы", "шлёпанцы", "сланцы"], угги: ["uggi", "ugg"], духи: ["парфюм", "парфюмерная"], кисти: ["кисть", "кистей"], чехол: ["чехлы"], носки: ["носков", "носочки"], соковыжималка: ["пресс"], шарф: ["палантин"] };
 /** Nima uchun ekani tovarning o'zini boshqa qiladi: noutbuk sumkasi va ayollar sumkasi, tovon patchi va kiprik patchi. */
 const THING = /^(?:ноутбук|макбук|инструмент|телефон|смартфон|планшет|мыш|бров|пят|лиц|глаз|рук|ног|ресниц|волос|автомоб|авто|машин|собак|кошек|животн|обув|ванн|велосип|мебел|окон|посуд|одежд|камер|бумаг)/;
 /** Bu so'zning o'zi tovarni bildirmaydi: "щетка" metall uchun ham, makiyaj uchun ham. Aniqlovchisi mos kelishi kerak. */

@@ -10,6 +10,7 @@ import type { Product, Rival } from "@/db/repo";
 import type { LivePrices } from "@/demo/build";
 import { DEMO_PAGES, DEMO_URLS } from "@/demo/urls";
 import { aliasOf, kindOf } from "@/names";
+import { WIDE_GOODS, WIDE_KINDS } from "@/names/wide";
 import { enabled, shopName } from "@/sources/registry";
 import { pageNumber, searchTitle } from "./good";
 import { errorKind, log } from "./log";
@@ -137,8 +138,8 @@ export function shopsHealth(market: () => MarketDb = marketDb): Health[] {
 export const titlesOf = (db: Db): string[] => [...new Set((db.prepare("SELECT p.title, p.variant FROM products p JOIN shops s ON s.id = p.shop_id ORDER BY p.id DESC").all() as { title: string; variant: string | null }[]).map(searchTitle))];
 
 /** Qidiriladigan nomlar va havolalar bozor bazasiga o'tadi, topilgan yangi narxlar raqobatchilarga yoziladi. */
-export function trade(db: Db, market: MarketDb = marketDb(), now = new Date()): number {
-  want(market, titlesOf(db).flatMap((t) => [t, aliasOf(db, t) ?? t]), now);
+export function trade(db: Db, market: MarketDb = marketDb(), now = new Date(), wide = false): number {
+  want(market, [...(wide ? WIDE_GOODS : []), ...titlesOf(db).flatMap((t) => [t, aliasOf(db, t) ?? t])], now);
   const rivals = db.prepare("SELECT r.id, r.url, r.seen_at, s.user_id, r.external_product product, r.external_sku sku FROM rivals r JOIN products p ON p.id = r.product_id JOIN shops s ON s.id = p.shop_id WHERE r.url IS NOT NULL").all() as { id: number; url: string; seen_at: string; user_id: number; product: number | null; sku: number | null }[];
   // Namuna do'kondagi sahifalar ham kuzatiladi: ularning haqiqiy narx tarixi shu kundan yig'iladi.
   // Uzum havolasi ikki tilda bir xil sahifa, ro'yxatda esa ruschasi turadi.
@@ -149,7 +150,7 @@ export function trade(db: Db, market: MarketDb = marketDb(), now = new Date()): 
   own(market, [...(db.prepare(`SELECT ${page} id, row_number() OVER (PARTITION BY p.shop_id ORDER BY sum(coalesce(p.sold30, 0)) DESC, ${page} DESC) n FROM products p JOIN shops s ON s.id = p.shop_id WHERE p.active = 1 AND ${page} IS NOT NULL GROUP BY p.shop_id, ${page} ORDER BY n, p.shop_id LIMIT 600`).all() as { id: number }[]).map((x) => x.id), ...Object.values(DEMO_PAGES).filter((x) => x !== null)], now);
   // Hamma tovarning o'xshashlari nomidan ham qidiriladi: do'koni ulanmagan odam uchun ham, boshqa do'konlardagisi uchun ham. Oxirgi yozilgani navbatda birinchi.
   const goods = db.prepare(`SELECT p.title, max(${page}) own FROM products p JOIN shops s ON s.id = p.shop_id WHERE p.active = 1 GROUP BY p.title ORDER BY max(p.id) LIMIT 2000`).all() as { title: string; own: number | null }[];
-  seek(market, goods.flatMap(({ title, own }) => { const kind = kindOf(db, title); return kind ? [{ title, kind, own }] : []; }), now);
+  seek(market, goods.flatMap(({ title, own }) => { const kind = kindOf(db, title); return kind ? [{ title, kind, own }] : []; }).concat(wide ? WIDE_KINDS.filter((k) => !goods.some((g) => g.title === k)).map((k) => ({ title: k, kind: k, own: null, wide: 1 })) : []), now);
   let moved = 0;
   for (const r of rivals) {
     const o = r.product === null ? offerAt(market, r.url) : offerOf(market, "uzum", r.product, r.sku);

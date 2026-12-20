@@ -54,7 +54,7 @@ export function boot() {
         await pollService(db(), { key, field }).catch(() => { serviceAfter = Date.now() + 60 * MINUTE; });
       }
       await nameGoods(db(), titlesOf(db()));
-      trade(db());
+      trade(db(), undefined, undefined, true);
       if (bot) await sendAlerts(bot, db(), appUrl());
       if (process.env.MARKET !== "0") {
         await refreshMarket(db());

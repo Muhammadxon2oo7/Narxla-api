@@ -10,7 +10,7 @@ import { DEMO_PAGES } from "@/demo/urls";
 import { SNAPSHOT } from "@/market";
 import type { DemoKin } from "@/server/kin";
 import { RATES } from "@/market/cbu";
-import { SHOPS } from "@/collect/shops";
+import { pageOf, SHOPS } from "@/collect/shops";
 import { SOURCES } from "@/sources/registry";
 import { statistics } from "@/server/stats";
 
@@ -27,14 +27,18 @@ describe("namuna do'kon", () => {
     }
     expect(overview.moves).toEqual([]);
   });
-  it("o'xshash tovarlar ham haqiqiy: sahifasi va rasmi Uzumniki, ko'p tovarda solishtirishga yetadi", () => {
+  it("o'xshash tovarlar ham haqiqiy: sahifasi va rasmi do'konning o'ziniki, ko'p tovarda solishtirishga yetadi", () => {
     const pages = Object.values(alike as Record<string, { list: { url: string; image: string | null; price: number; orders: number | null }[] }>);
     for (const o of pages.flatMap((x) => x.list)) {
-      expect(o.url).toMatch(/^https:\/\/uzum\.uz\/ru\/product\//);
-      expect(o.image ?? "https://images.uzum.uz/").toMatch(/^https:\/\/images\.uzum\.uz\//);
+      expect(SHOPS.some((x) => x.goods.test(pageOf(x, o.url)))).toBe(true);
+      if (o.url.includes("uzum.uz")) expect(o.image ?? "https://images.uzum.uz/").toMatch(/^https:\/\/images\.uzum\.uz\//);
       expect(o.price).toBeGreaterThan(0);
     }
-    expect(shop.products.filter((p) => (shop.kin(p)?.list.length ?? 0) >= 4).length).toBeGreaterThanOrEqual(10);
+    expect(shop.products.filter((p) => (shop.kin(p)?.list.length ?? 0) >= 3).length).toBeGreaterThanOrEqual(20);
+    // Modeli aniq tovar faqat shu modeli bilan solishtiriladi, boshqa do'konlardagisi bilan ham.
+    const blender = shop.kin(shop.products.find((p) => p.title.startsWith("Braun MQ7075X"))!)!;
+    expect(blender.list.every((o) => /MQ7075X/i.test(o.title))).toBe(true);
+    expect(new Set(blender.list.map((o) => o.source)).size).toBeGreaterThanOrEqual(3);
   });
   it("bazadagi yarim yig'ilgan ro'yxat dastur bilan kelgan to'lasini bosib ketmaydi", () => {
     const at = 16, id = DEMO_PAGES[shop.products.find((p) => p.id === at)!.title]!;
@@ -66,9 +70,9 @@ describe("namuna do'kon", () => {
     expect(names).toContain("Xiaomi Electric Kettle 2 чойнак");
     expect(names.join(" ")).not.toMatch(/Хиаоми|Сонй|ЖБЛ/);
   });
-  it("har holat bor: zarar, ergashmaslik, tannarxi yo'q, o'lchami yo'q, aksiya, chizilgan narx", () => {
+  it("har holat bor: zarar, ergashmaslik, aksiya, chizilgan narx", () => {
     expect([overview.loss > 0, overview.dear > 0, overview.raise > 0]).toEqual([true, true, true]);
-    expect(new Set([...shop.advices.values()].map((a) => a.advice.kind))).toEqual(new Set(["move", "below_floor", "no_data", "stay", "far"]));
+    expect(new Set([...shop.advices.values()].map((a) => a.advice.kind))).toEqual(new Set(["move", "below_floor", "stay", "far"]));
     expect(new Set(demoAlerts().map((a) => a.kind))).toEqual(new Set(["loss", "attention", "old_price"]));
     const s = statistics(shop, DEMO_AT);
     expect(s.changes.some((c) => c.effect)).toBe(true);

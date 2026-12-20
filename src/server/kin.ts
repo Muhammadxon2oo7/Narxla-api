@@ -9,7 +9,8 @@ import { ALIKE, likeness, SAME } from "@/core/same";
 import { counted, scaled, worth, type Worth } from "@/core/worth";
 import type { Product } from "@/db/repo";
 import { enabled, shopName } from "@/sources/registry";
-import { groupOf, pageNumber, searchTitle } from "./good";
+import { groupOf, numbered, pageNumber, searchTitle } from "./good";
+import { readyFor } from "./ready";
 import { errorKind, log } from "./log";
 import type { OfferView } from "./offers";
 import { inMarket } from "./rival-shop";
@@ -37,7 +38,7 @@ const FRESH = 7 * 86_400_000;
 const openShops = () => SHOPS.filter((s) => enabled(s.id)).length;
 
 /** Ekranga chiqadigani: ko'p buyurtmali market ro'yxatni to'ldirib qo'ymasin, har do'kondan ham joy bo'lsin. */
-const MOST = 16, MOST_SHOPS = 14, EACH_SHOP = 4;
+const ENOUGH_READY = 8, MOST = 16, MOST_SHOPS = 14, EACH_SHOP = 4;
 
 /** Bitta sahifa, hamma turi bilan. Narxi sotuvda turgan eng arzon turiniki. */
 function signs(offers: OfferRow[]): Signs {
@@ -46,6 +47,11 @@ function signs(offers: OfferRow[]): Signs {
   const orders = o.orders ?? (o.source === "uzum" && o.photos !== null && o.reviews === null ? 0 : null);
   return { price: o.price, orders, week: o.week, reviews: o.reviews, rating: o.rating, photos: o.photos, kinds: offers.length, out: offers.filter((x) => !x.inStock).length };
 }
+/**
+ * Modeli aniq tovarda (telefon, quloqchin) boshqa model raqobatchi ham, narxga o'lchov ham emas: faqat shu modeli qoladi.
+ * Narxi uch baravardan ko'p farq qilgani nusxa yoki xato sahifa: u ham chiqmaydi. Nomida modeli yozilmagan bo'lsa, solishtiradigan narsa yo'q.
+ */
+const fitting = (title: string, price: number, list: KinOffer[]): KinOffer[] => !modelled(title) ? list : !numbered(title) ? [] : list.flatMap((o) => { const near = likeness(title, o.title); return near >= SAME && !isFarPrice(price, o.price) ? [{ ...o, score: near, same: true }] : []; });
 /** Bazadagi sahifalar ekrandagi ko'rinishda. Sotuvda yo'g'i va eskirgani tushib qoladi. */
 const shaped = (kinds: OfferRow[], near: number, price: number, same = false): KinOffer[] => {
   const o = kinds[0];
@@ -65,19 +71,23 @@ function picked(list: KinOffer[]): KinOffer[] {
   return [...uzum.sort((a, b) => Number(b.same) - Number(a.same) || byOrders(a, b)).slice(0, shops.length === 0 ? MOST + MOST_SHOPS : MOST), ...shops].sort(byOrders);
 }
 
+/** Namunada qisqaroq: ko'p buyurtmali marketdan o'ntasi, boshqa do'konlardan sakkiztasi. */
+const shown = (list: KinOffer[]) => { const all = picked(once(list)), market = (o: KinOffer) => o.source === "uzum"; return [...all.filter(market).slice(0, 10), ...all.filter((o) => !market(o)).slice(0, 8)].sort(byOrders); };
 /** Namuna do'kon uchun: tovarning Uzumdagi sahifasi va o'xshashlari haqiqiy, o'z sonlari esa namunada yoziladi. */
 export type DemoKin = Record<number, { image: string | null; category: string | null; list: KinOffer[] }>;
-export function demoKinOf(pages: number[], now = new Date(), market: () => MarketDb = marketDb): DemoKin {
+export function demoKinOf(goods: [id: number, title: string][], now = new Date(), market: () => MarketDb = marketDb): DemoKin {
   if (!enabled("uzum")) return {};
   try {
     const db = market();
-    return Object.fromEntries(pages.flatMap((id) => {
+    return Object.fromEntries(goods.flatMap(([id, title]) => {
       const fresh = (o: OfferRow) => now.getTime() - Date.parse(o.seen_at) <= FRESH;
       const page = offersAt(db, id).filter(fresh);
       if (page.length === 0) return [];
-      const kin = peersFor(db, id).list.filter((x) => x.offers[0] && !unlike(page[0]!.title, x.offers[0], false)).flatMap(({ near, offers }) => shaped(offers.filter(fresh), near, page[0]!.price));
+      const price = page[0]!.price;
+      const near = [...peersFor(db, id).list.filter((x) => x.offers[0] && !unlike(title, x.offers[0], false)), ...readyFor(db, title, now)].filter((x) => x.offers[0]!.product !== id);
+      const kin = new Map(near.flatMap((x) => shaped(x.offers.filter(fresh), x.near, price).map((o) => [o.url!, o] as const)));
       // Aynan shu tovarni sotayotgan odam ham raqobatchi: u ham ro'yxatda turadi.
-      return [[id, { image: imageIn(page), category: page[0]!.category, list: [...shaped(page, 100, page[0]!.price), ...kin].sort(byOrders).slice(0, 16) }]];
+      return [[id, { image: imageIn(page), category: page[0]!.category, list: shown(fitting(title, price, [...shaped(page, 100, price, true), ...kin.values()])) }]];
     }));
   } catch (e) {
     log("job_failed", { job: "offers", kind: errorKind(e) });
@@ -86,7 +96,7 @@ export function demoKinOf(pages: number[], now = new Date(), market: () => Marke
 }
 /** O'z sonlari va tayyor ro'yxatdan solishtiruv. */
 export function kinFrom(own: Signs & { image: string | null; url: string; seen_at: string; category: string | null }, all: KinOffer[], title: string): KinView {
-  const list = comparable(own, all).map((o) => ({ ...o, odd: isFarPrice(own.price, o.price) })).sort(byOrders);
+  const list = comparable(own, fitting(title, own.price, all)).map((o) => ({ ...o, odd: isFarPrice(own.price, o.price) })).sort(byOrders);
   return { own, looked: true, list, strict: modelled(title), found: findings(own, list) };
 }
 
@@ -118,6 +128,8 @@ export function kinReader(products: Pick<Product, "marketplace" | "external_prod
         // Aynan shu nomli tovar topilgan bo'lsa, u eng yaqin o'xshash.
         ...[...Map.groupBy(offersFor(db, searchTitle({ title, variant: null })), (o) => o.url.split("?skuId=")[0]!).values()].flatMap((l) => { const near = likeness(title, l[0]!.title); return near >= ALIKE ? [{ near, offers: l as OfferRow[], same: near >= SAME }] : []; }),
       ];
+      // O'zining navbati hali kelmagan bo'lsa ham, boshqalar uchun yig'ilganidan mosi darrov ko'rinadi.
+      if (pages.length < ENOUGH_READY) pages.push(...readyFor(db, title, now).map((x) => ({ near: x.near, offers: x.offers, same: false })));
       const kin = new Map<string, KinOffer>();
       for (const { near, offers, same } of pages) {
         const kinds = offers.filter(fresh), first = kinds[0];
@@ -125,9 +137,7 @@ export function kinReader(products: Pick<Product, "marketplace" | "external_prod
         for (const o of shaped(kinds, near, own.price, same)) { const old = kin.get(o.url!); if (!old || old.score < o.score) kin.set(o.url!, old && old.kinds > o.kinds ? { ...old, score: o.score, same: o.same } : o); }
       }
       const strict = modelled(title);
-      // Modeli aniq tovarda (telefon, quloqchin) boshqa model raqobatchi ham, narxga o'lchov ham emas: faqat shu modeli qoladi.
-      const fits = !strict ? [...kin.values()] : !/\d/.test(title) ? [] : [...kin.values()].flatMap((o) => { const near = likeness(title, o.title); return near >= ALIKE ? [{ ...o, score: near, same: near >= SAME }] : []; });
-      const close = picked(once(comparable(own, fits)));
+      const close = picked(once(comparable(own, fitting(title, own.price, [...kin.values()]))));
       const view: KinView = {
         own: page.length > 0 ? { ...own, image: imageIn(page), url: page[0]!.url.split("?")[0]!, seen_at: page[0]!.seen_at, category: page[0]!.category } : null,
         looked: peers?.looked != null || (named?.looked ?? 0) > 0, list: close, strict, found: findings(own, close),

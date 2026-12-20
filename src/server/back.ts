@@ -26,7 +26,7 @@ import { allow } from "./limit";
 import { rivalRows, shopView } from "./overview";
 import { marketTypes } from "./market-view";
 import type { LivePrices } from "@/demo/build";
-import { DEMO_PAGES, DEMO_URLS } from "@/demo/urls";
+import { DEMO_GOODS, DEMO_PAGES, DEMO_URLS } from "@/demo/urls";
 import { demoKinOf, kinBoard, kinReader, kinStanding, worthReader, type DemoKin, type KinView } from "./kin";
 import { demandOf, nearOffers, offerAtId, offersOf, pricesOf, searchTitle, shopsHealth, type OffersView } from "./offers";
 import { aliasOf } from "@/names";
@@ -262,7 +262,7 @@ export const back = {
   },
   /** Namuna tovarlarining Uzumdagi rasmi va o'xshashlari. */
   async demoKin(_: Caller): Promise<DemoKin> {
-    return demoKinOf(Object.values(DEMO_PAGES).filter((x) => x !== null));
+    return demoKinOf(DEMO_GOODS);
   },
   /** Namuna do'kondagi sahifalarning kuzatuvdagi narxi va tarixi. */
   async demoPrices(_: Caller): Promise<LivePrices> {

@@ -180,6 +180,17 @@ const MIGRATIONS = [
   ) STRICT, WITHOUT ROWID;
   CREATE INDEX seek_pages_page ON seek_pages (page);
   `,
+  /* sql */ `
+  -- Ochilgan, lekin narxi yo'q sahifalar: bir hafta qayta so'ralmaydi.
+  CREATE TABLE odd (
+    url TEXT PRIMARY KEY,
+    source TEXT NOT NULL,
+    why TEXT NOT NULL,
+    at TEXT NOT NULL
+  ) STRICT, WITHOUT ROWID;
+  -- wide 1: hali hech kim so'ramagan ommabop tovar. Sotuvchilarniki doim oldin turadi.
+  ALTER TABLE seeks ADD COLUMN wide INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export function openMarket(file: string): MarketDb {
@@ -304,12 +315,12 @@ export function seekOf(db: MarketDb, title: string): { looked: number; /** Qidir
 
 /* Yig'uvchi boshqa kompyuterda ishlasa: serverdan navbat olinadi, topilgan narxlar qaytariladi. Foydalanuvchiga tegishli narsa yo'q. */
 export interface Queue { wants: string[]; links: string[]; /** Marketdagi raqamlar, muhimi oldin. */ owns?: number[]; seeks?: Seek[] }
-export interface Seek { title: string; kind: string; own: number | null }
+export interface Seek { title: string; kind: string; own: number | null; /** Ommabop tovar, sotuvchi yozmagan. */ wide?: number }
 export const queueOf = (db: MarketDb): Queue => ({
   wants: (db.prepare("SELECT title FROM wants ORDER BY id").all() as { title: string }[]).map((x) => x.title),
   links: (db.prepare("SELECT url FROM links ORDER BY url").all() as { url: string }[]).map((x) => x.url),
   owns: (db.prepare("SELECT product FROM owns ORDER BY rank, product").all() as { product: number }[]).map((x) => x.product),
-  seeks: db.prepare("SELECT title, kind, own FROM seeks ORDER BY id").all() as Seek[],
+  seeks: db.prepare("SELECT title, kind, own, wide FROM seeks ORDER BY wide, id").all() as Seek[],
 });
 export interface Haul {
   sources: { id: string; listed_at: string | null; read_at: string | null; listed: number }[];

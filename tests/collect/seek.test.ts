@@ -65,7 +65,7 @@ describe("do'koni ulanmagan odamning tovari", () => {
     // Server nomni beradi, kompyuter qidiradi, topilgani serverga qaytadi.
     const server = openMarket(":memory:");
     trade(app, server, now);
-    expect(queueOf(server).seeks).toEqual([{ title: "Elektr choynak 2 litr", kind: "электрочайник электрический", own: null }]);
+    expect(queueOf(server).seeks).toEqual([{ title: "Elektr choynak 2 litr", kind: "электрочайник электрический", own: null, wide: 0 }]);
     const read = () => { const products = repo.products(); const kin = kinReader(products, now, () => server); return { p: products[0]!, kin, v: kin(products[0]!)! }; };
     expect(read().v).toMatchObject({ list: [], looked: false, by: "name", progress: { looked: 0 } });
 
@@ -107,6 +107,17 @@ describe("do'koni ulanmagan odamning tovari", () => {
     opened = [];
     await go(new Date(now.getTime() + 24 * 3_600_000)).seek();
     expect(opened.filter((u) => before.includes(u))).toEqual([]);
+  });
+  it("ommabop tovar sotuvchilarnikidan keyin to'ldiriladi va hech kimni kutib turgan deb ko'rsatmaydi", async () => {
+    list();
+    const from = calls.length;
+    seek(db, [{ title: "электрочайник", kind: "электрочайник", own: null, wide: 1 }, { title: "Elektr choynak", kind: "электрочайник", own: null }], now);
+    expect(queueOf(db).seeks!.map((s) => s.wide)).toEqual([0, 1]);
+    expect(await collector().quick()).toEqual({ had: 1, left: 0 });
+    expect(seekOf(db, "электрочайник")!.list).toHaveLength(4);
+    // Bitta sahifa ikki nom uchun ikki marta ochilmaydi.
+    const opened = calls.slice(from).filter((u) => !u.endsWith("robots.txt"));
+    expect(new Set(opened).size).toBe(opened.length);
   });
   it("narxi bor sahifalarning taklifi birdan yo'qolsa, sayt shakli o'zgargan deb to'xtaydi", async () => {
     const slugs = Array.from({ length: 6 }, (_, i) => urlOf(`elektrochaynik-x-${i + 20}`));
