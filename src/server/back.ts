@@ -28,7 +28,8 @@ import { marketTypes } from "./market-view";
 import type { LivePrices } from "@/demo/build";
 import { DEMO_GOODS, DEMO_PAGES, DEMO_URLS } from "@/demo/urls";
 import { demoKinOf, kinBoard, kinReader, kinStanding, worthReader, type DemoKin, type KinView } from "./kin";
-import { demandOf, nearOffers, offerAtId, offersOf, pricesOf, searchTitle, shopsHealth, type OffersView } from "./offers";
+import type { Quote } from "./ready";
+import { demandOf, nearOffers, offerAtId, offersOf, pricesOf, quoteOf, searchTitle, shopsHealth, type OffersView } from "./offers";
 import { aliasOf } from "@/names";
 import { productProps } from "./product-props";
 import { moveFrom } from "./guest";
@@ -259,6 +260,10 @@ export const back = {
   /** Manbalar sahifasi: o'lchangan holat va kurs. Shaxsiy narsa yo'q. */
   async sources(_: Caller): Promise<{ shops: Health[]; rates: Rates }> {
     return { shops: shopsHealth(), rates: storedRates(db()) };
+  },
+  /** "Shu tovar bozorda necha pul": javob bazadagi sahifalardan, do'konlarga so'rov ketmaydi. null: juda tez so'ralyapti. */
+  async quote(c: Caller, q: string): Promise<Quote | null> {
+    return typeof q === "string" && allowVisitor(c, "narx", 60) ? quoteOf(q.trim().slice(0, 120)) : null;
   },
   /** Namuna tovarlarining Uzumdagi rasmi va o'xshashlari. */
   async demoKin(_: Caller): Promise<DemoKin> {

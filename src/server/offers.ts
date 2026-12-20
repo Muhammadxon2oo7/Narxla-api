@@ -13,6 +13,7 @@ import { aliasOf, kindOf } from "@/names";
 import { WIDE_GOODS, WIDE_KINDS } from "@/names/wide";
 import { enabled, shopName } from "@/sources/registry";
 import { pageNumber, searchTitle } from "./good";
+import { quoteFor, type Quote } from "./ready";
 import { errorKind, log } from "./log";
 import { inMarket } from "./rival-shop";
 import { readLink, recordRival } from "./watch";
@@ -124,6 +125,17 @@ export function demandOf(market: () => MarketDb = marketDb): (r: Pick<Rival, "ur
       return null;
     }
   };
+}
+/** Bosh sahifadagi qidiruv. Baza ochilmasa ham sahifa ochiladi. */
+export function quoteOf(title: string, market: () => MarketDb = marketDb): Quote {
+  const none: Quote = { n: 0, strict: false, few: true, vague: false, missing: null, from: [], price: null, list: [] };
+  if (title.length < 2) return none;
+  try {
+    return quoteFor(market(), title);
+  } catch (e) {
+    log("job_failed", { job: "quote", kind: errorKind(e) });
+    return none;
+  }
 }
 export function shopsHealth(market: () => MarketDb = marketDb): Health[] {
   try {

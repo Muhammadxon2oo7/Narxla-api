@@ -1,6 +1,6 @@
 import { knownCost } from "@/server/inputs";
 import { maxCost } from "@/core/calc";
-import { goods, inputsOf, latest, marketOf, none, noteOf, ownSources, raise, rowOf } from "../shared";
+import { goods, inputsOf, latest, marketOf, none, noteOf, ownSources, rowOf } from "../shared";
 import type { Module } from "../types";
 
 /** Bozordagi narxda sotib, xohlagan foyda qolishi uchun tovarni eng ko'pi bilan qanchadan olish kerak. */
@@ -21,8 +21,8 @@ export const xarid: Module = {
     return {
       id: "xarid", columns: [...columns],
       headline: over.length > 0 ? t("an.xarid.over", { n: goods(c, over.map((x) => x.p.id)), p: c.user.margin / 100 }) : known.length === 0 ? t("an.xarid.nocost") : t("an.xarid.ok", { n: goods(c, known.map((x) => x.p.id)), p: c.user.margin / 100 }),
-      // Arzonroq topilsa, farqning o'zi har sotuvda qoladi.
-      impact: raise(over.flatMap((x) => (x.most === null ? [] : [{ now: 0, then: x.cost! - x.most, sold: x.sold }]))),
+      // Arzonroq ta'minotchi topilishi noma'lum: shuning uchun "shuncha foyda" deb va'da qilinmaydi, farq har qatorda turadi.
+      impact: null,
       rows: list.sort((a, b) => (room(a) ?? Infinity) - (room(b) ?? Infinity)).map((x) =>
         rowOf(x.p, x.cost !== null && (x.most === null || x.cost > x.most) ? "attention" : null, { cost: x.cost, maxcost: x.most, room: room(x), mid: x.a.mid, shops: x.a.count, sold: x.sold }, noteOf(c, x.p, x.a.kin))),
       sources: [...new Set([...ownSources(c), ...list.flatMap((x) => x.a.from), "fees", "tax"])],
