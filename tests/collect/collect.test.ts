@@ -3,7 +3,7 @@ import { Halt, Reader, type Transport } from "@/collect/http";
 import { asPrice, readProduct, seenNumbers } from "@/collect/page";
 import { readRobots } from "@/collect/robots";
 import { Collector, follow, want } from "@/collect/run";
-import type { Shop } from "@/collect/shops";
+import { readCreditAsia, type Shop } from "@/collect/shops";
 import { health, offersFor, openMarket, type MarketDb } from "@/collect/store";
 
 const html = (title: string, price: number | string, o: { stock?: string; currency?: string; shown?: string } = {}) =>
@@ -98,6 +98,13 @@ describe("sahifadan narx", () => {
     expect(() => readProduct(html("A", 300, { currency: "USD" }))).toThrow(Halt);
     expect(() => readProduct("<html><body>1 000 000 so'm</body></html>")).toThrow(Halt);
     expect(() => readProduct(html("A", 0))).toThrow(Halt);
+  });
+  it("CreditAsia: tovar yozuvi yo'q sahifada to'liq to'lovdagi narx olinadi, oylik to'lov emas", () => {
+    const page = (more = "") => `<h1>Сумка home&amp;you BASIC</h1><div>Рассрочка <b>11&nbsp;884</b> сум</div><span class="ca_product_price_current"><b>109&nbsp;700</b> <small>сум</small></span>${more}`;
+    expect(readCreditAsia(page())).toMatchObject({ title: "Сумка home&you BASIC", price: 109_700, inStock: true, method: "text" });
+    expect(readCreditAsia(page('<div class="block-not-available-text">Нет в наличии</div>')).inStock).toBe(false);
+    expect(readCreditAsia(html("Чайник", 250_000))).toMatchObject({ title: "Чайник", price: 250_000, method: "jsonld+text" });
+    expect(() => readCreditAsia("<h1>Сумки</h1>")).toThrow(/shape/);
   });
   it("tiyinli va g'alati son yaxlitlanmaydi", () => {
     expect([asPrice("2 990 000"), asPrice(4_563_127.5), asPrice(-5), asPrice("bepul"), asPrice("1e9999")]).toEqual([2_990_000, null, null, null, null]);

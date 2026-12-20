@@ -1,5 +1,5 @@
 import { Halt, type Site } from "./http";
-import { asPrice, plain, readProduct, readVariants, seenNumbers, type Offer } from "./page";
+import { asPrice, blocks, plain, readProduct, readVariants, seenNumbers, type Offer } from "./page";
 
 /** Bitta do'kon uchun yig'ish qoidasi. Yangi do'kon qo'shish: shu ro'yxatga bitta yozuv va `tests/collect` ga saqlangan sahifa. */
 export interface Shop extends Site {
@@ -67,13 +67,23 @@ export const SHOPS: Shop[] = [
   },
   {
     id: "creditasia", hosts: ["castore.uz"], gap: 3_000, budget: 250, sitemap: "https://castore.uz/sitemap.xml", maps: /goods-catalog-s1\.\d+\.xml$/, goods: /^https:\/\/castore\.uz\/product\/[^/?]+\/$/,
-    read: readProduct,
+    read: readCreditAsia,
   },
   {
     id: "maxcom", hosts: ["maxcom.uz"], gap: 5_000, budget: 150, sitemap: "https://maxcom.uz/sitemap.xml", maps: /\/sitemap\/products$/, goods: /^https:\/\/maxcom\.uz\/product\/[^/?]+$/,
     read: readMaxcom,
   },
 ];
+
+/** Tovar yozuvi ba'zi sahifalarda yo'q (masalan, sumkalarda). Unda nomi h1 da, to'liq to'lovdagi narxi narx blokida turadi: oylik to'lov bilan aralashmaydi. */
+export function readCreditAsia(html: string): Offer {
+  const title = plain((/<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] ?? "").replace(/<[^>]+>/g, " "));
+  const block = /class="ca_product_price_current"[^>]*>([\s\S]*?)<\/span>/i.exec(html)?.[1];
+  if (blocks(html).some((b) => b["@type"] === "Product") || !title || block === undefined) return readProduct(html);
+  const price = asPrice(plain(block.replace(/<[^>]+>/g, " ")).replace(/\D/g, ""));
+  if (price === null) throw new Halt("gone", "narx yo'q");
+  return { title, brand: null, code: null, category: null, price, old: null, inStock: !/class="block-not-available-text"/.test(html), method: "text" };
+}
 
 /** Maxcom sahifasida schema.org yozuvi yo'q: nomi h1 da, narxi ko'rinadigan matnda. */
 function readMaxcom(html: string): Offer {
