@@ -94,6 +94,26 @@ export function demoKinOf(goods: [id: number, title: string][], now = new Date()
     return {};
   }
 }
+const demo = ((globalThis as typeof globalThis & { __narxlaNamunaJavob?: { at: number; value: DemoKin | null; making: Promise<void> | null } }).__narxlaNamunaJavob ??= { at: 0, value: null, making: null });
+const HOLD = 10 * 60_000;
+/** Namunaning hisobi orqa fonda, bittadan tovar bilan yangilanadi: boshqa so'rovlar uni kutib turmaydi. */
+export function warmDemo(goods: [id: number, title: string][], now = Date.now()): Promise<void> {
+  if (demo.value && now - demo.at < HOLD) return Promise.resolve();
+  return (demo.making ??= (async () => {
+    const value: DemoKin = {};
+    for (const g of goods) {
+      Object.assign(value, demoKinOf([g]));
+      await new Promise((r) => setImmediate(r));
+    }
+    Object.assign(demo, { at: now, value });
+  })().finally(() => { demo.making = null; }));
+}
+export async function demoKinHeld(goods: [id: number, title: string][]): Promise<DemoKin> {
+  // Eskisi bor bo'lsa, darrov shu beriladi: yangisi fonda tayyorlanadi.
+  const ready = warmDemo(goods);
+  if (!demo.value) await ready;
+  return demo.value ?? {};
+}
 /** O'z sonlari va tayyor ro'yxatdan solishtiruv. */
 export function kinFrom(own: Signs & { image: string | null; url: string; seen_at: string; category: string | null }, all: KinOffer[], title: string): KinView {
   const list = comparable(own, fitting(title, own.price, all)).map((o) => ({ ...o, odd: isFarPrice(own.price, o.price) })).sort(byOrders);

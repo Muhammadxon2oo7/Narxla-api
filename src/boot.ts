@@ -1,3 +1,7 @@
+import { marketDb } from "@/collect/store";
+import { DEMO_GOODS } from "@/demo/urls";
+import { warmDemo } from "@/server/kin";
+import { warmShelf } from "@/server/ready";
 import { createBot, sendAlerts, UPDATES } from "@/bot";
 import { db } from "@/db";
 import { dropOldGuests } from "@/db/repo";
@@ -39,7 +43,17 @@ export function boot() {
   const bot = token ? createBot(token, db(), appUrl(), {}, { owners: OWNERS, paused: process.env.MAINTENANCE === "1", mode: webhook ? "webhook" : "polling" }) : null;
   let busy = false;
   let serviceAfter = 0;
+  // Bosh sahifadagi qidiruv va namuna do'kon javobi oldindan tayyorlanadi: ishga tushgandan keyingi birinchi odam ham kutmaydi.
+  const warm = async () => {
+    try {
+      warmShelf(marketDb());
+      await warmDemo(DEMO_GOODS);
+    } catch (e) {
+      log("job_failed", { job: "warm", kind: errorKind(e) });
+    }
+  };
   const tick = async () => {
+    void warm();
     if (busy) return;
     busy = true;
     try {
