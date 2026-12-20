@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { IMAGE_HOSTS } from "@/collect/images";
 
 /** Har javobga xavfsizlik sarlavhalari. Skriptlar faqat shu so'rovning bir martalik belgisi bilan ishlaydi. */
 export function proxy(request: NextRequest) {
@@ -8,7 +9,7 @@ export function proxy(request: NextRequest) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: https://images.uzum.uz",
+    `img-src 'self' data: ${IMAGE_HOSTS.map((h) => `https://${h}`).join(" ")}`,
     "font-src 'self'",
     `connect-src 'self'${dev ? " ws:" : ""}`,
     "object-src 'none'",

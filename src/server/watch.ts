@@ -3,7 +3,9 @@ import { BP, type Som } from "@/core/money";
 import type { Db } from "@/db";
 import { ownerRepo, type OwnerRepo, type PriceChange, type PriceDay, type Product, type Rival, type RivalSource, type User } from "@/db/repo";
 import { tashkentDay } from "@/tariffs";
+import type { Worth } from "@/core/worth";
 import { resolveInputs } from "./inputs";
+import { kinReader, worthReader, type KinReader } from "./kin";
 import { rivalLabel } from "./rival-shop";
 
 export const asPrice = (r: Rival): RivalPrice & { id: number } => ({ id: r.id, price: r.price, prev: r.prev, changed_at: r.changed_at, seen_at: r.seen_at, in_stock: r.in_stock === 1 });
@@ -15,7 +17,7 @@ export function today(p: Pick<Product, "price">, changes: PriceChange[], now: Da
   return { dayStart: mine.at(-1)?.was ?? p.price, movesToday: mine.length };
 }
 
-export function adviceFor(user: User, p: Product, rivals: Rival[], changes: PriceChange[], now = new Date()): Advice {
+export function adviceFor(user: User, p: Product, rivals: Rival[], changes: PriceChange[], now = new Date(), market: Worth | null = null): Advice {
   return advise({
     inputs: resolveInputs(p, user).inputs,
     price: p.price,
@@ -23,6 +25,7 @@ export function adviceFor(user: User, p: Product, rivals: Rival[], changes: Pric
     rule: p.rule,
     margin: user.margin,
     rivals: rivals.map(asPrice),
+    market,
     now: now.getTime(),
   });
 }
@@ -48,6 +51,8 @@ export interface Spot {
   watched: number;
 }
 export interface Watched extends Spot {
+  /** O'xshash tovarlardan chiqqan narx. Yetarli o'xshash topilmasa null. */
+  worth: Worth | null;
   advice: Advice;
   rival: Som | null;
 }
@@ -57,16 +62,18 @@ export function spotOf(rivals: Rival[], now: number): Spot {
 }
 
 /** Hamma tovar uchun tavsiya: bitta so'rovda o'qilib, tovar bo'yicha ajratiladi. */
-export const advices = (repo: OwnerRepo, user: User, products: Product[], now = new Date()) => adviceMap(user, products, repo.rivals(), repo.changes(10_000), now);
-export function adviceMap(user: User, products: Product[], allRivals: Rival[], allChanges: PriceChange[], now = new Date()): Map<number, Watched> {
+export const advices = (repo: OwnerRepo, user: User, products: Product[], now = new Date(), kin: KinReader = kinReader(products, now)) => adviceMap(user, products, repo.rivals(), repo.changes(10_000), now, kin);
+export function adviceMap(user: User, products: Product[], allRivals: Rival[], allChanges: PriceChange[], now = new Date(), kin: KinReader = () => null): Map<number, Watched> {
   const group = <T extends { product_id: number }>(list: T[]) => Map.groupBy(list, (x) => x.product_id);
   const rivals = group(allRivals);
   const changes = group(allChanges);
+  const worthAt = worthReader(products, kin);
   return new Map(
     products.map((p) => {
+      const worth = worthAt(p);
       const mine = rivals.get(p.id) ?? [];
       const spot = spotOf(mine, now.getTime());
-      return [p.id, { ...spot, advice: adviceFor(user, p, mine, changes.get(p.id) ?? [], now), rival: spot.low }];
+      return [p.id, { ...spot, worth, advice: adviceFor(user, p, mine, changes.get(p.id) ?? [], now, worth), rival: spot.low }];
     }),
   );
 }
@@ -102,7 +109,8 @@ export function recordRival(db: Db, userId: number, rivalId: number, seen: Seen,
   const was = Math.max(changed.was, ...repo.rivalHistory(rivalId).filter((d) => d.day >= since && d.day <= day).map((d) => (d.day < day ? d.last : since === day ? 0 : d.high)).filter(sane));
   const fell = seen.price < changed.was && (was - seen.price) * BP >= was * user.step;
   if (!fell || lowest?.id !== rivalId || seen.price >= product.price) return true;
-  const advice = adviceFor(user, product, rivals, repo.changes(20, product.id), now);
+  const products = repo.products();
+  const advice = adviceFor(user, product, rivals, repo.changes(20, product.id), now, worthReader(products, kinReader(products, now))(product));
   const kind = advice.kind === "ask" ? "rival_sharp" : advice.kind === "below_floor" ? "rival_floor" : "rival";
   db.prepare(
     "INSERT INTO alerts (user_id, shop_id, product_id, kind, price, floor, profit, was, rival, advice, created_at) VALUES (@user, @shop, @product, @kind, @price, @floor, @profit, @was, @rival, @advice, @at)",

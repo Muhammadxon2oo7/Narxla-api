@@ -1,5 +1,6 @@
 import { MAX_SOM, type Som } from "@/core/money";
 import { Halt } from "./http";
+import { shopImage } from "./images";
 
 /** Do'kon sahifasidan olinadigan hamma narsa: faqat fakt. Rasm fayli, tavsif, sharh va odamlarning ismi olinmaydi. */
 export interface Offer {
@@ -88,6 +89,7 @@ export function readProduct(html: string): Offer {
     old: null,
     inStock: !/OutOfStock|SoldOut|Discontinued/i.test(stock),
     method: seen.has(price) ? "jsonld+text" : "jsonld",
+    image: shopImage(list(p.image).map((x) => (isObject(x) ? text(x.url) : text(x))).find((x) => x !== null) ?? null),
   };
 }
 

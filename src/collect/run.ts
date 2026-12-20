@@ -5,7 +5,8 @@ import { Halt, Reader, type Stop, type Transport } from "./http";
 import { locations, nameInUrl } from "./page";
 import { commonTitle, kinQuery, kinship, promise } from "./peers";
 import { pageOf, type Shop } from "./shops";
-import { markPage, offersAt, offersOn, saveOffer, touchOffer, type MarketDb } from "./store";
+import { seekHope, seekNear, seekQueries } from "./seek";
+import { markPage, offersAt, offersOn, saveOffer, touchOffer, type MarketDb, type Seek } from "./store";
 
 const HOUR = 3_600_000;
 const LIST_DAYS = 7;
@@ -20,8 +21,14 @@ const SHAPE_LIMIT = 5;
 const DOWN_LIMIT = 3;
 /** O'xshash tovarlar: shunchasi topilguncha har kuni bir nechta yangi sahifa ochiladi. */
 const KIN = { enough: 12, first: 8, perDay: 6, most: 40 };
+/** Nomidan qidirilganda ham shunday. Buyurtma soni faqat ko'p sotuvchili marketda yoziladi, u yerda ko'proq ochiladi. */
+const SEEK = { market: { enough: 12, first: 10, perDay: 4, most: 40 }, shop: { enough: 5, first: 5, perDay: 2, most: 15 } };
+/** Kutib turgan odam uchun yurishda avval shuncha tovar: bitta tovar yozgan odam katta do'kon ortida qolib ketmaydi. */
+const TURN = 6;
+/** Navbatsiz yurishlar bir kunda shuncha marta kunlik chegaradan oshmaydi. */
+const QUICK_DAY = 4;
 
-export interface Run { db: MarketDb; shop: Shop; agent: string; now?: () => Date; transport?: Transport; wait?: (ms: number) => Promise<void>; log?: (line: Record<string, string | number>) => void }
+export interface Run { db: MarketDb; shop: Shop; agent: string; now?: () => Date; transport?: Transport; wait?: (ms: number) => Promise<void>; log?: (line: Record<string, string | number>) => void; /** Shu paytdan keyin yangi sahifa ochilmaydi: topilgani tezroq yetib borsin. */ until?: number }
 const day = (at: Date) => new Date(at.getTime() + 5 * HOUR).toISOString().slice(0, 10);
 
 /** Bitta manbaning bir navbati: kerak bo'lsa ro'yxatni yangilaydi, yangi tovarlarni qidiradi, eski narxlarni qayta o'qiydi. */
@@ -58,6 +65,7 @@ export class Collector {
       await this.look();
       await this.refresh();
       await this.kin();
+      await this.seek();
       // Tanish sahifalarning birortasi ham ochilmagan bo'lsa, navbat tugagan bo'lsa ham "o'qildi" deyilmaydi.
       const silent = this.old > 0 && this.answered === 0;
       this.r.db.prepare("UPDATE sources SET failed = 0, stop = ?, detail = NULL WHERE id = ?").run(silent ? "down" : null, this.r.shop.id);
@@ -111,26 +119,44 @@ export class Collector {
       .map((x) => x.url);
   }
 
-  /** Navbat kutmaydigan yo'l: faqat hali qidirilmagan nomlar. Ro'yxat olinmagan yoki manba to'xtagan bo'lsa, hech narsa so'ralmaydi. */
-  async quick(): Promise<number> {
+  /** Hali bir marta ham qidirilmaganlari: nomlar, o'xshashi kerak nomlar va marketdagi raqamlar. */
+  private waiting(): number {
     const { db, shop } = this.r;
-    if (this.state().stopped_at || !this.state().listed_at) return 0;
     const since = new Date(this.now().getTime() - 45 * 24 * HOUR).toISOString();
-    const { n } = db.prepare("SELECT count(*) n FROM wants w WHERE w.asked_at >= ? AND NOT EXISTS (SELECT 1 FROM looks l WHERE l.want = w.id AND l.source = ?)").get(since, shop.id) as { n: number };
-    const { m } = db.prepare("SELECT count(*) m FROM owns WHERE looked_at IS NULL AND ? = 'uzum'").get(shop.id) as { m: number };
-    if (n + m === 0) return 0;
-    try { await this.look(true); await this.kin(true); } catch (e) {
+    const n = (sql: string, ...v: string[]) => (db.prepare(sql).get(...v) as { n: number }).n;
+    return n("SELECT count(*) n FROM wants w WHERE w.asked_at >= ? AND NOT EXISTS (SELECT 1 FROM looks l WHERE l.want = w.id AND l.source = ?)", since, shop.id)
+      + n("SELECT count(*) n FROM seeks s WHERE s.asked_at >= ? AND NOT EXISTS (SELECT 1 FROM seek_looks l WHERE l.seek = s.id AND l.source = ?)", since, shop.id)
+      + n("SELECT count(*) n FROM owns WHERE looked_at IS NULL AND ? = 'uzum'", shop.id);
+  }
+  /** Navbat kutmaydigan yo'l: faqat hali qidirilmagani. Ro'yxat olinmagan yoki manba to'xtagan bo'lsa, hech narsa so'ralmaydi. Qaytadi: nechtasi bor edi va nechtasi qoldi. */
+  async quick(): Promise<{ had: number; left: number }> {
+    const { db, shop } = this.r;
+    const none = { had: 0, left: 0 };
+    if (this.state().stopped_at || !this.state().listed_at) return none;
+    const had = this.waiting();
+    if (had === 0) return none;
+    const today = (db.prepare("SELECT asked FROM runs WHERE source = ? AND day = ?").get(shop.id, day(this.now())) as { asked: number } | undefined)?.asked ?? 0;
+    if (today >= shop.budget * QUICK_DAY) return none;
+    try {
+      // Faqat nomi yozilgan tovarlar birinchi, keyin do'konning o'z sahifalari, oxirida qolgani.
+      // Aynan shu tovar oldin: modeli aniq tovarda narxni u hal qiladi. Umumiy nomli tovarda esa bu qadam sahifa ochmaydi.
+      await this.look(true, TURN, true);
+      await this.seek(true, TURN, true);
+      await this.kin(true);
+      await this.seek(true);
+      await this.look(true);
+    } catch (e) {
       if (!(e instanceof Halt)) throw e;
-      if (e.why !== "budget") this.stop(e.why, e.message);
+      if (e.why !== "budget") { this.stop(e.why, e.message); return { had, left: 0 }; }
     }
-    return n + m;
+    return { had, left: this.waiting() };
   }
 
-  async look(fresh = false): Promise<void> {
+  async look(fresh = false, most = 400, typed = false): Promise<void> {
     const { db, shop } = this.r;
     const since = new Date(this.now().getTime() - 45 * 24 * HOUR).toISOString();
     const again = new Date(this.now().getTime() - FOUND_DAYS * 24 * HOUR).toISOString();
-    const wants = db.prepare("SELECT w.id, w.title FROM wants w LEFT JOIN looks l ON l.want = w.id AND l.source = ? WHERE w.asked_at >= ? AND (l.at IS NULL OR l.at < ?) ORDER BY l.at IS NOT NULL, l.at, w.asked_at DESC, w.id DESC LIMIT 400").all(shop.id, since, fresh ? "" : again) as { id: number; title: string }[];
+    const wants = db.prepare("SELECT w.id, w.title FROM wants w LEFT JOIN looks l ON l.want = w.id AND l.source = ? WHERE w.asked_at >= ? AND (l.at IS NULL OR l.at < ?) AND (? = 0 OR EXISTS (SELECT 1 FROM seeks s WHERE s.title = w.title AND s.own IS NULL)) ORDER BY l.at IS NOT NULL, l.at, w.asked_at DESC, w.id DESC LIMIT ?").all(shop.id, since, fresh ? "" : again, Number(typed), most) as { id: number; title: string }[];
     for (const w of wants) {
       for (const url of this.candidates(w.title)) {
         const known = offersOn(db, shop.id, url)[0];
@@ -198,6 +224,50 @@ export class Collector {
     }
   }
 
+  /**
+   * Faqat nomi ma'lum tovarning o'xshashlari, shu do'konda. Nomidan tovar turi olinadi, ro'yxatdan shu turdagi sahifalar ochiladi.
+   * `typed`: faqat do'koni ulanmagan odam yozgani. Marketda o'z sahifasi o'qilgan tovar bu yerda o'tkazib yuboriladi: uning o'xshashlari `kin` da aniqroq topiladi.
+   */
+  async seek(fresh = false, most = 400, typed = false): Promise<void> {
+    const { db, shop } = this.r;
+    const now = this.now().getTime();
+    const limits = shop.all ? SEEK.market : SEEK.shop;
+    const [since, again] = [new Date(now - 45 * 24 * HOUR).toISOString(), new Date(now - 20 * HOUR).toISOString()];
+    const list = db.prepare("SELECT s.id, s.title, s.kind, s.own, l.at FROM seeks s LEFT JOIN seek_looks l ON l.seek = s.id AND l.source = ? WHERE s.asked_at >= ? AND (l.at IS NULL OR l.at < ?) AND (? = 0 OR s.own IS NULL) ORDER BY l.at IS NOT NULL, l.at, s.asked_at DESC, s.id DESC LIMIT ?").all(shop.id, since, fresh ? "" : again, Number(typed), most) as (Seek & { id: number; at: string | null })[];
+    const find = db.prepare("SELECT p.url, p.words FROM page_words JOIN pages p ON p.id = page_words.rowid WHERE page_words MATCH ? AND p.source = ? ORDER BY bm25(page_words) LIMIT 600");
+    const put = db.prepare("INSERT INTO seek_pages (seek, source, page, near) VALUES (?, ?, ?, ?) ON CONFLICT (seek, page) DO UPDATE SET near = excluded.near");
+    const done = db.prepare("INSERT INTO seek_looks (seek, source, at) VALUES (?, ?, ?) ON CONFLICT (seek, source) DO UPDATE SET at = excluded.at");
+    const stale = now - FOUND_DAYS * 24 * HOUR;
+    for (const s of list) {
+      if (!(shop.all && s.own !== null && offersAt(db, s.own).length > 0)) {
+        const known = new Map((db.prepare("SELECT page, near FROM seek_pages WHERE seek = ? AND source = ?").all(s.id, shop.id) as { page: string; near: number }[]).map((x) => [x.page, x.near]));
+        const judge = (page: string) => { const got = offersOn(db, shop.id, page)[0]; if (!got) return; const near = seekNear(s.title, s.kind, got); put.run(s.id, shop.id, page, near); known.set(page, near); };
+        for (const page of [...known.keys()]) judge(page);
+        for (const [page, near] of [...known]) { const old = near > 0 ? offersOn(db, shop.id, page)[0] : undefined; if (old && Date.parse(old.seen_at) < stale) await this.page(page); }
+        const good = () => [...known.values()].filter((n) => n > 0).length;
+        let left = Math.min(s.at === null ? limits.first : limits.perDay, limits.most - known.size);
+        if (good() < limits.enough && left > 0) {
+          const hopes = new Map<string, number>();
+          for (const q of seekQueries(s.title, s.kind, shop.bare)) {
+            for (const r of find.all(q, shop.id) as { url: string; words: string }[]) if (!hopes.has(r.url)) hopes.set(r.url, seekHope(s.title, s.kind, r.words, shop.bare));
+            if ([...hopes.values()].filter((h) => h > 0).length >= limits.most) break;
+          }
+          // Bitta tovarning ranglari alohida sahifa bo'lishi mumkin: boshi bir xil manzillardan avval bittadan ochiladi.
+          const turn = new Map<string, number>();
+          const order = [...hopes].filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).map(([url]) => { const k = nameInUrl(url).split(" ").slice(0, 4).join(" "), n = turn.get(k) ?? 0; turn.set(k, n + 1); return { url, n }; }).sort((a, b) => a.n - b.n);
+          for (const { url } of order) {
+            if (left <= 0 || good() >= limits.enough) break;
+            if (known.has(url)) continue;
+            const old = offersOn(db, shop.id, url)[0];
+            if (!old || Date.parse(old.seen_at) < stale) { left--; await this.page(url); }
+            judge(url);
+          }
+        }
+      }
+      done.run(s.id, shop.id, this.now().toISOString());
+    }
+  }
+
   async refresh(): Promise<void> {
     // Kuniga bir marta: bugun (Toshkent vaqti) o'qilgan sahifa qayta so'ralmaydi.
     const before = new Date(`${day(this.now())}T00:00:00+05:00`).toISOString();
@@ -214,6 +284,7 @@ export class Collector {
   /** Bitta sahifa. Yo'qolgan tovar belgilanadi, g'alati sahifalar ketma-ket kelsa, manba to'xtaydi. */
   async page(url: string): Promise<void> {
     const { db, shop } = this.r;
+    if (this.r.until !== undefined && this.now().getTime() >= this.r.until) throw new Halt("budget", "vaqt");
     const known = offersOn(db, shop.id, url)[0];
     // Sayt qoidasi o'qilmasa, bu bitta sahifaning emas, butun saytning uzilishi: navbat shu yerda tugaydi.
     await this.reader.about();
@@ -270,6 +341,15 @@ export function own(db: MarketDb, products: Iterable<number>, at = new Date()): 
     const put = db.prepare("INSERT INTO owns (product, rank, asked_at) VALUES (?, ?, ?) ON CONFLICT (product) DO UPDATE SET rank = excluded.rank, asked_at = excluded.asked_at");
     [...new Set(products)].forEach((p, i) => put.run(p, i, now));
     db.prepare("DELETE FROM owns WHERE asked_at < ?").run(now);
+  })();
+}
+/** O'xshashlari nomidan qidiriladigan tovarlar. Ro'yxatdan chiqqani topilganlari bilan o'chadi. */
+export function seek(db: MarketDb, list: Iterable<Seek>, at = new Date()): void {
+  db.transaction(() => {
+    const now = at.toISOString();
+    const put = db.prepare("INSERT INTO seeks (title, kind, own, asked_at) VALUES (@title, @kind, @own, @now) ON CONFLICT (title) DO UPDATE SET kind = excluded.kind, own = excluded.own, asked_at = excluded.asked_at");
+    for (const s of list) put.run({ ...s, now });
+    db.prepare("DELETE FROM seeks WHERE asked_at < ?").run(now);
   })();
 }
 /** Ilova qidiriladigan nomlarni shu yerga yozadi. Egasi kimligi yozilmaydi. */

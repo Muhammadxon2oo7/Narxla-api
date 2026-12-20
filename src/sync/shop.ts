@@ -6,6 +6,7 @@ import { needsRotation, seal, unseal } from "@/server/crypto";
 import { resolveInputs } from "@/server/inputs";
 import { oldPriceOf } from "@/server/board";
 import { log } from "@/server/log";
+import { kinReader, worthReader } from "@/server/kin";
 import { adviceFor } from "@/server/watch";
 import { categories, tashkentDay } from "@/tariffs";
 import { createUzumReader, UzumError, type UzumReader } from "@/uzum/client";
@@ -137,7 +138,8 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
       if (!still()) throw new ShopGone();
       const repo = ownerRepo(db, shop.user_id);
       const user = repo.user()!;
-      const before = new Map(repo.products().filter((p) => p.shop_id === shop.id).map((p): [number, Product] => [p.external_sku, p]));
+      const mine = repo.products(), worthAt = worthReader(mine, kinReader(mine, now));
+      const before = new Map(mine.filter((p) => p.shop_id === shop.id).map((p): [number, Product] => [p.external_sku, p]));
       const today = tashkentDay(now);
       db.prepare("UPDATE products SET active = 0 WHERE shop_id = ?").run(shop.id);
       for (const p of products) {
@@ -152,7 +154,7 @@ export async function syncShop(db: Db, shop: Shop, options: { reader?: UzumReade
           const live = !s.blocked && (stock === null || stock > 0 || (sales === null ? old !== undefined : (f?.sold ?? 0) > 0));
           const promo = live ? promoOf(s, now) : null;
           // Narxni egasi o'zgartirgan. O'sha paytdagi tavsiya bilan birga yozib qo'yamiz: keyin natijasini ko'rsatamiz.
-          if (live && old && old.price !== s.price) moved.run(old.id, old.price, s.price, advisedPrice(adviceFor(user, old, repo.rivals(old.id), repo.changes(20, old.id), now)), today, at);
+          if (live && old && old.price !== s.price) moved.run(old.id, old.price, s.price, advisedPrice(adviceFor(user, old, repo.rivals(old.id), repo.changes(20, old.id), now, worthAt(old))), today, at);
           const { id } = upsert.get({
             shop: shop.id, product: p.productId, sku: s.skuId,
             title: (p.title ?? s.skuFullTitle ?? s.skuTitle ?? `SKU ${s.skuId}`).slice(0, 300),

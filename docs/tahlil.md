@@ -6,7 +6,7 @@ Tahlil sahifasi savollardan iborat. Har savolga bitta modul javob beradi. Modul 
 
 | Savol | Fayl | Nimadan hisoblanadi |
 | --- | --- | --- |
-| Sotuvga nima xalaqit beryapti? | `omil.ts` | Uzumning o'sha bo'limidagi o'xshash tovarlar: buyurtma, narx, reyting, rasm, sharh, turlar soni |
+| Sotuvga nima xalaqit beryapti? | `omil.ts` | O'xshash tovarlar, Uzumda o'sha bo'limdan, boshqa do'konlarda nomi bo'yicha: buyurtma, narx, reyting, rasm, sharh, turlar soni |
 | Narxim bozorda qayerda turibdi? | `orin.ts` | Raqobatchilar va do'konlardan topilgan aynan shu tovar, 72 soatdan eski bo'lmagan. Topilmasa, kamida 4 ta o'xshashi |
 | Xaridor kimdan olyapti? | `talab.ts` | Uzum sahifasida yozilgan buyurtma soni, haftalik xaridor, reyting va narx |
 | Raqobatchilar nimani o'zgartirdi? | `ozgarish.ts` | Raqobatchining oldingi va hozirgi narxi |

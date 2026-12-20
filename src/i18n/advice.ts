@@ -5,15 +5,17 @@ import type { Translator } from "./format";
 export function adviceText(t: Translator, a: Advice): { head: string; text: string } | null {
   switch (a.kind) {
     case "move": {
+      if (a.by) return { head: t("advice.move", { price: t.som(a.price) }), text: [t("advice.market.text", { mid: t.som(a.mid!), profit: t.som(a.profit) }), a.limited ? t("advice.limited") : a.held && t("advice.market.held")].filter(Boolean).join(" ") };
       if (a.doubt) return { head: t("advice.move", { price: t.som(a.price) }), text: t("advice.move.doubt", { rival: t.som(a.rival!) }) };
       const why = a.rival === null ? t("item.suggest.text", { profit: t.som(a.profit) }) : t("advice.move.text", { rival: t.som(a.rival), profit: t.som(a.profit) });
-      return { head: t("advice.move", { price: t.som(a.price) }), text: a.limited ? `${why} ${t("advice.limited")}` : why };
+      return { head: t("advice.move", { price: t.som(a.price) }), text: [why, a.above && t("advice.above", { why: t(`above.${a.above}`) }), a.limited && t("advice.limited")].filter(Boolean).join(" ") };
     }
-    case "stay": return a.rival === null ? null : { head: t("advice.stay"), text: t("advice.stay.text", { rival: t.som(a.rival) }) };
-    case "below_floor": return { head: t("advice.below_floor"), text: t("advice.below_floor.text", { rival: t.som(a.rival), price: t.som(a.price) }) };
+    case "stay": return a.rival === null ? null : { head: t("advice.stay"), text: t(a.by ? "advice.market.stay" : "advice.stay.text", { rival: t.som(a.rival) }) };
+    case "fair": return { head: t("advice.fair", { price: t.som(a.price) }), text: `${a.rival === null ? t("advice.fair.text", { mid: t.som(a.mid) }) : t("advice.fair.rival", { rival: t.som(a.rival) })} ${t("advice.fair.cost")}` };
+    case "below_floor": if (a.by) return { head: t("advice.market.floor"), text: t("advice.market.floor.text", { mid: t.som(a.rival), price: t.som(a.price) }) }; return { head: t("advice.below_floor"), text: t("advice.below_floor.text", { rival: t.som(a.rival), price: t.som(a.price) }) };
     case "wait": return { head: t("advice.wait"), text: t("advice.wait.text", { price: t.som(a.price) }) };
     case "ask": return { head: t("advice.ask"), text: a.prev === null ? t("advice.ask.far", { rival: t.som(a.rival) }) : t(a.rival > a.prev ? "advice.ask.up" : "advice.ask.text", { prev: t.som(a.prev), rival: t.som(a.rival) }) };
-    case "far": return { head: t("advice.far"), text: t("advice.far.text", { rival: t.som(a.rival), price: t.som(a.price), profit: t.som(a.profit), now: t.som(a.now), k: String(a.times10 / 10).replace(".", ",") }) };
+    case "far": return { head: t("advice.far"), text: t(a.by ? "advice.market.far" : "advice.far.text", { rival: t.som(a.rival), price: t.som(a.price), profit: t.som(a.profit), now: t.som(a.now), k: String(a.times10 / 10).replace(".", ",") }) };
     case "no_rival": return a.stale ? { head: t("advice.stale"), text: t("advice.stale.text") } : null;
     default: return null;
   }

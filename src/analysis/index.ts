@@ -30,7 +30,7 @@ export function context(src: Omit<Context, "view" | "offers" | "demand" | "kin">
     demand: src.demand ?? (() => null),
     kin: src.kin ?? (() => null),
     offers: (p) => seen.get(p.id) ?? seen.set(p.id, src.offers(p)).get(p.id)!,
-    view: board(src.user, src.products, src.history, adviceMap(src.user, src.products, src.rivals, src.changes, src.now), src.now),
+    view: board(src.user, src.products, src.history, adviceMap(src.user, src.products, src.rivals, src.changes, src.now, src.kin), src.now),
   };
 }
 export function run(id: ModuleId, c: Context): Result {

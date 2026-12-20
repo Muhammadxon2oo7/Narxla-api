@@ -11,7 +11,7 @@ import type { BoardView, ItemView } from "./board";
  * Raqobatchisi bor tovarda tavsiya bozordan chiqadi, xohlagan foyda faqat bozor noma'lum bo'lganda asos bo'ladi.
  */
 export type Task =
-  | { kind: "size" | "loss" | "rival" | "far" | "hold" | "check" | "thin"; id: number; title: string; variant: string | null; count: number; sold: number | null; price: Som; profit: Som; floor: Som | null; to: Som | null; gain: Som | null; rival: Som | null; weight: number; /** Xohlagan foydaga bir kunda yetib bo'lmaydi: bu oradagi narx. */ step?: true }
+  | { kind: "size" | "loss" | "rival" | "fair" | "far" | "hold" | "check" | "thin"; id: number; title: string; variant: string | null; count: number; sold: number | null; price: Som; profit: Som; floor: Som | null; to: Som | null; gain: Som | null; rival: Som | null; /** O'xshashlarining o'rtacha narxi. */ mid: Som | null; weight: number; /** Xohlagan foydaga bir kunda yetib bo'lmaydi: bu oradagi narx. */ step?: true }
   | { kind: "promo"; good: number; /** Zarar yo'q, lekin avvalgi foyda uchun sotuv uch barobardan ko'p oshishi kerak. */ weak: number; bad: number; unknown: number }
   | { kind: "cost"; /** Birorta ham turi yozilmagan tovarlar. */ count: number; /** Qolgan tovarlardagi yozilmagan turlar. */ part: number };
 type ItemTask = Extract<Task, { id: number }>;
@@ -22,24 +22,29 @@ export const sizeFees = () => ({ now: logisticsFee(null), after: logisticsFee(AS
 function taskOf(i: ItemView, advice: Advice | undefined): ItemTask | null {
   const sold = i.sold30 ?? 0;
   const profit = i.result?.profit ?? 0;
-  const base = { id: i.id, title: i.title, variant: i.variant, count: 1, sold: i.sold30, price: i.price, profit, floor: i.floor, to: i.to, gain: i.gain, rival: i.rival };
+  const base = { id: i.id, title: i.title, variant: i.variant, count: 1, sold: i.sold30, price: i.price, profit, floor: i.floor, to: i.to, gain: i.gain, rival: i.rival, mid: i.mid };
   /** Sotuvi noma'lum yoki nol bo'lsa ham tartib yo'qolmasin. */
   const worth = (perOne: number) => Math.abs(perOne) * (sold || 0.001);
   if (i.noSize) {
     const { now, after } = sizeFees();
     return { ...base, kind: "size", to: null, weight: worth(now - after) };
   }
+  // Tannarxi yozilmagan tovarda ham bozorga mos narx aytiladi.
+  if (advice?.kind === "fair") return { ...base, kind: "fair", to: advice.price, gain: null, rival: advice.rival, weight: worth(advice.price - i.price) };
   if (!i.result) return null;
+  const alike = advice !== undefined && "by" in advice && advice.by === "market";
   if (advice?.kind === "ask") return { ...base, kind: "check", to: null, rival: advice.rival, weight: worth(profit) };
-  if (advice?.kind === "far") return { ...base, kind: "far", to: advice.price, gain: advice.profit, rival: advice.rival, weight: worth(advice.profit) };
-  const market = advice?.kind === "move" && advice.rival !== null;
+  // O'xshashlarga qarab "tushirmang" deyish ish emas: narx joyida qoladi.
+  if (advice?.kind === "far" && !alike) return { ...base, kind: "far", to: advice.price, gain: advice.profit, rival: advice.rival, weight: worth(advice.profit) };
+  const market = advice?.kind === "move" && (advice.rival !== null || alike);
   if (i.state === "loss") {
     const own = advice?.kind === "move" ? i.to : i.rival === null ? (i.suggested?.price ?? i.floor) : i.floor;
     return { ...base, kind: "loss", to: market ? i.to : own, gain: market ? i.gain : null, weight: worth(market ? i.gain! - profit : profit) };
   }
   // Ko'tarsa qo'shimcha foyda, tushirsa saqlab qolinadigan foyda turibdi.
+  if (market && alike) return { ...base, kind: "fair", weight: worth(i.gain! - profit) };
   if (market) return { ...base, kind: "rival", weight: worth(i.to! > i.price ? i.gain! - profit : i.gain!) };
-  if (advice?.kind === "below_floor") return { ...base, kind: "hold", to: null, gain: null, weight: worth(profit) };
+  if (advice?.kind === "below_floor" && !alike) return { ...base, kind: "hold", to: null, gain: null, weight: worth(profit) };
   if (i.rival === null && i.state === "attention" && i.suggested && i.suggested.price > i.price) return { ...base, kind: "thin", to: i.to ?? i.suggested.price, gain: null, weight: worth(profit), ...(i.to !== null && i.to !== i.suggested.price && { step: true as const }) };
   return null;
 }

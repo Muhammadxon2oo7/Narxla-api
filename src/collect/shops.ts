@@ -14,6 +14,8 @@ export interface Shop extends Site {
   all?: (html: string) => { url: string; offer: Offer }[];
   /** Bitta tovar nomi uchun nechta sahifa ochiladi. Ko'p sotuvchili saytda ko'proq kerak. */
   tries?: number;
+  /** Manzilida harf belgisi tushib qoladi: "шарф" u yerda "sarf". */
+  bare?: true;
   /** Ro'yxatdan eng ko'pi bilan nechta manzil olinadi. */
   most?: number;
 }
@@ -31,7 +33,7 @@ export const SHOPS: Shop[] = [
     read: (h) => old(readProduct(h), pick(h, /class="[^"]*price-box_old-price(?![^"]*d-none)[^"]*"[^>]*>([^<]+)</)),
   },
   {
-    id: "olcha", hosts: ["olcha.uz"], gap: 3_000, budget: 250, sitemap: "https://olcha.uz/sitemap.xml", maps: /\/sitemaps\/sitemap\d+\.xml$/, goods: /^https:\/\/olcha\.uz\/ru\/product\/view\/[^/?]+$/,
+    id: "olcha", hosts: ["olcha.uz"], gap: 3_000, budget: 250, bare: true, sitemap: "https://olcha.uz/sitemap.xml", maps: /\/sitemaps\/sitemap\d+\.xml$/, goods: /^https:\/\/olcha\.uz\/ru\/product\/view\/[^/?]+$/,
     read: readProduct,
   },
   {

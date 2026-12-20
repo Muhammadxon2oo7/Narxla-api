@@ -83,3 +83,28 @@ Tariflar `data/tariffs` da, har versiya o'z sanasi bilan alohida faylda. Yangi t
 - ijtimoiy soliq, ijara, ish haqi kabi oylik xarajatlar
 - QQS to'lovchilar hisobi
 - aksiyada sotuv qancha oshishi. Buni bashorat qilmaymiz, faqat "necha barobar ko'p sotish kerak"ni aytamiz
+
+## O'xshash tovarlardan chiqadigan narx
+
+Kuzatuvdagi raqobatchi bo'lmasa ishlaydi. Kod: `src/core/worth.ts`.
+
+1. O'xshash tovarlar olinadi: 7 kundan eski bo'lmagan, sotuvda turgan, narxi uch baravardan ko'p farq qilmaydigan. Kamida 4 ta bo'lishi kerak.
+2. Narxlardan oraliq chiqadi: arzonroq choragi, o'rtasi, qimmatroq choragi. Yaqinroq va ko'proq buyurtma olgan tovarning og'irligi katta: `yaqinlik / 100 * (1 + log10(1 + buyurtma))`.
+3. Har omil -1 dan 1 gacha ball oladi. Ball og'irligiga ko'paytirilib qo'shiladi va og'irliklar yig'indisiga (kamida 4 ga) bo'linadi.
+4. Yig'indi musbat bo'lsa, narx o'rtadan qimmatroq chorakka, manfiy bo'lsa arzonroq chorakka suriladi. Oraliqdan chiqmaydi.
+
+| Omil | Og'irligi | To'liq ball |
+| --- | --- | --- |
+| Reyting (5 tadan ko'p sharh bo'lsa) | 2 | 0,5 ball farq |
+| Jami buyurtma | 2 | 10 barobar farq |
+| Sharhlar soni | 1 | 10 barobar farq |
+| Shu haftadagi xaridorlar | 1 | 5 barobar farq |
+| Rasmlar soni | 1 | 6 ta farq |
+| Rang va o'lchamlar | 0,5 | 5 barobar farq |
+| Qoldiq | 1 | 10 kundan kamga yetsa ko'taradi, 120 kundan ko'pga yetsa tushiradi |
+
+Og'irliklarni biz tanlaganmiz, ular bozor ma'lumotidan o'rgatilmagan. Shuning uchun ekranda har omilning hissasi so'mda ko'rinadi.
+
+Tannarx ma'lum bo'lsa, natija eng past narxdan tushmaydi va xohlagan foyda tomonga suriladi, lekin oraliqdan chiqmaydi. Hozirgi narxdan farqi 5 foizdan kam bo'lsa, "o'zgartirmang" deyiladi. Bir kunda 15 foizdan ko'p o'zgartirish aytilmaydi.
+
+Kuzatuvda bir nechta raqobatchi bo'lsa, asos eng arzoni bo'ladi. Tovarning ballari musbat bo'lsa, narx ularning o'rtasiga qarab ko'tariladi.

@@ -5,6 +5,7 @@ import { ownerRepo, type OwnerRepo, type Product, type Rival, type User } from "
 import { translator, type Translator } from "@/i18n";
 import { adviceText } from "@/i18n/advice";
 import { rivalLabel } from "@/server/rival-shop";
+import { kinReader, worthReader } from "@/server/kin";
 import { adviceFor, advices, hasLink, recordRival, rivalLink } from "@/server/watch";
 import { tashkentDay } from "@/tariffs";
 import { searchCategories } from "@/tariffs/search";
@@ -27,15 +28,16 @@ function card(db: Db, u: User, p: Product, lead?: string, next?: Rival): Reply {
   const t = translator(u.lang);
   const repo = ownerRepo(db, u.id);
   const rivals = repo.rivals(p.id);
-  const advice = adviceFor(u, p, rivals, repo.changes(20, p.id));
+  const products = repo.products();
+  const advice = adviceFor(u, p, rivals, repo.changes(20, p.id), new Date(), worthReader(products, kinReader(products))(p));
   const said = adviceText(t, advice) ?? fallback(t, advice, rivals.length);
   const price = advisedPrice(advice);
   const sharp = advice.kind === "ask" && advice.prev !== null ? rivals.find((r) => r.price === advice.rival && r.prev === advice.prev) : undefined;
   return {
-    text: text(lead ? esc(lead) : null, esc(nameOf(p)), esc(t("bot.adv.now", { price: t.som(p.price) })), "", bold(said.head), esc(said.text), price !== null && advice.kind === "move" && `\n${esc(t("bot.adv.hand"))}`),
+    text: text(lead ? esc(lead) : null, esc(nameOf(p)), esc(t("bot.adv.now", { price: t.som(p.price) })), "", bold(said.head), esc(said.text), price !== null && (advice.kind === "move" || advice.kind === "fair") && `\n${esc(t("bot.adv.hand"))}`),
     buttons: [
       ...(sharp ? [[{ text: t("advice.trust"), data: `y:${sharp.id}` }, { text: t("rival.update"), data: `v:${sharp.id}` }]] : []),
-      [...(price === null ? [] : [{ text: t(advice.kind === "move" ? "bot.copy.advice" : "bot.copy"), copy: String(price) }]), { text: t("bot.more"), page: `/tg?to=/dokon/${p.id}` }],
+      [...(price === null ? [] : [{ text: t(advice.kind === "move" || advice.kind === "fair" ? "bot.copy.advice" : "bot.copy"), copy: String(price) }]), { text: t("bot.more"), page: `/tg?to=/dokon/${p.id}` }],
       ...(next ? [[{ text: cut(t("bot.rival.next", { name: rivalName(next) })), data: `v:${next.id}` }]] : []),
       [{ text: t("bot.adv.title"), data: "t:0" }],
     ],
@@ -47,7 +49,7 @@ function fallback(t: Translator, a: Advice, rivals: number): { head: string; tex
   return rivals === 0 && a.kind === "no_rival" ? { head: t("bot.adv.norival"), text: t("bot.adv.how") } : { head: t("advice.stay"), text: t("bot.adv.fine") };
 }
 
-const ORDER: Partial<Record<Advice["kind"], number>> = { ask: 0, below_floor: 1, move: 2, far: 3 };
+const ORDER: Partial<Record<Advice["kind"], number>> = { ask: 0, below_floor: 1, move: 2, fair: 2, far: 3 };
 /** Nima qilish kerak bo'lgan tovarlar, eng ko'p sotilgani oldinda. */
 export function adviceList(db: Db, u: User): Reply {
   const t = translator(u.lang);
@@ -60,7 +62,7 @@ export function adviceList(db: Db, u: User): Reply {
     .sort((a, b) => ORDER[a.advice.kind]! - ORDER[b.advice.kind]! || (b.p.sold30 ?? 0) - (a.p.sold30 ?? 0));
   const watched = [...all.values()].some((x) => x.watched > 0);
   const line = ({ p, advice }: (typeof todo)[number]) =>
-    esc(advice.kind === "move" ? t("bot.adv.line", { name: nameOf(p), now: t.som(p.price), price: t.som(advice.price) }) : `${nameOf(p)}: ${lower(adviceText(t, advice)!.head)}`);
+    esc(advice.kind === "move" || advice.kind === "fair" ? t("bot.adv.line", { name: nameOf(p), now: t.som(p.price), price: t.som(advice.price) }) : `${nameOf(p)}: ${lower(adviceText(t, advice)!.head)}`);
   return {
     text: text(
       bold(t(todo.length > 0 ? "bot.adv.title" : "bot.adv.none")),

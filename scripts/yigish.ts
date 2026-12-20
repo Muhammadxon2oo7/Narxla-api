@@ -1,6 +1,6 @@
 import { Collector, want } from "@/collect/run";
 import { SHOPS } from "@/collect/shops";
-import { follow, own } from "@/collect/run";
+import { follow, own, seek } from "@/collect/run";
 import { haulOf, openMarket, queueOf, takeHaul, type Haul, type Queue } from "@/collect/store";
 import { readFileSync } from "node:fs";
 import { enabled } from "@/sources/registry";
@@ -17,7 +17,7 @@ import { enabled } from "@/sources/registry";
  *   navbat          (serverda) qidiriladigan nomlar va havolalar, stdout ga
  *   navbat-ol       (kompyuterda) shu ro'yxatni stdin dan oladi
  *   bir a,b         faqat aytilgan manbalar bilan bir marta yuradi
- *   tez a,b         faqat hali qidirilmagan yangi nomlar, boshqa hech narsa o'qilmaydi
+ *   tez a,b 180     faqat hali qidirilmagani, shuncha soniya. Qolgani bo'lsa, chiqish kodi 3: yana chaqiriladi
  *   topilgan a,b    (kompyuterda) topilgan narxlar, stdout ga
  *   topilgan-ol     (serverda) ularni stdin dan oladi
  */
@@ -40,11 +40,13 @@ async function round() {
 }
 
 /** Odam tovar qo'shib, javob kutib turibdi: shu nomlar navbatsiz qidiriladi. */
-async function quick() {
+async function quick(seconds?: number): Promise<number> {
+  const until = seconds ? Date.now() + seconds * 1_000 : undefined;
   const on = SHOPS.filter((s) => enabled(s.id) && !elsewhere.has(s.id) && (only.size === 0 || only.has(s.id)));
-  const done = await Promise.allSettled(on.map((shop) => new Collector({ db, shop, agent }).quick()));
-  const n = Math.max(0, ...done.map((d) => (d.status === "fulfilled" ? d.value : 0)));
-  if (n > 0) say({ quick: n });
+  const done = await Promise.allSettled(on.map((shop) => new Collector({ db, shop, agent, ...(until && { until }) }).quick()));
+  const most = (of: "had" | "left") => Math.max(0, ...done.map((d) => (d.status === "fulfilled" ? d.value[of] : 0)));
+  if (most("had") > 0) say({ quick: most("had"), left: most("left") });
+  return most("left");
 }
 
 if (mode === "holat") {
@@ -62,14 +64,15 @@ if (mode === "holat") {
   want(db, q.wants);
   follow(db, q.links);
   if (q.owns) own(db, q.owns);
-  say({ wants: q.wants.length, links: q.links.length, owns: q.owns?.length ?? 0 });
+  if (q.seeks) seek(db, q.seeks);
+  say({ seeks: q.seeks?.length ?? 0, wants: q.wants.length, links: q.links.length, owns: q.owns?.length ?? 0 });
 } else if (mode === "topilgan") {
   console.log(JSON.stringify(haulOf(db, [...only].filter((id) => enabled(id)), new Date(Date.now() - 72 * HOUR).toISOString())));
 } else if (mode === "topilgan-ol") {
   const h = input<Haul>();
   say({ offers: h.offers.length, taken: takeHaul(db, { ...h, offers: h.offers.filter((o) => enabled(o.source)) }) });
 } else if (mode === "tez") {
-  await quick();
+  if ((await quick(Number(rest[1]) || undefined)) > 0) process.exitCode = 3;
 } else if (mode === "bir") {
   await round();
 } else {

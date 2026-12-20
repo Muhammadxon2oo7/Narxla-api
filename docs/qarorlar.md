@@ -168,7 +168,7 @@ Kalit bilan ulangan do'konda sotuv bor, tannarx esa ko'pincha yo'q. Sotuvning ya
 Do'kon ulangan payt va daqiqalik navbat bitta eshikdan o'tadi. O'qilayotgan do'kon ikkinchi marta so'ralmaydi.
 
 **38. Brendsiz tovar o'xshashlari bilan solishtiriladi.**
-Sharf, paypoq yoki krossovkada model raqami yo'q, aynan shu tovarni topib bo'lmaydi. Ko'p sotuvchida tovarlarning hammasi shunday va tahlil bo'sh qolardi. Endi o'sha bo'limdagi o'xshash tovarlar olinadi, har joyda "o'xshashlari" deb yoziladi. Tavsiya narx faqat sotuvchi tanlagan raqobatchidan hisoblanadi.
+Sharf, paypoq yoki krossovkada model raqami yo'q, aynan shu tovarni topib bo'lmaydi. Ko'p sotuvchida tovarlarning hammasi shunday va tahlil bo'sh qolardi. Endi o'sha bo'limdagi o'xshash tovarlar olinadi, har joyda "o'xshashlari" deb yoziladi. Tavsiya narx qanday chiqishi 45-qarorda.
 
 **39. Kabinetdagi shubhali xarid narxi hisobga kirmaydi.**
 Uzum kabinetidagi xarid narxi ko'pincha tasodifiy son: sotuv narxidan baland yoki 1 so'm. Undan chiqqan "zarar" yolg'on bo'ladi. Bunday son ekranda ko'rsatiladi, sotuvchi tasdiqlasa yoki o'zi yozsa, hisob boshlanadi.
@@ -184,6 +184,18 @@ Avval u "Tahlil", "Raqobatchilar" va tovar sahifasiga bo'lingan edi. Endi "Raqob
 
 **43. Hali ishlamaydigan narsa bosh sahifada ko'rsatilmaydi.**
 Marketlarga joylash rejasi jadvali olib tashlandi, o'rnida ishlaydigan solishtirish turibdi. Reja haqida savollar qismida bitta javob bor.
+
+**44. Do'kon ulanmasa ham tovar hamma do'kondan qidiriladi.**
+Odam faqat tovar nomini yozadi. Nomdan tovar turi aniqlanadi (o'z lug'atimiz, u bilmasa Groq) va ruscha so'z bilan ulangan hamma do'konning ro'yxatidan qidiriladi. Tur so'zi boshqa bo'lsa yoki tovar boshqa odamga mo'ljallangan bo'lsa, o'xshash hisoblanmaydi. Qidiruv uch daqiqalik bo'laklarda yuradi: yangi yozilgan tovar katta do'kon ortida kutib qolmaydi.
+
+**45. Tavsiya narx bozordagi o'rindan chiqadi.**
+Avval tavsiya uchun raqobatchini qo'lda tanlash shart edi. Endi kamida 4 ta o'xshash tovar topilsa, ularning narx oralig'i va tovarning reytingi, sharhi, buyurtmasi, rasmi, turlari hamda qoldig'i bo'yicha narx chiqadi. Har omil necha so'm qo'shgani yozib qo'yiladi. Og'irliklarni o'zimiz tanlaganmiz, ular `docs/hisob.md` da. Kuzatuvdagi raqobatchi bo'lsa, u birinchi asos bo'lib qoladi.
+
+**46. Tannarx yozilmagan tovarga ham bozor narxi aytiladi.**
+Yonida zarar chegarasi tekshirilmagani yoziladi. Tannarx yozilgach, tavsiya eng past narxdan tushmaydi.
+
+**47. Modeli aniq tovar faqat o'z modeli bilan solishtiriladi.**
+Telefon, quloqchin, televizor kabi tovarda boshqa modelning narxi o'lchov emas. Shu modelning 4 ta taklifi topilmasa, bozor narxi aytilmaydi.
 
 ## Tezlik
 

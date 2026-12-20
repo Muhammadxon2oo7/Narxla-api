@@ -9,7 +9,7 @@ import { BATCH, type Reading } from "@/names/groq";
 import { offersOf, titlesOf, trade } from "@/server/offers";
 import { importTable } from "@/sync/table";
 
-const r = (brand: string, model: string, spec = "", clear = true): Reading => ({ i: 0, brand, model, spec, clear });
+const r = (brand: string, model: string, spec = "", clear = true, kind = ""): Reading => ({ i: 0, brand, model, spec, clear, kind });
 const now = new Date("2026-12-19T06:00:00Z");
 
 describe("nomni tekshirish", () => {
@@ -92,17 +92,17 @@ describe("yangi tovar navbat kutmaydi", () => {
     const transport = async (u: string) => { calls.push(u); return u.endsWith("robots.txt") ? new Response("", { status: 404 }) : new Response(`<script type="application/ld+json">{"@type":"Product","name":"JBL Go 4","offers":{"@type":"Offer","price":600000,"priceCurrency":"UZS","availability":"InStock"}}</script>600 000`); };
     const go = () => new Collector({ db: market, shop, agent: "x", transport, wait: async () => {}, now: () => now }).quick();
     want(market, ["JBL Go 4 kolonka"], now);
-    expect(await go()).toBe(0);
+    expect(await go()).toEqual({ had: 0, left: 0 });
     expect(calls).toEqual([]);
     market.prepare("UPDATE sources SET listed_at = ?").run(now.toISOString());
     market.prepare("INSERT INTO pages (source, url, words, listed_at) VALUES ('radius', ?, 'jbl go 4', ?)").run(url, now.toISOString());
-    expect(await go()).toBe(1);
+    expect(await go()).toEqual({ had: 1, left: 0 });
     expect(calls).toContain(url);
     const n = calls.length;
-    expect(await go()).toBe(0);
+    expect((await go()).had).toBe(0);
     expect(calls).toHaveLength(n);
     want(market, ["JBL Flip 7"], now);
     market.prepare("UPDATE sources SET stopped_at = ?").run(now.toISOString());
-    expect(await go()).toBe(0);
+    expect((await go()).had).toBe(0);
   });
 });

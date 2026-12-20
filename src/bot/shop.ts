@@ -3,13 +3,14 @@ import { ownerRepo, type Product, type Shop, type User } from "@/db/repo";
 import { momentName, translator, type Translator } from "@/i18n";
 import { factorLine } from "@/i18n/factor";
 import { board, groupCounts, grouped } from "@/server/board";
+import { groupOf } from "@/server/good";
 import { kinBrief, kinReader, type KinReader } from "@/server/kin";
 import { advices } from "@/server/watch";
 import { bold, esc, type Reply } from "./flow";
 
 /** Uzumdagi o'xshashlaridan orqada qolgan tovarlar, ko'p sotiladigani tepada. Solishtiradigani bo'lmasa null. */
 export function behind(t: Translator, products: Product[], kin: KinReader): string | null {
-  const goods = [...Map.groupBy(products.filter((p) => p.active === 1), (p) => `${p.marketplace}:${p.external_product}`).values()];
+  const goods = [...Map.groupBy(products.filter((p) => p.active === 1), groupOf).values()];
   const list = goods.flatMap((g) => { const k = kinBrief(kin(g[0]!)); return k?.factor ? [{ title: g[0]!.title, sold: g.reduce((s, p) => s + (p.sold30 ?? 0), 0), factor: k.factor }] : []; }).sort((a, b) => b.sold - a.sold);
   if (list.length === 0) return null;
   const short = (s: string) => (s.length > 60 ? `${s.slice(0, 60).replace(/[\s,.;:-]+\S*$/, "")}\u2026` : s);
@@ -46,9 +47,10 @@ export function shop(db: Db, u: User): Reply {
       trouble && esc(trouble),
     ].filter((x) => typeof x === "string").join("\n");
   };
-  const todo = [...advices(repo, u, products).values()].filter((x) => ["move", "below_floor", "ask", "far"].includes(x.advice.kind)).length;
+  const kin = kinReader(products);
+  const todo = [...advices(repo, u, products, new Date(), kin).values()].filter((x) => ["move", "fair", "below_floor", "ask", "far"].includes(x.advice.kind)).length;
   const more = todo > 0 ? `\n\n${esc(t("bot.shop.todo", { n: todo }))}` : "";
-  const weak = behind(t, products, kinReader(products));
+  const weak = behind(t, products, kin);
   return { text: shops.slice(0, 10).map(about).join("\n\n") + (weak ? `\n\n${weak}` : "") + more + oldest, buttons: [...(weak ? [[{ text: t("nav.market"), page: "/tg?to=/dokon/bozor" }]] : []), [{ text: t("bot.adv.title"), data: "t" }], [{ text: t("bot.shop.open"), page: "/tg" }], [{ text: t("bot.shop.link"), data: "k" }]] };
 }
 

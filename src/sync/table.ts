@@ -2,6 +2,7 @@ import { advisedPrice } from "@/core/advice";
 import type { Db } from "@/db";
 import { ownerRepo, type Product } from "@/db/repo";
 import { matchKnown, type TableItem } from "@/server/table";
+import { kinReader, worthReader } from "@/server/kin";
 import { adviceFor } from "@/server/watch";
 import { tashkentDay } from "@/tariffs";
 import { raiseAlerts } from "./shop";
@@ -33,11 +34,12 @@ export function importTable(db: Db, userId: number, shopId: number, items: Table
         sold30 = coalesce(excluded.sold30, sold30), active = 1, seen_at = excluded.seen_at
       RETURNING id`);
     const point = db.prepare("INSERT INTO price_days (product_id, day, low, high, last, stock) VALUES (@id, @day, @price, @price, @price, @stock) ON CONFLICT (product_id, day) DO UPDATE SET low = min(low, @price), high = max(high, @price), last = @price, stock = coalesce(@stock, stock)");
+    const mine = repo.products(), worthAt = worthReader(mine, kinReader(mine, now));
     const moved = db.prepare("INSERT INTO price_changes (product_id, was, price, advised, day, at) VALUES (?, ?, ?, ?, ?, ?)");
     for (const i of items) {
       const old = known.get(i);
       const before = old && repo.product(old.id);
-      if (before && before.price !== i.price) moved.run(before.id, before.price, i.price, advisedPrice(adviceFor(user, before, repo.rivals(before.id), repo.changes(20, before.id), now)), day, at);
+      if (before && before.price !== i.price) moved.run(before.id, before.price, i.price, advisedPrice(adviceFor(user, before, repo.rivals(before.id), repo.changes(20, before.id), now, worthAt(before))), day, at);
       const sku = old?.external_sku ?? ++next;
       const group = old?.external_product ?? groups.get(i.title.toLowerCase()) ?? sku;
       groups.set(i.title.toLowerCase(), group);

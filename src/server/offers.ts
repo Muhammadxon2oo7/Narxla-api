@@ -1,4 +1,4 @@
-import { follow, own, want } from "@/collect/run";
+import { follow, own, seek, want } from "@/collect/run";
 import { pageOf, SHOPS } from "@/collect/shops";
 import { health, lookedIn, marketDb, offerAt, offerOf, offersFor, recentOffers, type Health, type MarketDb } from "@/collect/store";
 import type { NearOffer } from "@/analysis/types";
@@ -9,8 +9,9 @@ import type { Db } from "@/db";
 import type { Product, Rival } from "@/db/repo";
 import type { LivePrices } from "@/demo/build";
 import { DEMO_PAGES, DEMO_URLS } from "@/demo/urls";
-import { aliasOf } from "@/names";
+import { aliasOf, kindOf } from "@/names";
 import { enabled, shopName } from "@/sources/registry";
+import { pageNumber, searchTitle } from "./good";
 import { errorKind, log } from "./log";
 import { inMarket } from "./rival-shop";
 import { readLink, recordRival } from "./watch";
@@ -49,19 +50,19 @@ export interface OffersView {
   /** Nom tushunarsiz yozilgan bo'lsa, qaysi aniq nom bilan qidirilgani. */
   alias?: string | null;
 }
-export const searchTitle = (p: { title: string; variant: string | null }) => `${p.title}${p.variant ? ` ${p.variant}` : ""}`.trim().slice(0, 200);
+export { pageNumber, searchTitle };
 const openShops = () => SHOPS.filter((s) => enabled(s.id)).length;
 
 /** "AVANGARD, Uzum": ko'p sotuvchili marketda kimniki ekani ham aytiladi. */
 const placeOf = (o: { source: string; seller: string | null }) => (o.seller ? inMarket(o.seller) : shopName(o.source));
 
 /** Bozor bazasi ochilmasa ham tovar sahifasi ishlayveradi. */
-export function offersOf(p: { title: string; variant: string | null; price: Som } & Partial<Pick<Product, "marketplace" | "external_product">>, rivals: Pick<Rival, "url">[], market: () => MarketDb = marketDb, alias: string | null = null): OffersView {
+export function offersOf(p: { title: string; variant: string | null; price: Som } & Partial<Pick<Product, "marketplace" | "external_product" | "by_hand" | "page">>, rivals: Pick<Rival, "url">[], market: () => MarketDb = marketDb, alias: string | null = null): OffersView {
   try {
     const db = market();
     const watched = new Set(rivals.map((r) => r.url));
     const sellers = new Set(rivals.flatMap((r) => (r.url && readLink(r.url)?.product) || []));
-    const own = p.marketplace === "uzum" ? p.external_product : undefined;
+    const own = pageNumber(p);
     const title = searchTitle(p);
     const both = new Map([title, ...(alias ? [alias] : [])].flatMap((name) => offersFor(db, name).map((o) => [o.id, { ...o, score: Math.max(likeness(title, o.title), alias ? likeness(alias, o.title) : 0) }] as const)));
     const list = [...both.values()].sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price).filter((o) => enabled(o.source) && (o.product === null || o.product !== own)).flatMap((o): OfferView[] => {
@@ -144,7 +145,11 @@ export function trade(db: Db, market: MarketDb = marketDb(), now = new Date()): 
   const pages = [...rivals.map((r) => (r.product === null ? r.url : r.url.replace("uzum.uz/uz/", "uzum.uz/ru/"))), ...DEMO_URLS];
   follow(market, pages.flatMap((u) => { const s = SHOPS.find((x) => x.goods.test(u)); return s ? [pageOf(s, u)] : []; }), now);
   // Uzum do'koni ulangan sotuvchining tovarlari: o'z sahifasi va o'xshashlari o'qiladi. Har do'kondan navbat bilan, ko'p sotiladigani oldin. Namuna do'kon oxirida.
-  own(market, [...(db.prepare("SELECT p.external_product id, row_number() OVER (PARTITION BY p.shop_id ORDER BY sum(coalesce(p.sold30, 0)) DESC, p.external_product DESC) n FROM products p JOIN shops s ON s.id = p.shop_id WHERE p.marketplace = 'uzum' AND s.key_cipher IS NOT NULL AND p.active = 1 GROUP BY p.shop_id, p.external_product ORDER BY n, p.shop_id LIMIT 600").all() as { id: number }[]).map((x) => x.id), ...Object.values(DEMO_PAGES).filter((x) => x !== null)], now);
+  const page = "CASE WHEN p.marketplace <> 'uzum' THEN NULL WHEN s.key_cipher IS NULL THEN p.page ELSE p.external_product END";
+  own(market, [...(db.prepare(`SELECT ${page} id, row_number() OVER (PARTITION BY p.shop_id ORDER BY sum(coalesce(p.sold30, 0)) DESC, ${page} DESC) n FROM products p JOIN shops s ON s.id = p.shop_id WHERE p.active = 1 AND ${page} IS NOT NULL GROUP BY p.shop_id, ${page} ORDER BY n, p.shop_id LIMIT 600`).all() as { id: number }[]).map((x) => x.id), ...Object.values(DEMO_PAGES).filter((x) => x !== null)], now);
+  // Hamma tovarning o'xshashlari nomidan ham qidiriladi: do'koni ulanmagan odam uchun ham, boshqa do'konlardagisi uchun ham. Oxirgi yozilgani navbatda birinchi.
+  const goods = db.prepare(`SELECT p.title, max(${page}) own FROM products p JOIN shops s ON s.id = p.shop_id WHERE p.active = 1 GROUP BY p.title ORDER BY max(p.id) LIMIT 2000`).all() as { title: string; own: number | null }[];
+  seek(market, goods.flatMap(({ title, own }) => { const kind = kindOf(db, title); return kind ? [{ title, kind, own }] : []; }), now);
   let moved = 0;
   for (const r of rivals) {
     const o = r.product === null ? offerAt(market, r.url) : offerOf(market, "uzum", r.product, r.sku);

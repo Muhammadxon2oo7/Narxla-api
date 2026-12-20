@@ -98,6 +98,8 @@ export interface Product {
   cost_at: string | null;
   /** 1: do'konning kaliti yo'q, narxni ham egasi yozadi. */
   by_hand?: number;
+  /** Qo'lda yozilgan tovarning Uzumdagi sahifasi raqami, egasi havolasini bergan bo'lsa. */
+  page?: number | null;
 }
 export interface PriceDay {
   day: string;
@@ -250,9 +252,9 @@ export function ownerRepo(db: Db, userId: number, now = () => new Date().toISOSt
       db.prepare("INSERT INTO costs (product_id, cost, source, created_at) VALUES (?, ?, ?, ?)").run(productId, cost, source, now());
       return true;
     },
-    describeProduct(productId: number, v: { litres?: number | null; category_id?: number | null; old_price?: Som | null; discount_start?: string | null }): boolean {
+    describeProduct(productId: number, v: { litres?: number | null; category_id?: number | null; old_price?: Som | null; discount_start?: string | null; page?: number | null }): boolean {
       if (!owns(productId)) return false;
-      const keys = (["litres", "category_id", "old_price", "discount_start"] as const).filter((k) => v[k] !== undefined);
+      const keys = (["litres", "category_id", "old_price", "discount_start", "page"] as const).filter((k) => v[k] !== undefined);
       if (keys.length > 0) db.prepare(`UPDATE products SET ${keys.map((k) => `${k} = @${k}`).join(", ")} WHERE id = @id`).run({ ...v, id: productId });
       return true;
     },

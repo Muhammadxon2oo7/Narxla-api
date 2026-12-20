@@ -12,8 +12,8 @@ export const slugWords = (title: string): string[] => [...title.toLowerCase()].m
 const stem = (w: string) => (w.length <= 4 ? w : w.slice(0, Math.min(7, Math.max(4, w.length - (w.length > 7 ? 3 : 2)))));
 
 /** Kim uchun ekani tur emas, lekin boshqa odam uchun bo'lsa, tovar ham boshqa. */
-const WHO: [RegExp, string][] = [[/^zhen|^devush|^dam/, "ayol"], [/^muzh/, "erkak"], [/^det|^malch|^devoch|^malysh|^podrost|^novorozh/, "bola"]];
-const who = (list: string[]) => new Set(list.flatMap((w) => WHO.find(([re]) => re.test(w))?.[1] ?? []));
+const WHO: [RegExp, string][] = [[/^zhen|^[jz]ens[kc]|^devush|^dam/, "ayol"], [/^muzh|^muj[sc]|^muz(?:sk|ch)/, "erkak"], [/^det|^malch|^devoch|^malysh|^podrost|^novorozh/, "bola"]];
+export const who = (list: string[]) => new Set(list.flatMap((w) => WHO.find(([re]) => re.test(w))?.[1] ?? []));
 /** Hamma tovarga yoziladigan gaplar: turini bildirmaydi. */
 const PLAIN = new RegExp(
   "^(?:dlya|iz|na|so?|bez|ot|do|po|pod|i|v|vo|ili|sht|shtuk\\w*|par|pary|cvet\\w*|razmer\\w*|novyj|novaya|novye|novoe|novink\\w*|model\\w*|modn\\w*|stiln\\w*|krasiv\\w*|kachestv\\w*|udobn\\w*|lyogk\\w*|legk\\w*|myagk\\w*|tepl\\w*|tyopl\\w*|prochn\\w*|elegant\\w*|premium\\w*|lyuks\\w*|luxury|sovremen\\w*|klassich\\w*|universal\\w*|povsednev\\w*|bolsh\\w*|malen\\w*|mini|ochen|ves\\w*|osen\\w*|zimn\\w*|letn\\w*|let[oaeu]m?|zim\\w?|chyorn\\w*|chern\\w*|bel\\w{2,3}|krasn\\w*|rozov\\w*|sin\\w{2}|ser\\w{2}|bezhev\\w*|korichn\\w*|zelyon\\w*|zelen\\w*|goluby?\\w*|odnoton\\w*|nabor\\w*|komplekt\\w*|podar\\w*|original\\w*|uzbekistan|turciya|kitaj|koreya|zhen\\w*|muzh\\w*|det\\w*|malch\\w*|devoch\\w*|devush\\w*|podrost\\w*|vzrosl\\w*|shkol\\w*|uniseks|kazhd\\w*|iskusstv\\w*|natural\\w*|effektiv\\w*|mnogorazov\\w*|raznocvet\\w*|upakov\\w*|bezopas\\w*|sredstv\\w*|protiv|dlin\\w*|korotk\\w*|vodonepr\\w*|stil|tovar\\w*)$",
@@ -34,6 +34,8 @@ function clash(a: string[], b: string[], w1 = who(a), w2 = who(b)): boolean {
   const [p1, p2] = [purpose(a), purpose(b)];
   return (w1.size > 0 && w2.size > 0 && ![...w1].some((x) => w2.has(x))) || (p1 !== null && p2 !== null && p1 !== p2);
 }
+/** Nomi yoki bo'limi boshqa odamniki ekanini aytib turibdi. */
+export const rivalClash = (own: string[], other: string[], category: string | null = null): boolean => { const named = who(other); return clash(own, other, who(own), named.size > 0 ? named : who(slugWords(category ?? ""))); };
 /** Ranglari alohida yozilgan nomning umumiy qismi: "Шарф женский Синий" va "Шарф женский Белый" dan "Шарф женский". */
 export function commonTitle(titles: string[]): string {
   const [a, ...others] = titles.map((x) => x.split(" "));

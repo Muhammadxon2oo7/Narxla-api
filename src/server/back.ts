@@ -27,7 +27,7 @@ import { rivalRows, shopView } from "./overview";
 import { marketTypes } from "./market-view";
 import type { LivePrices } from "@/demo/build";
 import { DEMO_PAGES, DEMO_URLS } from "@/demo/urls";
-import { demoKinOf, kinBoard, kinReader, kinStanding, type DemoKin, type KinView } from "./kin";
+import { demoKinOf, kinBoard, kinReader, kinStanding, worthReader, type DemoKin, type KinView } from "./kin";
 import { demandOf, nearOffers, offerAtId, offersOf, pricesOf, searchTitle, shopsHealth, type OffersView } from "./offers";
 import { aliasOf } from "@/names";
 import { productProps } from "./product-props";
@@ -36,7 +36,7 @@ import { askedBy, closeSession, createAsk, createKeepLink, openSession, peekLogi
 import { statistics, statsFrom, type Stats } from "./stats";
 import { COLUMNS, fileRows, openTable, tableItems, type Column, type ColumnMap, type Table } from "./table";
 import { importRivalRows } from "./rival-file";
-import { advices, recordRival, rivalLink } from "./watch";
+import { advices, readLink, recordRival, rivalLink } from "./watch";
 
 /**
  * Bazaga tegadigan hamma ish shu yerda. Sahifa va tugmalar uni `api` orqali chaqiradi:
@@ -126,6 +126,7 @@ const ItemPatch = z.object({
   category_id: z.int().nullable(),
   old_price: z.int().min(1).max(MAX_SOM).nullable(),
   discount_start: day.nullable(),
+  link: z.string().trim().min(1).max(600),
 }).partial().strict();
 export type ItemValues = z.infer<typeof ItemPatch>;
 const money = z.int().min(1).max(MAX_SOM);
@@ -146,9 +147,11 @@ const Good = z.object({
   category_id: z.int().nullable(),
   commission: z.int().min(0).max(9_000).nullable(),
   delivery: z.int().min(0).max(MAX_SOM).nullable(),
+  /** Uzumdagi o'z sahifasi. Bo'lsa, reytingi va buyurtmasi shundan o'qiladi. */
+  link: z.string().trim().max(600).default(""),
   rivals: z.array(z.object({ name: z.string().trim().max(120), price: money })).max(5),
 }).strict();
-export type GoodValues = z.infer<typeof Good>;
+export type GoodValues = z.input<typeof Good>;
 const Columns = z.partialRecord(z.enum(COLUMNS), z.int().min(0).max(99));
 
 const fileOf = (s: Sent) => (s.file ? Buffer.from(s.file, "base64") : null);
@@ -271,11 +274,12 @@ export const back = {
     const from = statsFrom(now);
     const products = o.repo.products();
     const history = historyOnce(o.repo);
+    const kin = kinReader(products, now);
     return {
       shops: o.repo.shops().map(info), resting: o.repo.resting(),
       // Faqat raqobatchisi yo'q do'konda kerak: u yerda bozor narxi allaqachon topilgan bo'lishi mumkin.
       found: o.repo.rivals().length > 0 ? 0 : products.slice(0, 500).filter((p) => found(p, []).list.some((x) => x.same && !x.odd && x.inStock)).length,
-      ...shopView({ user: o.user, products, history, changes: [], sales: o.repo.sales(from), read: o.repo.salesRead(from), advices: advices(o.repo, o.user, products, now), rivals: o.repo.rivals(), kin: kinReader(products, now) }, now),
+      ...shopView({ user: o.user, products, history, changes: [], sales: o.repo.sales(from), read: o.repo.salesRead(from), advices: advices(o.repo, o.user, products, now, kin), rivals: o.repo.rivals(), kin }, now),
     };
   }),
   marketPage: mine((o, c) => {
@@ -291,7 +295,8 @@ export const back = {
     const p = isId(id) ? o.repo.product(id) : undefined;
     if (!p) return { item: null, offers: null as OffersView | null, kin: null as KinView | null };
     const from = statsFrom(new Date());
-    return { offers: found(p, o.repo.rivals(p.id)), kin: kinReader(o.repo.products())(p), item: productProps({ ...o.user, lang: c.lang ?? o.user.lang }, p, o.repo.history(p.id), { rivals: o.repo.rivals(p.id), changes: o.repo.changes(20, p.id), days: (rival) => o.repo.rivalHistory(rival, 60) }, o.repo.variants(p.id), storedMarket(db()), { sales: o.repo.sales(from), read: o.repo.salesRead(from) }) };
+    const products = o.repo.products(), kin = kinReader(products);
+    return { offers: found(p, o.repo.rivals(p.id)), kin: kin(p), item: productProps({ ...o.user, lang: c.lang ?? o.user.lang }, p, o.repo.history(p.id), { worth: worthReader(products, kin)(p), rivals: o.repo.rivals(p.id), changes: o.repo.changes(20, p.id), days: (rival) => o.repo.rivalHistory(rival, 60) }, o.repo.variants(p.id), storedMarket(db()), { sales: o.repo.sales(from), read: o.repo.salesRead(from) }) };
   }),
   costsPage: mine((o) => ({ shops: o.repo.shops().length, asks: missingCosts(o.repo.products()) })),
   statsPage: mine((o): Stats | null => {
@@ -363,9 +368,11 @@ export const back = {
     if (!calm(o)) return fail("error.busy");
     const parsed = ItemPatch.safeParse(values);
     if (!isId(id) || !parsed.success) return fail("error.save");
-    const { cost, ...rest } = parsed.data;
+    const { cost, link, ...rest } = parsed.data;
+    const page = link === undefined ? undefined : readLink(link);
+    if (page === null || (page && !o.repo.product(id)?.by_hand)) return fail("hand.badlink");
     if (rest.category_id != null && !category(rest.category_id)) return fail("error.save");
-    if (!o.repo.describeProduct(id, rest)) return fail("error.save");
+    if (!o.repo.describeProduct(id, { ...rest, ...(page && { page: page.product }) })) return fail("error.save");
     if (cost !== undefined) for (const x of all === true ? o.repo.variants(id).map((v) => v.id) : [id]) if (!o.repo.setCost(x, cost, "hand")) return fail("error.save");
     settle(o);
     return OK;
@@ -374,7 +381,9 @@ export const back = {
     if (!calm(o)) return fail("error.busy");
     const parsed = Good.safeParse(values);
     if (!parsed.success) return fail("error.save");
-    const { market, title, price, cost, category_id, commission, delivery, rivals } = parsed.data;
+    const { market, title, price, cost, category_id, commission, delivery, rivals, link } = parsed.data;
+    const page = market === "uzum" && link ? readLink(link) : null;
+    if (market === "uzum" && link && !page) return fail("hand.badlink");
     const rates = category_id === null ? null : category(category_id);
     // Uzumda toifa topilmasa ham tovar yoziladi: bozordagi narxi baribir qidiriladi, toifa keyin so'raladi.
     if (category_id !== null && !rates) return fail("error.save");
@@ -386,6 +395,7 @@ export const back = {
     const [id] = importTable(db(), o.user.id, shopId, [{ title: title.replace(/\s+/g, " "), variant: null, code: null, price, cost, stock: null, sold: null, commission: rates && market === "uzum" ? null : commission, delivery }]);
     if (id === undefined) return fail("error.save");
     if (market === "uzum" && rates) o.repo.describeProduct(id, { category_id });
+    if (page) o.repo.describeProduct(id, { page: page.product });
     for (const r of rivals) o.repo.addRival(id, { external_product: null, external_sku: null, url: null, title: r.name || translator(o.user.lang)("rival.name"), seller: r.name || null, price: r.price, in_stock: true, source: "hand" });
     settle(o);
     return { ok: true, id };

@@ -407,4 +407,10 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE products ADD COLUMN returned_all INTEGER;
   ALTER TABLE products ADD COLUMN rating INTEGER;
   `,
+  /* sql */ `
+  -- Kalitsiz yozilgan tovarning Uzumdagi sahifasi, egasi havolasini bergan bo'lsa. O'z reytingi va buyurtmasi shundan o'qiladi.
+  ALTER TABLE products ADD COLUMN page INTEGER;
+  -- Tovar turi ruscha: o'xshashlari shu so'z bilan qidiriladi. NULL: hali so'ralmagan, bo'sh: aniqlab bo'lmagan.
+  ALTER TABLE names ADD COLUMN kind TEXT;
+  `,
 ];

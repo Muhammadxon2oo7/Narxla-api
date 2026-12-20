@@ -120,7 +120,7 @@ export function shopOf(seeds: Seed[], table: { marketplace: Market; commission: 
     return [[p.id, kinFrom(own, got.list)] as const];
   }));
   const kin = (p: Pick<Product, "id">) => kins.get(p.id) ?? null;
-  return { user, demand, kin, advices: adviceMap(user, products, rivals, changes, now), products, history: (id: number) => histories.get(id) ?? [], rivalDays: (id: number) => rivalDays.get(id) ?? [], rivals, changes, sales, read, syncedAt: at };
+  return { user, demand, kin, advices: adviceMap(user, products, rivals, changes, now, kin), products, history: (id: number) => histories.get(id) ?? [], rivalDays: (id: number) => rivalDays.get(id) ?? [], rivals, changes, sales, read, syncedAt: at };
 }
 
 /** Xabarlar do'konning o'z hisobidan chiqadi, alohida yozilmaydi. */
@@ -135,7 +135,7 @@ export function alertsOf(shop: ReturnType<typeof shopOf>, now: Date): Alert[] {
     const mine = shop.rivals.filter((r) => r.product_id === p.id);
     const r = mine.find((x) => x.id === cheapest(mine.map(asPrice), now.getTime())?.id);
     if (r?.prev && r.changed_at && now.getTime() - Date.parse(r.changed_at) < 3 * 86_400_000 && r.prev > r.price && r.price < p.price) {
-      const a = adviceFor(shop.user, p, mine, shop.changes.filter((c) => c.product_id === p.id), now);
+      const a = adviceFor(shop.user, p, mine, shop.changes.filter((c) => c.product_id === p.id), now, shop.advices.get(p.id)?.worth ?? null);
       add(a.kind === "below_floor" ? "rival_floor" : "rival", { was: r.prev, rival: r.price, advice: advisedPrice(a), profit: a.kind === "move" ? a.profit : null, floor: a.kind === "below_floor" ? a.price : null, created_at: r.changed_at });
     }
     if (i.oldPrice === "too_high") add("old_price", { price: p.old_price, lowest: oldPriceOf(p, shop.history(p.id)).lowest });

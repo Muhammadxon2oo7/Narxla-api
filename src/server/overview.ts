@@ -109,7 +109,9 @@ export function shopView(src: Source & { advices: Map<number, Watched>; rivals: 
     const seen = src.kin!(productOf.get(g.items[0]!.id)!);
     for (const o of seen?.list ?? []) alike.add(o.url!);
     const kin = kinBrief(seen);
-    if (kin) g.kin = kin;
+    // Bozor narxi hamma joyda bitta: tavsiya chiqqan oraliqning o'rtasi.
+    const fair = Math.min(...g.items.flatMap((i) => src.advices.get(i.id)?.worth?.mid ?? []));
+    if (kin) g.kin = Number.isFinite(fair) ? { ...kin, price: fair, few: null } : kin;
     if (seen?.own?.image) g.image = seen.own.image;
   }
   const { week, daily, series, month, changes } = statistics(src, now);

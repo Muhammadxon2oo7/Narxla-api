@@ -155,6 +155,31 @@ const MIGRATIONS = [
   -- Birinchi rasmining marketdagi manzili: ikki tovar ko'z bilan solishtiriladi. Faylning o'zi ko'chirilmaydi.
   ALTER TABLE offers ADD COLUMN image TEXT;
   `,
+  /* sql */ `
+  -- O'xshashlari nomidan qidiriladigan tovar: yozilgan nomi va tovar turi ruscha. own: marketdagi sahifasi ma'lum bo'lsa, raqami. Kimniki ekani yozilmaydi.
+  CREATE TABLE seeks (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL,
+    own INTEGER,
+    asked_at TEXT NOT NULL
+  ) STRICT;
+  CREATE TABLE seek_looks (
+    seek INTEGER NOT NULL REFERENCES seeks(id) ON DELETE CASCADE,
+    source TEXT NOT NULL,
+    at TEXT NOT NULL,
+    PRIMARY KEY (seek, source)
+  ) STRICT, WITHOUT ROWID;
+  -- Topilgan sahifalar. near 0: ochib ko'rilgan, lekin boshqa narsa ekan, qayta ochilmaydi.
+  CREATE TABLE seek_pages (
+    seek INTEGER NOT NULL REFERENCES seeks(id) ON DELETE CASCADE,
+    source TEXT NOT NULL,
+    page TEXT NOT NULL,
+    near INTEGER NOT NULL,
+    PRIMARY KEY (seek, page)
+  ) STRICT, WITHOUT ROWID;
+  CREATE INDEX seek_pages_page ON seek_pages (page);
+  `,
 ];
 
 export function openMarket(file: string): MarketDb {
@@ -268,12 +293,22 @@ export function peersFor(db: MarketDb, own: number): { looked: string | null; li
 export const offersAt = (db: MarketDb, product: number): OfferRow[] =>
   (db.prepare(`SELECT ${FIELDS} FROM offers o WHERE o.source = 'uzum' AND o.product = ? AND o.gone_at IS NULL ORDER BY o.in_stock DESC, o.price`).all(product) as Raw[]).map(shaped);
 
+/** Nomidan topilgan o'xshashlar: nechta do'kondan qidirilgan va sahifalar, yaqini oldin. Navbatda yo'q tovarga null. */
+export function seekOf(db: MarketDb, title: string): { looked: number; list: { source: string; page: string; near: number; offers: OfferRow[] }[] } | null {
+  const row = db.prepare("SELECT id, (SELECT count(*) FROM seek_looks l WHERE l.seek = seeks.id) looked FROM seeks WHERE title = ?").get(title) as { id: number; looked: number } | undefined;
+  if (!row) return null;
+  const list = db.prepare("SELECT source, page, near FROM seek_pages WHERE seek = ? AND near > 0 ORDER BY near DESC, page").all(row.id) as { source: string; page: string; near: number }[];
+  return { looked: row.looked, list: list.map((p) => ({ ...p, offers: offersOn(db, p.source, p.page).sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price) })) };
+}
+
 /* Yig'uvchi boshqa kompyuterda ishlasa: serverdan navbat olinadi, topilgan narxlar qaytariladi. Foydalanuvchiga tegishli narsa yo'q. */
-export interface Queue { wants: string[]; links: string[]; /** Marketdagi raqamlar, muhimi oldin. */ owns?: number[] }
+export interface Queue { wants: string[]; links: string[]; /** Marketdagi raqamlar, muhimi oldin. */ owns?: number[]; seeks?: Seek[] }
+export interface Seek { title: string; kind: string; own: number | null }
 export const queueOf = (db: MarketDb): Queue => ({
   wants: (db.prepare("SELECT title FROM wants ORDER BY id").all() as { title: string }[]).map((x) => x.title),
   links: (db.prepare("SELECT url FROM links ORDER BY url").all() as { url: string }[]).map((x) => x.url),
   owns: (db.prepare("SELECT product FROM owns ORDER BY rank, product").all() as { product: number }[]).map((x) => x.product),
+  seeks: db.prepare("SELECT title, kind, own FROM seeks ORDER BY id").all() as Seek[],
 });
 export interface Haul {
   sources: { id: string; listed_at: string | null; read_at: string | null; listed: number }[];
@@ -281,17 +316,26 @@ export interface Haul {
   matches: { title: string; url: string; score: number }[];
   owns?: { product: number; looked_at: string }[];
   peers?: { own: number; product: number; near: number }[];
+  /** Qaysi nom qaysi do'konda qachon qidirilgan: yarim yo'lda to'xtagan yurish qolganini "qidirildi" demaydi. */
+  looks?: { title: string; source: string; at: string }[];
+  seekLooks?: { title: string; source: string; at: string }[];
+  seekPages?: { title: string; source: string; page: string; near: number }[];
 }
+/** Manzilning sahifa qismi: ko'p turli sahifada tur raqami tushib qoladi. */
+const PAGE = "CASE WHEN instr(o.url, '?skuId=') > 0 THEN substr(o.url, 1, instr(o.url, '?skuId=') - 1) ELSE o.url END";
 /** Kerakli narxlar: qidirilgan nomga mos kelgani va egasi bergan havoladagisi. */
 export function haulOf(db: MarketDb, sources: string[], since: string): Haul {
   const mark = sources.map(() => "?").join(",");
   const own = sources.includes("uzum") ? "OR (o.source = 'uzum' AND (o.product IN (SELECT product FROM owns) OR o.product IN (SELECT product FROM peers WHERE near > 0)))" : "";
-  const offers = (db.prepare(`SELECT ${FIELDS} FROM offers o WHERE o.source IN (${mark}) AND o.gone_at IS NULL AND o.seen_at >= ? AND (EXISTS (SELECT 1 FROM matches m WHERE m.offer = o.id) OR EXISTS (SELECT 1 FROM links l WHERE o.url = l.url OR (o.url >= l.url || '?' AND o.url < l.url || '@')) ${own})`).all(...sources, since) as Raw[]).map(shaped)
-    .map(({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, seller, reviews, orders, week, rating, photos, image, product }) => ({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, ...(product !== null && { seller, reviews, orders, week, rating, photos, image }) }));
+  const offers = (db.prepare(`SELECT ${FIELDS} FROM offers o WHERE o.source IN (${mark}) AND o.gone_at IS NULL AND o.seen_at >= ? AND (EXISTS (SELECT 1 FROM matches m WHERE m.offer = o.id) OR EXISTS (SELECT 1 FROM links l WHERE o.url = l.url OR (o.url >= l.url || '?' AND o.url < l.url || '@')) OR EXISTS (SELECT 1 FROM seek_pages k WHERE k.near > 0 AND k.page = ${PAGE}) ${own})`).all(...sources, since) as Raw[]).map(shaped)
+    .map(({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, seller, reviews, orders, week, rating, photos, image, product }) => ({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, image, ...(product !== null && { seller, reviews, orders, week, rating, photos }) }));
   return {
     sources: db.prepare(`SELECT s.id, s.listed_at, s.read_at, (SELECT count(*) FROM pages p WHERE p.source = s.id) listed FROM sources s WHERE s.id IN (${mark}) AND s.read_at IS NOT NULL AND s.stopped_at IS NULL`).all(...sources) as Haul["sources"],
     offers,
     matches: db.prepare(`SELECT w.title, o.url, m.score FROM matches m JOIN wants w ON w.id = m.want JOIN offers o ON o.id = m.offer WHERE o.source IN (${mark}) AND o.gone_at IS NULL AND o.seen_at >= ?`).all(...sources, since) as Haul["matches"],
+    looks: db.prepare(`SELECT w.title, l.source, l.at FROM looks l JOIN wants w ON w.id = l.want WHERE l.source IN (${mark})`).all(...sources) as Haul["looks"],
+    seekLooks: db.prepare(`SELECT s.title, l.source, l.at FROM seek_looks l JOIN seeks s ON s.id = l.seek WHERE l.source IN (${mark})`).all(...sources) as Haul["seekLooks"],
+    seekPages: db.prepare(`SELECT s.title, p.source, p.page, p.near FROM seek_pages p JOIN seeks s ON s.id = p.seek WHERE p.near > 0 AND p.source IN (${mark})`).all(...sources) as Haul["seekPages"],
     ...(own && {
       owns: db.prepare("SELECT product, looked_at FROM owns WHERE looked_at IS NOT NULL").all() as Haul["owns"],
       peers: db.prepare("SELECT own, product, near FROM peers WHERE near > 0").all() as Haul["peers"],
@@ -305,7 +349,7 @@ export function takeHaul(db: MarketDb, haul: Haul): number {
     for (const { source, url, seen_at, ...offer } of haul.offers) {
       const old = offerAt(db, url);
       // Vaqti bir xil bo'lsa, faqat avval yetib kelmagan rasm soni uchun qayta yoziladi.
-      if (old && (old.seen_at > seen_at || (old.seen_at === seen_at && !(old.photos === null && offer.photos)))) continue;
+      if (old && (old.seen_at > seen_at || (old.seen_at === seen_at && !(old.photos === null && offer.photos) && !(old.image === null && offer.image)))) continue;
       saveOffer(db, source, url, offer, new Date(seen_at), { tag: null, changed: null });
       n++;
     }
@@ -318,8 +362,14 @@ export function takeHaul(db: MarketDb, haul: Haul): number {
     for (const s of haul.sources) {
       db.prepare("INSERT INTO sources (id, listed_at, read_at, listed) VALUES (@id, @listed_at, @read_at, @listed) ON CONFLICT (id) DO UPDATE SET listed_at = excluded.listed_at, read_at = excluded.read_at, listed = excluded.listed, failed = 0, stopped_at = NULL, stop = NULL, detail = NULL").run(s);
       // Yig'ish ketayotganda qo'shilgan nom hali qidirilmagan: u navbatda qoladi.
-      db.prepare("INSERT INTO looks (want, source, at) SELECT id, @id, @read_at FROM wants WHERE asked_at <= @read_at ON CONFLICT (want, source) DO UPDATE SET at = excluded.at").run({ id: s.id, read_at: s.read_at });
+      if (!haul.looks) db.prepare("INSERT INTO looks (want, source, at) SELECT id, @id, @read_at FROM wants WHERE asked_at <= @read_at ON CONFLICT (want, source) DO UPDATE SET at = excluded.at").run({ id: s.id, read_at: s.read_at });
     }
+    const looked = db.prepare("INSERT INTO looks (want, source, at) SELECT id, @source, @at FROM wants WHERE title = @title ON CONFLICT (want, source) DO UPDATE SET at = max(at, excluded.at)");
+    for (const l of haul.looks ?? []) looked.run(l);
+    const sought = db.prepare("INSERT INTO seek_looks (seek, source, at) SELECT id, @source, @at FROM seeks WHERE title = @title ON CONFLICT (seek, source) DO UPDATE SET at = max(at, excluded.at)");
+    for (const l of haul.seekLooks ?? []) sought.run(l);
+    const near = db.prepare("INSERT INTO seek_pages (seek, source, page, near) SELECT id, @source, @page, @near FROM seeks WHERE title = @title ON CONFLICT (seek, page) DO UPDATE SET near = excluded.near");
+    for (const p of haul.seekPages ?? []) near.run(p);
     return n;
   })();
 }
