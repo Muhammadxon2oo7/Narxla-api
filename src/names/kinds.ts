@@ -13,6 +13,8 @@ const NOUNS: [string, string][] = [
   ["gaz plita\\w*", "газовая плита"], ["qahva filtr\\w*|kofe filtr\\w*", "фильтр для кофе"], ["qahva mashina\\w*", "кофемашина"], ["suv (?:idish|butilka)\\w*", "бутылка для воды"], ["tish cho ?tka\\w*", "зубная щетка"], ["tish pasta\\w*", "зубная паста"],
   ["soch bo ?yo\\w*", "краска для волос"], ["lab bo ?yo\\w*", "помада"], ["himoya (?:oyna|shisha)\\w*|oyna himoya\\w*", "защитное стекло"], ["(?:aqlli|smart) ?soat\\w*", "умные часы"], ["devor soat\\w*", "настенные часы"],
   ["stol (?:chirog|lampa)\\w*", "настольная лампа"], ["xotira karta\\w*", "карта памяти"], ["tashqi akkumulyator\\w*|pover ?bank\\w*|power ?bank\\w*", "внешний аккумулятор"], ["ichki kiyim\\w*", "нижнее белье"], ["yotoq (?:toplam|jild)\\w*|choyshab toplam\\w*", "постельное белье"],
+  ["(?:makiya[jz]|pardoz|grim|kosmetik)(?: \\w+){0,2} (?:cho ?tka|kist)\\w*|(?:cho ?tka|kist)\\w*(?= (?:\\w+ ){0,5}makiya[jz])", "кисти для макияжа"], ["qo ?l(?:lar)?(?: uchun)? krem\\w*", "крем для рук"], ["yuz(?: uchun)? krem\\w*", "крем для лица"], ["oyoq(?: uchun)? krem\\w*", "крем для ног"],
+  ["sichqon\\w* gilamcha\\w*", "коврик для мыши"], ["massaj gilamcha\\w*", "массажный коврик"], ["musofir sumka\\w*|sayohat sumka\\w*", "дорожная сумка"],
   ["oyoq kiyim\\w*|poya[bf]zal\\w*", "обувь"], ["yoga gilam\\w*", "коврик для йоги"], ["fitnes braslet\\w*", "фитнес браслет"], ["veb ?kamera\\w*", "веб камера"],
   // Idish va oshxona
   ["elektr ?choynak\\w*", "электрочайник"], ["choynak\\w*|choynik\\w*", "чайник"], ["termos\\w*", "термос"], ["krujka\\w*|finjon\\w*", "кружка"], ["piyola\\w*", "пиала"], ["likop\\w*|tarelka\\w*|lagan\\w*", "тарелка"], ["kosa(?:lar)?i?", "миска"], ["qozon\\w*", "казан"], ["kastryul\\w*", "кастрюля"], ["tova(?:lar)?(?:si)?|skovorod\\w*", "сковорода"],
@@ -36,10 +38,10 @@ const NOUNS: [string, string][] = [
 ];
 /** Kimga va qanaqa: otdan keyin turadi. */
 const SIDES: [string, string][] = [
-  ["ayol\\w*|xotin\\w*|qizlar\\w*", "женский"], ["erka[kg]\\w*|yigit\\w*", "мужской"], ["bola(?:lar)?\\w*|chaqalo[qg]\\w*|o ?g ?il\\w*|go ?da[kg]\\w*", "детский"], ["sport\\w*", "спортивный"], ["maktab\\w*", "школьный"], ["oshxona\\w*", "кухонный"],
-  ["charm\\w*|teri(?:dan|li)?", "кожаный"], ["paxta\\w*", "хлопковый"], ["yo ?g ?och\\w*", "деревянный"], ["simsiz", "беспроводной"], ["elektr\\w*", "электрический"], ["ipa[kg]\\w*", "шелковый"], ["jun(?:li|dan)?", "шерстяной"], ["keramik\\w*|sopol\\w*", "керамический"], ["shisha\\w*", "стеклянный"], ["zanglama\\w*|po ?lat\\w*", "нержавеющий"],
+  ["ayol\\w*|xotin\\w*|qizlar\\w*", "женский"], ["erka[kg]\\w*|yigit\\w*", "мужской"], ["bola(?:lar)?\\w*|bollar|chaqalo[qg]\\w*|o ?g ?il\\w*|go ?da[kg]\\w*|farzand\\w*|bog ?cha\\w*", "детский"], ["sport\\w*", "спортивный"], ["maktab\\w*", "школьный"], ["oshxona\\w*", "кухонный"],
+  ["charm\\w*|teri(?:dan|li)?", "кожаный"], ["paxta\\w*", "хлопковый"], ["yo ?g ?och\\w*", "деревянный"], ["simsiz", "беспроводной"], ["elektr\\w*", "электрический"], ["ipa[kg]\\w*", "шелковый"], ["jun(?:li|dan)?", "шерстяной"], ["keramik\\w*|sopol\\w*", "керамический"], ["shisha\\w*", "стеклянный"], ["ko ?p martalik", "многоразовый"], ["zanglama\\w*|po ?lat\\w*", "нержавеющий"],
 ];
-const AIMS: [string, string][] = [["avto\\w*|mashina\\w*", "автомобиль"], ["vanna\\w*|hammom\\w*", "ванна"], ["oshxona\\w*", "кухня"], ["soch\\w*", "волос"], ["yuz\\w*", "лицо"], ["qo ?l\\w*", "рук"]];
+const AIMS: [string, string][] = [["avto\\w*|mashina\\w*", "автомобиль"], ["vanna\\w*|hammom\\w*", "ванна"], ["oshxona\\w*", "кухня"], ["soch\\w*", "волос"], ["yuz\\w*", "лицо"], ["qo ?l\\w*", "рук"], ["kipri[kg]\\w*", "ресниц"], ["ko ?z\\w*", "глаз"], ["tovon\\w*", "пяток"], ["kiyim\\w*", "одежда"]];
 /** Turi yozilmagan bo'lsa ham qatori aytib turadi: "Galaxy A16" telefon, "Buds 6" quloqchin. */
 const LINES: [string, string][] = [
   ["kettle", "чайник"], ["earbuds|headphones?|earphones?|headset", "наушники"], ["speaker", "колонка"], ["power ?bank", "повербанк"], ["vacuum(?: cleaner)?", "пылесос"], ["mouse", "мышь"], ["keyboard", "клавиатура"], ["blender", "блендер"], ["hair ?dryer", "фен"], ["toothbrush", "зубная щетка"], ["smart ?tv", "телевизор"], ["laptop", "ноутбук"], ["phone case|case", "чехол"], ["charger", "зарядное устройство"],
@@ -64,6 +66,9 @@ function hits(s: string, list: Rule[]): Hit[] {
   for (const [re, ru] of list) for (const m of s.matchAll(re)) if (!out.some((h) => m.index < h.end && m.index + m[0].length > h.at)) out.push({ at: m.index, end: m.index + m[0].length, ru });
   return out.sort((a, b) => a.at - b.at);
 }
+/** Oyoq kiyimi o'lchami ham kimga ekanini aytadi: "26-36" bolalarniki. */
+const KID_SIZE = /(?<!\d)(?:1[6-9]|2\d|3[0-2]) (?:3\d|2\d|40)(?!\d)/;
+export const SHOES = /^(?:кроссовки|кеды|туфли|сапоги|ботинки|тапочки|сандалии|босоножки|бутсы|балетки|мокасины|лоферы|угги|обувь)$/;
 const sidesOf = (s: string) => { const all = new Set(hits(s, sides).map((h) => h.ru)); if (all.has("детский")) { all.delete("женский"); all.delete("мужской"); } return [...all]; };
 /** Tovar turi ruscha, oti oldinda. Nom ruscha bo'lsa, o'zi. Aniqlab bo'lmasa null. */
 export function kindName(title: string): string | null {
@@ -71,7 +76,8 @@ export function kindName(title: string): string | null {
   if (isRussian(clean)) return clean.slice(0, 160);
   const all = searchLatin(clean);
   const brand = brandOf(title);
-  const said = (head: string, s: string, aim?: string) => [head, ...sidesOf(s), aim && `для ${aim}`, brand].filter(Boolean).join(" ");
+  const small = (KID_SIZE.test(all.replace(/[^a-z\d]+/g, " ")) || /(?<![a-z])bog.?cha/.test(all)) && !/(?<![a-z])(?:ayol|erka[kg]|katta)/.test(all);
+  const said = (head: string, s: string, aim?: string) => [head, ...(small && SHOES.test(head) ? ["детский"] : sidesOf(s)), aim && `для ${aim}`, brand].filter(Boolean).join(" ");
   // Verguldan keyin odatda ta'rif keladi: tovarning o'zi birinchi bo'lakda turadi.
   for (const raw of new Set([all.split(/[,;:()|\u2014\u2013]| - /)[0]!, all])) {
     const s = raw.replace(/[^a-z\d]+/g, " ").trim();
@@ -84,11 +90,13 @@ export function kindName(title: string): string | null {
     const found = hits(after, nouns);
     const rest = near ? [] : hits(before, nouns);
     const head = found.findLast((h) => !WIDE.has(h.ru)) ?? rest.findLast((h) => !WIDE.has(h.ru)) ?? found.at(-1) ?? rest.at(-1);
-    if (head) return said(head.ru, s, near && near.ru !== head.ru ? near.ru : undefined);
+    // "Kiprik uzunlashtirish uchun": nima uchun ekani "uchun" dan bir so'z oldin ham turadi.
+    const at = head ? [...found, ...rest].findIndex((h) => h === head) : -1;
+    // "Noutbuk sumkasi", "telefon gilofi": yonidagi ot nima uchun ekanini aytadi.
+    const beside = at > 0 ? [...found, ...rest][at - 1]! : null;
+    const far = near ?? (beside && beside.end + 1 === head!.at ? beside : undefined) ?? hits(before, aims).find((h) => before.slice(h.end).trim().split(" ").length === 1);
+    if (head) return said(head.ru, s, far && far.ru !== head.ru && !head.ru.includes("для") ? far.ru : undefined);
   }
   const line = hits(all.replace(/[^a-z\d]+/g, " "), lines)[0];
   return line && brand ? said(line.ru, all) : null;
 }
-
-/** Narxini modeli hal qiladigan tovar: boshqa modelining narxi bunga o'lchov emas. */
-export const modelled = (title: string): boolean => /\d/.test(title) && brandOf(title) !== null && /^(?:смартфон|телефон|планшет|ноутбук|телевизор|монитор|принтер|камера|умные часы|фитнес|наушники|колонка|игровая|видеорегистратор|роутер)/.test(kindName(title) ?? "");

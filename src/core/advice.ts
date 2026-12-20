@@ -4,7 +4,7 @@ import { isFarPrice } from "./match";
 import { breakdown, floorPrice, type CostInputs } from "./calc";
 import { BP, ceilToStep, floorToStep, Frac, type Bp, type Som } from "./money";
 import { suggest } from "./scenarios";
-import type { TraitId, Worth } from "./worth";
+import type { Worth } from "./worth";
 
 /** cheaper: raqobatchidan biroz arzon. same: u bilan teng. keep: faqat o'z foydasi. */
 export const RULES = ["cheaper", "same", "keep"] as const;
@@ -64,7 +64,7 @@ export type Advice =
   | { kind: "stay"; rival: Som | null; by?: By }
   /** Raqobatchi sizning eng past narxingizdan ham arzon: ergashish zarar. */
   | { kind: "below_floor"; price: Som; rival: Som; by?: By }
-  | { kind: "move"; price: Som; profit: Som; rival: Som | null; limited: boolean; /** O'xshashlarining o'rtacha narxi. */ mid?: Som; /** Raqobatchi narxi shubhali, lekin hozirgi narx zarar: undan chiqish kutib turmaydi. */ doubt?: true; by?: By; /** Bozor narxidan yuqori: xohlagan foyda shundan pastda chiqmaydi. */ held?: true; /** Eng arzon raqobatchidan yuqori olindi. Bunga eng ko'p sabab bo'lgan belgi. */ above?: TraitId };
+  | { kind: "move"; price: Som; profit: Som; rival: Som | null; limited: boolean; /** O'xshashlarining o'rtacha narxi. */ mid?: Som; /** Raqobatchi narxi shubhali, lekin hozirgi narx zarar: undan chiqish kutib turmaydi. */ doubt?: true; by?: By; /** Bozor narxidan yuqori: xohlagan foyda shundan pastda chiqmaydi. */ held?: true; /** Reytingi o'xshashlarinikidan baland, shuning uchun eng arzon raqobatchidan yuqori olindi. */ above?: true };
 
 const HOUR = 3_600_000;
 /** Bir kunda narx shu oraliqdan chiqmaydi. */
@@ -128,13 +128,12 @@ export function advise(s: Situation): Advice {
     const cut = s.rule === "cheaper" ? CUT : 0;
     target = floorToStep(Frac.of(rival.price).mul(Frac.of(BP - cut, BP)));
     if (target < floor.price) return { kind: "below_floor", price: floor.price, rival: rival.price };
-    // Xaridor ko'radigan belgilari kuchli tovar eng arzoniga tenglashmaydi: kuchiga qarab raqobatchilarning o'rtasigacha ko'tariladi.
-    const strong = s.market?.strength ?? 0;
-    const why = s.market?.traits.find((x) => x.som > 0)?.id;
-    if (strong > 0 && why && live.length > 1) {
+    // Reytingi baland tovar eng arzoniga tenglashmaydi: o'lchangan farqqa ko'tariladi, lekin raqobatchilarning o'rtasidan oshmaydi.
+    const lift = s.market?.lift ?? 1;
+    if (lift > 1 && live.length > 1) {
       const near = live.filter((r) => !isFarPrice(rival!.price, r.price)).map((r) => r.price);
-      const up = floorToStep(Frac.of(Math.round(target + (Math.max(target, middle(near)!) - target) * strong)));
-      if (up > target) { target = up; extra = { above: why }; }
+      const up = floorToStep(Frac.of(Math.round(Math.min(target * lift, Math.max(target, middle(near)!)))));
+      if (up > target) { target = up; extra = { above: true }; }
     }
     const [own, then] = [breakdown(s.inputs, s.price).profit, breakdown(s.inputs, target).profit];
     const times = target < s.price ? effort({ profit: own, gain: then }) : null;

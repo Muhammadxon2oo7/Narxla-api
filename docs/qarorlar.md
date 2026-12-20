@@ -203,6 +203,15 @@ Do'kon eski tovarni sotuvdan oladi, sahifasini esa ro'yxatda qoldiradi. Bunday s
 **49. Ko'p buyurtma arzonlik natijasi bo'lishi mumkin.**
 Haqiqiy do'konda bozordan ikki baravar arzon tovarga, buyurtmasi ko'p deb, bozordan ham qimmat narx chiqqan edi. Endi bozordan arzon tovarda ko'p buyurtma, sharh va haftalik xaridor narxni ko'tarmaydi, ekranda shunday yoziladi. Tannarxsiz tovarda ham kunlik 15 foiz chegarasi ishlaydi.
 
+**50. Narxga faqat o'lchangan omil qo'shiladi.**
+45 va 49-qarorlardagi og'irliklarni o'zimiz tanlagan edik. Bozorda o'lchaganda ular tasdiqlanmadi: buyurtmasi, sharhi, rasmi va turi ko'p tovar qimmat emas, arzonroq ekan. Faqat reyting narx bilan birga yuradi. Endi asos o'xshash tovarlarning oddiy o'rtasi, unga faqat reyting qo'shiladi. Sonlari `docs/hisob.md` da, qayta o'lchash `npm run omil`.
+
+**51. O'xshash tovarga shubha bo'lsa, u olinmaydi.**
+Ishlab turgan do'konda 763 ta juftlikni birma-bir ko'rdik: 124 tasi boshqa tovar edi. Ayollar sumkasiga asbob sumkasi, kiprik patchiga tarmoq kabeli tushib qolgan. Endi turi, kim uchunligi va nima uchunligi mos kelishi shart. Yangi tasodifiy namunada 200 tadan 190 tasi to'g'ri chiqdi. Ba'zi tovarda o'xshashlar kamaydi, 4 tadan kam qolsa narx aytilmaydi.
+
+**52. Narx yonida manbasi turadi.**
+Qaysi do'kondan nechta tovar olingani, har birining narxi, sanasi va havolasi ochiladi. Qidirilib, o'xshashi chiqmagan do'konlar ham yoziladi. O'lchanmagan xarajat (reklama, qaytish, yetkazish) foydaning yonida "taxminiy" deb nomi bilan turadi. Sozlamada o'z soningizni yozsangiz, bu belgi yo'qoladi.
+
 ## Tezlik
 
 2026-12-19, ishlab chiqish kompyuterida, yig'ilgan (production) holatda o'lchangan.

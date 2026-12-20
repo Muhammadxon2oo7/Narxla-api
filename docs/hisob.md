@@ -89,24 +89,32 @@ Tariflar `data/tariffs` da, har versiya o'z sanasi bilan alohida faylda. Yangi t
 Kuzatuvdagi raqobatchi bo'lmasa ishlaydi. Kod: `src/core/worth.ts`.
 
 1. O'xshash tovarlar olinadi: 7 kundan eski bo'lmagan, sotuvda turgan, narxi uch baravardan ko'p farq qilmaydigan. Kamida 4 ta bo'lishi kerak.
-2. Narxlardan oraliq chiqadi: arzonroq choragi, o'rtasi, qimmatroq choragi. Yaqinroq va ko'proq buyurtma olgan tovarning og'irligi katta: `yaqinlik / 100 * (1 + log10(1 + buyurtma))`.
-3. Har omil -1 dan 1 gacha ball oladi. Ball og'irligiga ko'paytirilib qo'shiladi va og'irliklar yig'indisiga (kamida 4 ga) bo'linadi.
-4. Yig'indi musbat bo'lsa, narx o'rtadan qimmatroq chorakka, manfiy bo'lsa arzonroq chorakka suriladi. Oraliqdan chiqmaydi.
+2. Shu narxlarning o'rtasi (mediana) asos bo'ladi. Har tovar bitta ovoz, og'irlik yo'q: ro'yxat ekranda ochiladi va o'rtani qo'lda tekshirsa bo'ladi.
+3. Reyting qo'shiladi: `narx = o'rtasi * e^(0,32 * (sizning reyting - ularning o'rtasi))`. Ikkala tomonda ham kamida 5 ta sharh bo'lishi kerak. Natija arzonroq chorak va qimmatroq chorak orasidan chiqmaydi.
 
-| Omil | Og'irligi | To'liq ball |
-| --- | --- | --- |
-| Reyting (5 tadan ko'p sharh bo'lsa) | 2 | 0,5 ball farq |
-| Jami buyurtma | 2 | 10 barobar farq |
-| Sharhlar soni | 1 | 10 barobar farq |
-| Shu haftadagi xaridorlar | 1 | 5 barobar farq |
-| Rasmlar soni | 1 | 6 ta farq |
-| Rang va o'lchamlar | 0,5 | 5 barobar farq |
-| Qoldiq | 1 | 10 kundan kamga yetsa ko'taradi, 120 kundan ko'pga yetsa tushiradi |
+### Nega faqat reyting
 
-Narxingiz bozor o'rtasidan 5 foizdan ko'proq arzon bo'lsa, ko'p buyurtma, sharh va haftalik xaridor narxni ko'tarmaydi: ular arzon narxning natijasi bo'lishi mumkin. Narx bozorga yetgach ham sotuv ko'p bo'lsa, hisobga qo'shiladi.
+Omillar taxmin qilinmagan, bozorda o'lchangan. 2026-12-20 da Uzumning 1 648 ta sahifasidan 80 ta o'xshash tovarlar guruhi tuzildi. Guruh ichida narx va belgi guruh o'rtachasidan farqi bilan olindi. Oraliq guruhlarni 1 000 marta qayta tanlab topilgan. Qayta o'lchash: `npm run omil`.
 
-Og'irliklarni biz tanlaganmiz, ular bozor ma'lumotidan o'rgatilmagan. Shuning uchun ekranda har omilning hissasi so'mda ko'rinadi.
+| Belgi | Og'ish | 95 foizlik oraliq | O'lchov | Nimani bildiradi |
+| --- | --- | --- | --- | --- |
+| Reyting, 1 ball | +0,320 | +0,113 dan +0,563 gacha | 292 | 0,1 ball baland tovar o'rtacha 3 foiz qimmat |
+| Jami buyurtma | -0,084 | -0,102 dan -0,066 gacha | 781 | Ko'p sotilgani arzonroq |
+| Sharhlar | -0,090 | -0,114 dan -0,069 gacha | 781 | Sharhi ko'pi arzonroq |
+| Shu haftadagi xaridorlar | -0,116 | -0,159 dan -0,073 gacha | 781 | Xaridori ko'pi arzonroq |
+| Rasmlar | -0,015 | -0,021 dan -0,008 gacha | 781 | Rasmi ko'pi arzonroq |
+| Rang va o'lchamlar | -0,136 | -0,189 dan -0,084 gacha | 781 | Turi ko'pi arzonroq |
+
+Buyurtma, sharh va xaridor soni logarifmda olingan. Narxni ko'taradigan yagona belgi reyting, shuning uchun hisobga faqat u kiradi. Qolganlari "Siz va raqobatchi" bo'limida son bo'lib turadi, so'mga aylantirilmaydi. Qoldiq ham narxga qo'shilmaydi, necha kunga yetishi yoziladi.
+
+Bu bog'lanish, sabab emas: reytingni ko'tarish narxni albatta ko'taradi degani emas. Reyting oralig'i keng, chunki besh va undan ko'p sharhli tovar kam.
+
+### Qaysi tovar o'xshash
+
+Nomdan tovar turi, kim uchunligi va nima uchunligi olinadi (`unlike`, `src/collect/seek.ts`). Biri mos kelmasa, tovar chiqarib tashlanadi: noutbuk sumkasi ayollar sumkasiga, kattalar krossovkasi bolalarnikiga o'lchov emas. Nomidan qidirib topilganida yozilmagani ham shubha hisoblanadi.
+
+Aniqligi qoidalar yozilgach, ularni yozishda qaralmagan 200 ta tasodifiy juftlikda ko'z bilan tekshirilgan: 190 tasi to'g'ri, 95 foiz (95 foizlik oraliq 91 dan 97 gacha). Xatolarning ko'pi bir xil turdagi tovarning boshqa modeli yoki uzunligi.
 
 Tannarx ma'lum bo'lsa, natija eng past narxdan tushmaydi va xohlagan foyda tomonga suriladi, lekin oraliqdan chiqmaydi. Hozirgi narxdan farqi 5 foizdan kam bo'lsa, "o'zgartirmang" deyiladi. Bir kunda 15 foizdan ko'p o'zgartirish aytilmaydi, tannarx yozilmagan tovarda ham.
 
-Kuzatuvda bir nechta raqobatchi bo'lsa, asos eng arzoni bo'ladi. Tovarning ballari musbat bo'lsa, narx ularning o'rtasiga qarab ko'tariladi.
+Kuzatuvda bir nechta raqobatchi bo'lsa, asos eng arzoni bo'ladi. Tovarning reytingi o'xshashlarinikidan baland bo'lsa, narx o'lchangan farqqa ko'tariladi, lekin raqobatchilarning o'rtasidan oshmaydi.

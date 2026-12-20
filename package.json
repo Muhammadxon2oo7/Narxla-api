@@ -16,6 +16,7 @@
     "bozor": "tsx scripts/bozor-yukla.ts",
     "kurs": "tsx scripts/kurs-yukla.ts",
     "yigish": "tsx scripts/yigish.ts",
+    "omil": "tsx scripts/omil.ts",
     "narx-manba": "tsx --env-file=.env scripts/narx-manba.ts",
     "yangi-sir": "node -e \"console.log('a'+Date.now().toString(36)+':'+require('crypto').randomBytes(32).toString('base64'))\""
   },

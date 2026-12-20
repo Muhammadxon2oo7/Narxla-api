@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { Collector, seek } from "@/collect/run";
-import { seekHope, seekNear, seekQueries } from "@/collect/seek";
+import { modelled, seekHope, seekNear, seekQueries, unlike } from "@/collect/seek";
 import { SHOPS } from "@/collect/shops";
 import { haulOf, openMarket, queueOf, seekOf, takeHaul, type MarketDb } from "@/collect/store";
 import { openDb } from "@/db";
@@ -131,5 +131,37 @@ describe("do'koni ulanmagan odamning tovari", () => {
     repo.describeProduct(id!, { page: 777_001 });
     trade(app, db, now);
     expect([queueOf(db).owns!.includes(777_001), queueOf(db).seeks![0]!.own]).toEqual([true, 777_001]);
+  });
+});
+
+describe("boshqa tovar o'xshash deb olinmaydi", () => {
+  const no: [string, string][] = [
+    ["Makiyaj cho'tkalari to'plami, yuz va ko'z uchun kosmetik chotkalar, 13 dona", "Щетка металлическая TOTAL 50 мм TAC34021"],
+    ["Kiprik uzunlashtirish uchun gidrogel patchilar 5 va 10 juft", "Патч-корд - 3.0mm FC/UPC-FC/UPC SM Simplex 3m"],
+    ["Kiprik uzunlashtirish uchun gidrogel patchilar 5 va 10 juft", "Патчи для пяток WONDER SOFT HEEL MOISTURE PATCH"],
+    ["Orqa bel uchun silikon massaj gilamchasi", "G7 sichqoncha gilamchasi"],
+    ["Ayollar, klassik sumka, yelka orqali", "Сумка для инструмента Matrix , 14 карманов"],
+    ["Ayollar, klassik sumka, yelka orqali", "Сумка для ноутбука Slim-15,6"],
+    ["Ayollar, klassik sumka, yelka orqali", "YESIDO WB32 kulrang sumkasi"],
+    ["Wiwu City Commuter Bag 13.3\" kulrang noutbuk sumkasi", "TACTIX 323510P asboblar sumkasi"],
+    ["Yengil sport krossovkalari, maktab uchun, o'lchamlari 26-36", "Кроссовки мужские, спортивная обувь SKross24 40"],
+    ["Qizlar uchun tuflilar, o'lchami 26-36, sovg'a", "Туфли женские"],
+    ["Sovg'a to'plami 8 ta 1 da: qo'l kremi + himoya lab balzami", "Крем для лица Bergamo Magic Snail BB, 50 мл"],
+    ["Uniseks bosma naqshli paxta paypoqlar, komplektda 10, 5, 3 juft", "Футболки с принтом из хлопчатобумажной ткани"],
+    ["Kofe filtri, har bir paketga 100 dona, 2-4 stakan uchun", "Многоразовый кофейный фильтр из нержавеющей стали 304"],
+  ];
+  const yes: [string, string][] = [
+    ["Makiyaj cho'tkalari to'plami, yuz va ko'z uchun kosmetik chotkalar, 13 dona", "Набор косметических кистей для макияжа"],
+    ["Ayollar, klassik sumka, yelka orqali", "Сумка женская SUMKA 067"],
+    ["Wiwu City Commuter Bag 13.3\" kulrang noutbuk sumkasi", "Сумка для ноутбука 2E, Beginner 16”, серая"],
+    ["Bolalar uchun issiq toqilgan shapka", "Шапка бини вязаная, детская"],
+    ["Sovg'a to'plami 8 ta 1 da: qo'l kremi + himoya lab balzami", "Qo'l kremi WONDER Moisturising Hand Lotion"],
+    ["Ayollar uchun kapron kolgotkalar, oq va qora rangda", "Колготки Banas Сolour WalhalaKol5"],
+  ];
+  it.each(no)("%s, %s", (own, title) => expect(unlike(own, { title, category: null }, true)).toBe(true));
+  it.each(yes)("o'xshash: %s, %s", (own, title) => expect(unlike(own, { title, category: null }, true)).toBe(false));
+  it("modeli narxini hal qiladigan tovar taniladi", () => {
+    expect(["Haier ES15V-SQM2 suv isitgichi", "Novey C10 kulrang telefoni", "iPhone", "Xiaomi Smart Band 10", "Xiaomi Redmi Buds 6 Play Black simsiz quloqchini"].map(modelled)).toEqual([true, true, true, true, true]);
+    expect(["Ayollar, klassik sumka", "Samsung uchun telefon gilofi", "Elektr choynak 2 litr"].map(modelled)).toEqual([false, false, false]);
   });
 });

@@ -294,11 +294,12 @@ export const offersAt = (db: MarketDb, product: number): OfferRow[] =>
   (db.prepare(`SELECT ${FIELDS} FROM offers o WHERE o.source = 'uzum' AND o.product = ? AND o.gone_at IS NULL ORDER BY o.in_stock DESC, o.price`).all(product) as Raw[]).map(shaped);
 
 /** Nomidan topilgan o'xshashlar: nechta do'kondan qidirilgan va sahifalar, yaqini oldin. Navbatda yo'q tovarga null. */
-export function seekOf(db: MarketDb, title: string): { looked: number; list: { source: string; page: string; near: number; offers: OfferRow[] }[] } | null {
-  const row = db.prepare("SELECT id, (SELECT count(*) FROM seek_looks l WHERE l.seek = seeks.id) looked FROM seeks WHERE title = ?").get(title) as { id: number; looked: number } | undefined;
+export function seekOf(db: MarketDb, title: string): { looked: number; /** Qidirib bo'lingan do'konlar. */ sources: string[]; list: { source: string; page: string; near: number; offers: OfferRow[] }[] } | null {
+  const row = db.prepare("SELECT id FROM seeks WHERE title = ?").get(title) as { id: number } | undefined;
   if (!row) return null;
   const list = db.prepare("SELECT source, page, near FROM seek_pages WHERE seek = ? AND near > 0 ORDER BY near DESC, page").all(row.id) as { source: string; page: string; near: number }[];
-  return { looked: row.looked, list: list.map((p) => ({ ...p, offers: offersOn(db, p.source, p.page).sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price) })) };
+  const sources = db.prepare("SELECT source FROM seek_looks WHERE seek = ? ORDER BY source").pluck().all(row.id) as string[];
+  return { looked: sources.length, sources, list: list.map((p) => ({ ...p, offers: offersOn(db, p.source, p.page).sort((a, b) => Number(b.inStock) - Number(a.inStock) || a.price - b.price) })) };
 }
 
 /* Yig'uvchi boshqa kompyuterda ishlasa: serverdan navbat olinadi, topilgan narxlar qaytariladi. Foydalanuvchiga tegishli narsa yo'q. */

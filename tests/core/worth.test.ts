@@ -2,59 +2,50 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { advise, type Situation } from "@/core/advice";
 import { floorPrice, type CostInputs } from "@/core/calc";
-import { scaled, worth, type OwnSigns, type WorthPeer } from "@/core/worth";
+import { RATING, scaled, worth, type OwnSigns, type WorthPeer } from "@/core/worth";
 import { translator } from "@/i18n";
-import { adviceText } from "@/i18n/advice";
+import { adviceText, fromLine } from "@/i18n/advice";
 
-const peer = (price: number, o: Partial<WorthPeer> = {}): WorthPeer => ({ price, orders: 50, week: 5, reviews: 20, rating: 46, photos: 5, kinds: 2, out: 0, score: 80, ...o });
+const peer = (price: number, o: Partial<WorthPeer> = {}): WorthPeer => ({ price, orders: 50, week: 5, reviews: 20, rating: 46, photos: 5, kinds: 2, out: 0, ...o });
 const market = [80_000, 90_000, 100_000, 110_000, 120_000].map((p) => peer(p));
-const even: OwnSigns = { orders: 50, week: 5, reviews: 20, rating: 46, photos: 5, kinds: 2, out: 0 };
+const even: OwnSigns = { reviews: 20, rating: 46 };
 
 describe("bozorga mos narx", () => {
   it("to'rttadan kam o'xshash bilan narx aytilmaydi", () => {
     expect(worth(even, market.slice(0, 3))).toBeNull();
   });
-  it("belgilari o'rtacha yoki noma'lum tovarga o'rtacha narx chiqadi", () => {
-    expect(worth(even, market)).toMatchObject({ price: 100_000, mid: 100_000, strength: 0, peers: 5 });
-    expect(worth({}, market)).toMatchObject({ price: 100_000, traits: [] });
+  it("asos o'xshashlarning oddiy o'rtasi: buyurtma ham, rasm ham uni surmaydi", () => {
+    expect(worth(even, market)).toMatchObject({ price: 100_000, low: 90_000, mid: 100_000, high: 110_000, lift: 1, peers: 5 });
+    expect(worth({}, market)).toMatchObject({ price: 100_000, rating: null });
+    expect(worth({}, [peer(80_000, { orders: 5_000, reviews: 900, photos: 12 }), ...market.slice(1)])!.mid).toBe(100_000);
   });
-  it("reyting va buyurtma kuchli bo'lsa yuqoriroq, kuchsiz bo'lsa pastroq, oraliqdan chiqmaydi", () => {
-    const strong = worth({ ...even, orders: 900, reviews: 300, week: 60, rating: 50, photos: 12 }, market)!;
-    const weak = worth({ ...even, orders: 0, reviews: 0, week: 0, rating: null, photos: 1 }, market)!;
-    expect(strong.price).toBeGreaterThan(100_000);
-    expect(weak.price).toBeLessThan(100_000);
-    expect([strong.price <= strong.high, weak.price >= weak.low]).toEqual([true, true]);
+  it("reyting o'lchangan farqqa suradi, oraliqdan chiqmaydi", () => {
+    const at = (rating: number) => worth({ reviews: 20, rating }, market)!;
+    expect(at(47).price).toBe(Math.round((100_000 * Math.exp(RATING.per / 10)) / 100) * 100);
+    expect(at(47).rating).toEqual({ own: 47, them: 46, som: at(47).price - 100_000 });
+    expect(at(44).price).toBeLessThan(100_000);
+    expect([at(50).price, at(10).price]).toEqual([110_000, 90_000]);
   });
-  it("ko'p buyurtma olgan tovarning narxi ko'proq gapiradi", () => {
-    expect(worth({}, [peer(80_000, { orders: 5_000 }), ...market.slice(1)])!.mid).toBeLessThan(100_000);
+  it("beshtadan kam sharhli reyting hisobga olinmaydi, o'zida ham, o'xshashida ham", () => {
+    expect(worth({ reviews: 2, rating: 50 }, market)).toMatchObject({ price: 100_000, rating: null });
+    expect(worth({ reviews: 20, rating: 50 }, market.map((p) => ({ ...p, reviews: 3 })))).toMatchObject({ price: 100_000, rating: null });
   });
-  it("tez tugayotgan qoldiq narxni ko'taradi, yillab yotadigani tushiradi", () => {
-    const days = (n: number) => worth({ ...even, days: n }, market)!.price;
-    expect(days(3)).toBeGreaterThan(100_000);
-    expect(days(40)).toBe(100_000);
-    expect(days(400)).toBeLessThan(100_000);
+  it("qaysi do'kondan nechta tovar olingani aytiladi, ko'pi oldin", () => {
+    const w = worth(even, market.map((p, i) => ({ ...p, source: i < 2 ? "olcha" : "uzum" })))!;
+    expect(w.from).toEqual([{ source: "uzum", n: 3 }, { source: "olcha", n: 2 }]);
+    expect(fromLine(translator("uz"), w.from)).toBe("Uzum Market 3 ta, Olcha 2 ta");
   });
-  it("arzon sotilayotgan tovarning ko'p buyurtmasi narxni ko'tarishga asos emas, reytingi esa asos", () => {
-    const busy: OwnSigns = { ...even, orders: 5_000, reviews: 900, week: 90 };
-    const [low, same] = [worth({ ...busy, price: 60_000 }, market)!, worth({ ...busy, price: 100_000 }, market)!];
-    expect(low.price).toBe(100_000);
-    expect(low.traits.filter((t) => t.held).map((t) => t.id).sort()).toEqual(["orders", "reviews", "week"]);
-    expect(same.price).toBeGreaterThan(100_000);
-    expect(same.traits.some((t) => t.held)).toBe(false);
-    expect(worth({ ...busy, price: 60_000, rating: 50 }, market)!.price).toBeGreaterThan(100_000);
-    // Kam buyurtma esa narxi arzon bo'lsa ham pastga tortaveradi.
-    expect(worth({ ...even, orders: 0, price: 60_000 }, market)!.price).toBeLessThan(100_000);
+  it("qoldiq kuni aytiladi, narxga qo'shilmaydi", () => {
+    expect(worth({ ...even, days: 3 }, market)).toMatchObject({ price: 100_000, days: 3 });
   });
-  it("uchtadan kam sharhli reyting hisobga olinmaydi", () => {
-    expect(worth({ ...even, reviews: 2, rating: 50 }, market)!.traits.some((x) => x.id === "rating")).toBe(false);
-  });
-  it("omillar yig'indisi o'rtacha narxdan farqqa aynan teng, narx har doim oraliqda", () => {
-    const sign = fc.record({ orders: fc.nat(5_000), week: fc.nat(200), reviews: fc.nat(900), rating: fc.integer({ min: 10, max: 50 }), photos: fc.nat(15), kinds: fc.integer({ min: 1, max: 30 }) });
-    fc.assert(fc.property(fc.array(fc.tuple(fc.integer({ min: 1_000, max: 900_000 }), sign), { minLength: 4, maxLength: 24 }), sign, fc.option(fc.nat(900)), fc.double({ min: 1, max: 3, noNaN: true }), (list, own, days, k) => {
-      for (const w of [worth({ ...own, days }, list.map(([p, s]) => peer(p, s)))!, scaled(worth(own, list.map(([p, s]) => peer(p, s)))!, k)]) {
+  it("narx har doim oraliqda va reyting qo'shgani aynan farqqa teng", () => {
+    const sign = fc.record({ reviews: fc.nat(900), rating: fc.integer({ min: 10, max: 50 }) });
+    fc.assert(fc.property(fc.array(fc.tuple(fc.integer({ min: 1_000, max: 900_000 }), sign), { minLength: 4, maxLength: 24 }), sign, fc.double({ min: 1, max: 3, noNaN: true }), (list, own, k) => {
+      const peers = list.map(([p, s]) => peer(p, s));
+      for (const w of [worth(own, peers)!, scaled(worth(own, peers)!, k)]) {
         expect(w.price).toBeGreaterThanOrEqual(w.low - 100);
         expect(w.price).toBeLessThanOrEqual(w.high + 100);
-        expect(w.traits.length === 0 ? w.price : w.mid + w.traits.reduce((s, t) => s + t.som, 0)).toBe(w.price);
+        expect(w.mid + (w.rating?.som ?? 0)).toBe(w.price);
       }
     }));
   });
@@ -104,11 +95,11 @@ describe("raqobatchi kuzatilmagan tovarga tavsiya", () => {
   });
   it("kuchli tovar eng arzon raqobatchiga tenglashmaydi, kuchsizi avvalgidek", () => {
     const rivals = [rival(100_000), rival(110_000), rival(118_000)];
-    const strong = worth({ ...even, orders: 5_000, reviews: 900, week: 90, rating: 50 }, market);
+    const strong = worth({ reviews: 900, rating: 50 }, market);
     const [plain, up] = [advise(at({ price: 112_000, rivals, market: null })), advise(at({ price: 112_000, rivals, market: strong }))];
     expect(plain).toMatchObject({ kind: "move", price: 99_000 });
-    expect(up).toMatchObject({ kind: "move", above: "orders" });
-    expect(up.kind === "move" && up.price > 99_000 && up.price < 110_000).toBe(true);
-    expect(advise(at({ price: 112_000, rivals, market: worth({ ...even, orders: 0, reviews: 0, week: 0 }, market) }))).toMatchObject({ price: 99_000 });
+    expect(up).toMatchObject({ kind: "move", above: true });
+    expect(up.kind === "move" && up.price > 99_000 && up.price <= 110_000).toBe(true);
+    expect(advise(at({ price: 112_000, rivals, market: worth({ reviews: 20, rating: 40 }, market) }))).toMatchObject({ price: 99_000 });
   });
 });

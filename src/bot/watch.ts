@@ -3,7 +3,7 @@ import { closeness, doubt, isFarPrice } from "@/core/match";
 import type { Db } from "@/db";
 import { ownerRepo, type OwnerRepo, type Product, type Rival, type User } from "@/db/repo";
 import { translator, type Translator } from "@/i18n";
-import { adviceText } from "@/i18n/advice";
+import { adviceText, fromLine } from "@/i18n/advice";
 import { rivalLabel } from "@/server/rival-shop";
 import { kinReader, worthReader } from "@/server/kin";
 import { adviceFor, advices, hasLink, recordRival, rivalLink } from "@/server/watch";
@@ -29,12 +29,15 @@ function card(db: Db, u: User, p: Product, lead?: string, next?: Rival): Reply {
   const repo = ownerRepo(db, u.id);
   const rivals = repo.rivals(p.id);
   const products = repo.products();
-  const advice = adviceFor(u, p, rivals, repo.changes(20, p.id), new Date(), worthReader(products, kinReader(products))(p));
+  const market = worthReader(products, kinReader(products))(p);
+  const advice = adviceFor(u, p, rivals, repo.changes(20, p.id), new Date(), market);
+  // Bozordan chiqqan narxning yonida qaysi do'konlardan ekani turadi.
+  const source = market !== null && (("by" in advice && advice.by) || (advice.kind === "fair" && advice.rival === null)) ? t("worth.from", { list: fromLine(t, market.from) }) : null;
   const said = adviceText(t, advice) ?? fallback(t, advice, rivals.length);
   const price = advisedPrice(advice);
   const sharp = advice.kind === "ask" && advice.prev !== null ? rivals.find((r) => r.price === advice.rival && r.prev === advice.prev) : undefined;
   return {
-    text: text(lead ? esc(lead) : null, esc(nameOf(p)), esc(t("bot.adv.now", { price: t.som(p.price) })), "", bold(said.head), esc(said.text), price !== null && (advice.kind === "move" || advice.kind === "fair") && `\n${esc(t("bot.adv.hand"))}`),
+    text: text(lead ? esc(lead) : null, esc(nameOf(p)), esc(t("bot.adv.now", { price: t.som(p.price) })), "", bold(said.head), esc(said.text), source && esc(source), price !== null && (advice.kind === "move" || advice.kind === "fair") && `\n${esc(t("bot.adv.hand"))}`),
     buttons: [
       ...(sharp ? [[{ text: t("advice.trust"), data: `y:${sharp.id}` }, { text: t("rival.update"), data: `v:${sharp.id}` }]] : []),
       [...(price === null ? [] : [{ text: t(advice.kind === "move" || advice.kind === "fair" ? "bot.copy.advice" : "bot.copy"), copy: String(price) }]), { text: t("bot.more"), page: `/tg?to=/dokon/${p.id}` }],

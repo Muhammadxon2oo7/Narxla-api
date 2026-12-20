@@ -117,7 +117,7 @@ export function shopOf(seeds: Seed[], table: { marketplace: Market; commission: 
     const orders = p.sold_all ?? p.sold30 ?? 0, recent = dayBack(now, 7);
     const week = sales.reduce((n, d) => (d.product_id === p.id && d.day >= recent ? n + d.sold : n), 0);
     const own = { price: p.price, orders, week: week || null, reviews: Math.round(orders / 6), rating: 44 + (i % 5), photos: 3 + (i % 4), kinds: 1, out: 0, image: got.image, url: "", seen_at: at, category: got.category };
-    return [[p.id, kinFrom(own, got.list)] as const];
+    return [[p.id, kinFrom(own, got.list, p.title)] as const];
   }));
   const kin = (p: Pick<Product, "id">) => kins.get(p.id) ?? null;
   return { user, demand, kin, advices: adviceMap(user, products, rivals, changes, now, kin), products, history: (id: number) => histories.get(id) ?? [], rivalDays: (id: number) => rivalDays.get(id) ?? [], rivals, changes, sales, read, syncedAt: at };

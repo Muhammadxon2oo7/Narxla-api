@@ -1,5 +1,5 @@
-import { brandOf } from "@/core/same";
-import { kindName } from "@/names/kinds";
+import { brandOf, codes } from "@/core/same";
+import { kindName, SHOES } from "@/names/kinds";
 import { kindStems, rivalClash, slugWords, who } from "./peers";
 
 /**
@@ -14,7 +14,7 @@ const WAYS: Record<string, string[]> = {
 };
 /** Belgisi tushib qolgan yozuv: "sarf", "cainik". Faqat shunday yozadigan do'konda qidiriladi, boshqasida bu boshqa so'z. */
 const BARE: Record<string, string[]> = { ж: ["z"], ч: ["c"], ш: ["s"], щ: ["sc", "s"] };
-const ADJECTIVE = /(?:[ыио]й|[ая]я|[ое]е|[ыи]е)$/;
+const ADJECTIVE = /(?:[ыио]й|[ая]я|[ое]е|[ыи]е|ьи)$/;
 /** So'zning o'zgarmaydigan qismi: "носки" va "носков", "ноутбук" va "ноутбука". */
 export function root(w: string): string {
   if (w.length > 5 && ADJECTIVE.test(w)) return w.slice(0, -2);
@@ -73,6 +73,50 @@ export function seekHope(title: string, kind: string, slug: string, bare = false
   const folk = [...who(own)].some((x) => who(words).has(x));
   return 2 / (1 + at / 3) + side * 0.6 + Number(aimed) + (branded ? 1 : 0) + (folk ? 0.6 : 0);
 }
+/** Bitta tovarning do'konlarda uchraydigan boshqa nomlari. */
+const SAME_AS: Record<string, string[]> = { леггинсы: ["лосины", "легинсы"], бутсы: ["сороконожки"], тапочки: ["шлепанцы", "шлёпанцы", "сланцы"], угги: ["uggi", "ugg"], духи: ["парфюм", "парфюмерная"], кисти: ["кисть", "кистей"], чехол: ["чехлы"], носки: ["носков", "носочки"], соковыжималка: ["пресс"], шарф: ["палантин"] };
+/** Nima uchun ekani tovarning o'zini boshqa qiladi: noutbuk sumkasi va ayollar sumkasi, tovon patchi va kiprik patchi. */
+const THING = /^(?:ноутбук|макбук|инструмент|телефон|смартфон|планшет|мыш|бров|пят|лиц|глаз|рук|ног|ресниц|волос|автомоб|авто|машин|собак|кошек|животн|обув|ванн|велосип|мебел|окон|посуд|одежд|камер|бумаг)/;
+/** Bu so'zning o'zi tovarni bildirmaydi: "щетка" metall uchun ham, makiyaj uchun ham. Aniqlovchisi mos kelishi kerak. */
+const WIDE = /^(?:машин|щетк|щётк|паст|ламп|плит|бель|аккумулятор|печ|карт|стекл|камер|приставк|патч|коврик|крем|фильтр|набор|маск|масл|гель|краск|органайзер|контейнер|короб|корзин|час|очистител|бутылк|фильтр)/;
+const SIDE = /^(?:женск|мужск|детск|спортив|школьн|хлопков|многоразов)/;
+/** Kim uchun ekani yozilmasa ham ma'lum bo'lgan kiyimlar. */
+const OWN_SIDE = /^(?:колготк|леггинс|балетк|туфл|юбк|плать|блуз|носк|шарф|платок|босонож|угги|лофер|мокасин|помад|тушь|колье|серьг)/;
+/** Bir marta ishlatiladigani ham, ko'p martaligi ham bor tovarlar. Qahvaning o'zi ham "filtr" deb yoziladi. */
+const ONCE = /^(?:фильтр|подгузник|маск|салфетк|пакет)/;
+const words = (s: string): string[] => s.toLowerCase().match(/[а-яё]+|[a-z]+/g) ?? [];
+/** "Для" dan keyingi uchta so'z, vergulgacha: nima uchun ekani. */
+const aimsOf = (s: string) => s.split(/[,.;:|()]/).flatMap((part) => { const w = words(part); return w.flatMap((x, i) => (x === "для" ? w.slice(i + 1, i + 4) : [])); });
+/**
+ * Nomi boshqa tovarniki ekanini aytib turibdimi? Ikkala yo'l bilan topilgan o'xshash ham shu savoldan o'tadi.
+ * `sure`: nomidan qidirib topilgan. Uzumning o'z bo'limidan topilganida bo'lim ham guvoh, shuning uchun yozilmagani xato sanalmaydi.
+ */
+export function unlike(title: string, other: { title: string; category: string | null }, sure: boolean): boolean {
+  const kind = kindName(title);
+  if (!kind) return false;
+  const a = readKind(kind), ru = kindName(other.title) ?? other.title, theirs = words(ru);
+  if (!a.head) return false;
+  const [mine, aims] = [aimsOf(kind).filter((w) => THING.test(w)), aimsOf(ru)];
+  const outside = theirs.filter((w, i) => !theirs.slice(Math.max(0, i - 2), i).includes("для"));
+  const names = [a.head, ...(SAME_AS[a.head] ?? [])];
+  if (a.head === "обувь" ? !outside.some((w) => SHOES.test(w)) : a.head !== "посуда" && !outside.some((w) => names.some((n) => alike(n, w)) || names.includes(TWINS[w] ?? w))) return true;
+  const things = aims.filter((w) => THING.test(w));
+  if (mine.length > 0 ? things.length > 0 && !things.some((w) => mine.some((m) => alike(m, w))) : things.length > 0 && !things.some((w) => a.more.some((m) => alike(m, w)))) return true;
+  if (ONCE.test(a.head) && (/многоразов/.test(kind) !== /многоразов/i.test(ru) || /молот|арабик|зернов/i.test(ru))) return true;
+  const own = who(slugWords(kind)), named = who(slugWords(ru)), them = named.size > 0 ? named : who(slugWords(other.category ?? ""));
+  if (own.size > 0 && them.size > 0 && ![...own].some((x) => them.has(x))) return true;
+  if (!sure) return false;
+  // Nomidan topilganida yozilmagani ham shubha: kim uchun va nima uchun ekani ikkalasida ham aytilgan bo'lishi kerak.
+  if (them.has("bola") !== own.has("bola") || (mine.length > 0 && things.length === 0)) return true;
+  if (own.size > 0 && them.size === 0 && !OWN_SIDE.test(a.head)) return true;
+  const telling = a.more.filter((w) => !SIDE.test(w));
+  return mine.length === 0 && WIDE.test(a.head) && !telling.some((m) => theirs.some((w) => alike(m, w)));
+}
+/** Narxini modeli hal qiladigan tovar: boshqa modelining narxi bunga o'lchov emas. Telefon har doim shunday, boshqasi brendi va model belgisi yozilgan bo'lsa. */
+export function modelled(title: string): boolean {
+  const head = readKind(kindName(title) ?? "").head ?? "";
+  return /^(?:смартфон|планшет|ноутбук|телевизор)/.test(head) || (brandOf(title) !== null && (codes(title).length > 0 || /^(?:монитор|принтер|камер|смарт|час|фитнес|браслет|наушник|колонк|приставк|видеорегистратор|роутер)/.test(head)));
+}
 /** Ochilgan sahifa nomi bo'yicha o'xshashlik, 0 dan 100 gacha. 0: boshqa tovar. Ball faqat tartib uchun. */
 export function seekNear(title: string, kind: string, other: { title: string; category: string | null }): number {
   // O'zbekcha yozilgan sahifa nomi ham shu tilga keltiriladi.
@@ -84,7 +128,7 @@ export function seekNear(title: string, kind: string, other: { title: string; ca
   // Bosh so'zi boshqa bo'lsa, tovar ham boshqa: "ручка для чемодана", "чехол смартфона".
   if (!b.head || !alike(a.head, b.head)) return 0;
   const [w1, w2] = [slugWords(kind), slugWords(`${ru} ${other.category ?? ""}`)];
-  if (rivalClash(w1, slugWords(ru), other.category)) return 0;
+  if (rivalClash(w1, slugWords(ru), other.category) || unlike(title, other, true)) return 0;
   if (a.aim && (!b.aim || !alike(a.aim, b.aim))) return 0;
   const shared = a.more.filter((w) => b.more.some((x) => alike(x, w))).length;
   const folk = [...who(w1)].some((x) => who(w2).has(x));

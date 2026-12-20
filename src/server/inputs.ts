@@ -1,5 +1,5 @@
 import type { CostInputs } from "@/core/calc";
-import { ASSUMED_LITRES } from "@/core/form";
+import { ASSUMED_LITRES, FORM_DEFAULTS } from "@/core/form";
 import { BP, type Bp, type Som } from "@/core/money";
 import type { Product, User } from "@/db/repo";
 import { category, logisticsFee, payoutFees, taxRate } from "@/tariffs";
@@ -92,9 +92,10 @@ export function resolveInputs(p: Source, u: Prefs): Resolved {
   origins.logistics = from;
 
   let returns = u.returns;
-  origins.returns = "assumed";
+  // Sozlamada odatdagidan boshqa son turgan bo'lsa, uni egasi yozgan.
+  origins.returns = u.returns === FORM_DEFAULTS.returns ? "assumed" : "you";
   if (p.fact_returns !== null) [returns, origins.returns] = [p.fact_returns, "sales"];
-  origins.ads = "assumed";
+  origins.ads = u.ads === FORM_DEFAULTS.ads ? "assumed" : "you";
   origins.tax = "table";
   origins.payoutFee = listed(p) ? "table" : "you";
 

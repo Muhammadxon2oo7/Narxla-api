@@ -354,7 +354,7 @@ describe("raqobatchi va tavsiya", () => {
 describe("do'kon holatida raqobat", () => {
   const good = (id: number, title: string, sold30: number) => ({ id, title, sold30, active: 1, marketplace: "uzum", external_product: id }) as Product;
   const seen = (own: number) => kinFrom({ price: own, orders: 1, week: null, reviews: null, rating: null, photos: null, kinds: 1, out: 0, image: null, url: "", seen_at: "2026-12-19T04:00:00Z", category: null },
-    [300, 200, 100, 2, 1].map((orders, i) => ({ id: i + 1, shop: "Do'kon", source: "uzum", key: "d", title: "O'xshash", url: `https://uzum.uz/${i}`, inStock: true, seen_at: "2026-12-19T04:00:00Z", score: 90, same: false, odd: false, watched: false, image: null, price: orders > 50 ? 40_000 : 60_000, orders, week: null, reviews: null, rating: null, photos: null, kinds: 1, out: 0 })));
+    [300, 200, 100, 2, 1].map((orders, i) => ({ id: i + 1, shop: "Do'kon", source: "uzum", key: "d", title: "O'xshash", url: `https://uzum.uz/${i}`, inStock: true, seen_at: "2026-12-19T04:00:00Z", score: 90, same: false, odd: false, watched: false, image: null, price: orders > 50 ? 40_000 : 60_000, orders, week: null, reviews: null, rating: null, photos: null, kinds: 1, out: 0 })), "O'xshash");
   it("orqada qolgan tovarlar ko'p sotilganidan boshlab aytiladi, solishtiradigani bo'lmasa jim turadi", () => {
     const t = translator("uz");
     const text = behind(t, [good(1, "Kam sotilgani", 2), good(2, "Ko'p sotilgani <b>", 90), good(3, "Arzoni", 50)], (p) => seen(p.id === 3 ? 30_000 : 80_000))!;
