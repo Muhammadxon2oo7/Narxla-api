@@ -98,6 +98,7 @@ O'n xil o'lchamli ko'ylak o'nta qator bo'lsa, muhim tovar ko'rinmay qoladi. Turl
 **16. Sayt va server ajralishi mumkin, kod bitta.**
 Bazaga tegadigan hamma ish `src/server/back.ts` da. Sahifalar uni `src/server/api.ts` orqali chaqiradi: `BACKEND_URL` bo'lmasa to'g'ridan-to'g'ri, bo'lsa himoyalangan `/api/ichki` orqali. Kirmagan odamning sahifalari serverga umuman bormaydi, shuning uchun server to'xtasa ham hisob va namuna do'kon ishlaydi.
 Muqobil: ikkita alohida loyiha. Unda turlar va matnlar ikki joyda takrorlanadi. Narxi: kirgan odamning har sahifasi bitta qo'shimcha so'rov. Brauzer sinovlari ikkala holatda ham o'tkaziladi (`AJRAT=1 npm run e2e`), saytga esa ataylab yaroqsiz baza yo'li beriladi.
+Serverning o'zini o'rnatmoqchi bo'lgan odam uchun shu kodning server qismi alohida ham chiqariladi: [Narxla-api](https://github.com/Muhammadxon2oo7/Narxla-api). U shu repodan olinadi, shuning uchun ikkalasi farq qilib qolmaydi.
 
 **17. Bozor narxi ochiq davlat bazasidan, faqat fon sifatida.**
 Statistika qo'mitasining oylik indeksi va o'rtacha narxlari olinadi ([manbalar.md](manbalar.md)). Nusxa dastur bilan birga keladi, shuning uchun manba yoki tarmoq yo'q bo'lsa ham bo'lim ishlaydi. Tavsiyaga qo'shilmaydi: o'rtacha raqam aniq bir tovarning narxini aytib bera olmaydi.

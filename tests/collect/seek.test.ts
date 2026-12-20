@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { Collector, seek } from "@/collect/run";
 import { modelled, seekHope, seekNear, seekQueries, unlike } from "@/collect/seek";
 import { SHOPS } from "@/collect/shops";
-import { haulOf, openMarket, queueOf, seekOf, takeHaul, type MarketDb } from "@/collect/store";
+import { haulOf, health, openMarket, queueOf, seekOf, takeHaul, type MarketDb } from "@/collect/store";
 import { openDb } from "@/db";
 import { ownerRepo, userByTelegram } from "@/db/repo";
 import { kindName } from "@/names/kinds";
@@ -83,6 +83,15 @@ describe("do'koni ulanmagan odamning tovari", () => {
     expect(w.mid).toBeGreaterThan(300_000);
     expect(w.mid).toBeLessThan(400_000);
     expect(advices(repo, user, [p], now, kin).get(p.id)!.advice).toMatchObject({ kind: "fair", price: 510_000, fit: w.price, limited: true });
+  });
+  it("kompyuterdan ham ochilmagan do'kon serverda to'xtagan deb turadi, narx kelishi bilan tiklanadi", () => {
+    const server = openMarket(":memory:");
+    db.prepare("INSERT INTO sources (id, failed, stop) VALUES ('mediapark', 4, 'down')").run();
+    takeHaul(server, haulOf(db, ["mediapark"], "2026-12-19T00:00:00Z"));
+    expect(health(server)).toMatchObject([{ id: "mediapark", read_at: null, stop: "down", stopped_at: expect.any(String) }]);
+    db.prepare("UPDATE sources SET read_at = '2026-12-20T05:00:00.000Z', stop = NULL, failed = 0").run();
+    takeHaul(server, haulOf(db, ["mediapark"], "2026-12-19T00:00:00Z"));
+    expect(health(server)).toMatchObject([{ read_at: "2026-12-20T05:00:00.000Z", stop: null, stopped_at: null }]);
   });
   it("vaqti tugasa to'xtaydi va qolgani borligini aytadi, qayta so'ralgani yo'q", async () => {
     list();

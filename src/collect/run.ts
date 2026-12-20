@@ -36,6 +36,9 @@ const WIDE_DAY = 2;
 /** Navbatsiz yurishlar bir kunda shuncha marta kunlik chegaradan oshmaydi. */
 const QUICK_DAY = 4;
 
+/** Tovar sahifasi bo'limga yoki bosh sahifaga yo'naltirilgan. */
+const MOVED = "yo'naltirilgan";
+
 export interface Run { db: MarketDb; shop: Shop; agent: string; now?: () => Date; transport?: Transport; wait?: (ms: number) => Promise<void>; log?: (line: Record<string, string | number>) => void; /** Shu paytdan keyin yangi sahifa ochilmaydi: topilgani tezroq yetib borsin. */ until?: number }
 const day = (at: Date) => new Date(at.getTime() + 5 * HOUR).toISOString().slice(0, 10);
 
@@ -328,7 +331,7 @@ export class Collector {
         return;
       }
       const at = this.now();
-      const found = shop.all ? shop.all(got.text) : [{ url, offer: shop.read(got.text) }];
+      const found = this.found(got.text, url, got.at);
       db.transaction(() => {
         // Begona manzil yozuvda bo'lsa ham saqlanmaydi. Sahifadan olib tashlangan tur ham yo'qolgan deb belgilanadi.
         for (const x of found) if (pageOf(shop, x.url) === url) saveOffer(db, shop.id, x.url, x.offer, at, { tag: got.tag, changed: got.changed });
@@ -343,7 +346,7 @@ export class Collector {
       if (e.why === "gone") {
         this.answered++;
         // Narxi bor edi, endi taklifi ham yo'q: bittasi oddiy hol, ketma-ket ko'pi esa sayt shakli o'zgarganini bildiradi.
-        if (known && e.detail === NO_OFFER && ++this.strange >= SHAPE_LIMIT) throw new Halt("shape", "takliflar yo'qoldi");
+        if (known && (e.detail === NO_OFFER || e.detail === MOVED) && ++this.strange >= SHAPE_LIMIT) throw new Halt("shape", "takliflar yo'qoldi");
         markPage(db, "gone_at", shop.id, url, this.now().toISOString(), "9");
         odd("gone");
         return "gone";
@@ -357,6 +360,16 @@ export class Collector {
         this.strange = 0;
       }
       if (!mild && e.why === "down" && ++this.down >= DOWN_LIMIT) throw e;
+    }
+  }
+
+  /** Do'kon sotilib bo'lgan tovarni ko'pincha bo'lim sahifasiga yo'naltiradi: u yerda tovar yozuvi yo'qligi sayt o'zgarganini bildirmaydi. */
+  private found(text: string, url: string, at: string) {
+    const { shop } = this.r;
+    try {
+      return shop.all ? shop.all(text) : [{ url, offer: shop.read(text) }];
+    } catch (e) {
+      throw e instanceof Halt && e.why === "shape" && at !== url && !shop.goods.test(at) ? new Halt("gone", MOVED) : e;
     }
   }
 

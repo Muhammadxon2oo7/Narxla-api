@@ -332,6 +332,8 @@ export const queueOf = (db: MarketDb): Queue => ({
 });
 export interface Haul {
   sources: { id: string; listed_at: string | null; read_at: string | null; listed: number }[];
+  /** Bir marta ham ochilmagan do'konlar: saytda "navbatda" emas, "javob bermayapti" deb turadi. */
+  shut?: string[];
   offers: (Offer & { source: string; url: string; seen_at: string })[];
   matches: { title: string; url: string; score: number }[];
   owns?: { product: number; looked_at: string }[];
@@ -351,6 +353,7 @@ export function haulOf(db: MarketDb, sources: string[], since: string): Haul {
     .map(({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, seller, reviews, orders, week, rating, photos, image, product }) => ({ source, url, seen_at, title, brand, code, category, price, old, inStock, method, image, ...(product !== null && { seller, reviews, orders, week, rating, photos }) }));
   return {
     sources: db.prepare(`SELECT s.id, s.listed_at, s.read_at, (SELECT count(*) FROM pages p WHERE p.source = s.id) listed FROM sources s WHERE s.id IN (${mark}) AND s.read_at IS NOT NULL AND s.stopped_at IS NULL`).all(...sources) as Haul["sources"],
+    shut: db.prepare(`SELECT id FROM sources WHERE id IN (${mark}) AND read_at IS NULL AND stop IS NOT NULL`).pluck().all(...sources) as string[],
     offers,
     matches: db.prepare(`SELECT w.title, o.url, m.score FROM matches m JOIN wants w ON w.id = m.want JOIN offers o ON o.id = m.offer WHERE o.source IN (${mark}) AND o.gone_at IS NULL AND o.seen_at >= ?`).all(...sources, since) as Haul["matches"],
     looks: db.prepare(`SELECT w.title, l.source, l.at FROM looks l JOIN wants w ON w.id = l.want WHERE l.source IN (${mark})`).all(...sources) as Haul["looks"],
@@ -384,6 +387,8 @@ export function takeHaul(db: MarketDb, haul: Haul): number {
       // Yig'ish ketayotganda qo'shilgan nom hali qidirilmagan: u navbatda qoladi.
       if (!haul.looks) db.prepare("INSERT INTO looks (want, source, at) SELECT id, @id, @read_at FROM wants WHERE asked_at <= @read_at ON CONFLICT (want, source) DO UPDATE SET at = excluded.at").run({ id: s.id, read_at: s.read_at });
     }
+    const shut = db.prepare("INSERT INTO sources (id, stopped_at, stop) VALUES (?, ?, 'down') ON CONFLICT (id) DO UPDATE SET stopped_at = excluded.stopped_at, stop = excluded.stop WHERE read_at IS NULL");
+    for (const id of haul.shut ?? []) shut.run(id, new Date().toISOString());
     const looked = db.prepare("INSERT INTO looks (want, source, at) SELECT id, @source, @at FROM wants WHERE title = @title ON CONFLICT (want, source) DO UPDATE SET at = max(at, excluded.at)");
     for (const l of haul.looks ?? []) looked.run(l);
     const sought = db.prepare("INSERT INTO seek_looks (seek, source, at) SELECT id, @source, @at FROM seeks WHERE title = @title ON CONFLICT (seek, source) DO UPDATE SET at = max(at, excluded.at)");

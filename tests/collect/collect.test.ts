@@ -177,6 +177,15 @@ describe("to'liq yurish", () => {
     await next.run();
     expect(next.calls.filter((c) => slugs.some((s) => c.url.endsWith(s)))).toEqual([]);
   });
+  it("sotilib bo'lgan tovar bo'lim sahifasiga yo'naltirilsa, do'kon to'xtamaydi", async () => {
+    const names = Array.from({ length: 7 }, (_, i) => `Samsung VC${i}5K4130HG`), slugs = names.map((n) => n.toLowerCase().replace(" ", "-"));
+    want(db, names, new Date("2026-12-19T04:00:00Z"));
+    const moved = Object.fromEntries(slugs.map((s) => [`https://dokon.uz/p/${s}`, { status: 301, headers: { location: "/bolim/" } }]));
+    const g = go({ ...PAGES, ...moved, "https://dokon.uz/bolim/": { body: "<html>Bo'lim</html>" }, "https://dokon.uz/goods1.xml": { body: map(...slugs) } });
+    expect(await g.run()).toBe("done");
+    expect(g.calls.filter((c) => c.url.endsWith("/bolim/"))).toHaveLength(7);
+    expect(health(db)[0]!.stopped_at).toBeNull();
+  });
   it("odam bergan yaroqsiz havolalar manbani to'xtatmaydi va yaxshi sahifani o'qishga xalaqit bermaydi", async () => {
     const bad = Array.from({ length: 7 }, (_, i) => `https://dokon.uz/p/a-yoq-${i}`);
     const good = "https://dokon.uz/p/smartfon-samsung-galaxy-a16-8-256gb-black";

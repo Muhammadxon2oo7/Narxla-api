@@ -33,6 +33,8 @@ export interface Reply {
   changed: string | null;
   ms: number;
   bytes: number;
+  /** Yo'naltirishlardan keyingi manzil. */
+  at: string;
 }
 export interface Site {
   /** Ruxsat etilgan manzillar: boshqasiga so'rov chiqmaydi, yo'naltirilsa ham. */
@@ -106,7 +108,7 @@ export class Reader {
     for (let hop = 0; hop < (this.site.guest ? 5 : 3); hop++) {
       if (!robots.allowed(url.pathname + url.search)) throw new Halt("robots", url.pathname);
       const r = await this.send(url, { Accept: "text/html,application/xml;q=0.9,application/json;q=0.9,*/*;q=0.5", ...(known.tag && { "If-None-Match": known.tag }), ...(known.changed && { "If-Modified-Since": known.changed }) });
-      if (r.status === 304) return { text: null, tag: known.tag ?? null, changed: known.changed ?? null, ms: Date.now() - started, bytes: 0 };
+      if (r.status === 304) return { text: null, tag: known.tag ?? null, changed: known.changed ?? null, ms: Date.now() - started, bytes: 0, at: url.href };
       if (r.status >= 300 && r.status < 400) {
         const to = r.headers.get("location");
         if (!to || !URL.canParse(to, url)) throw new Halt("gone");
@@ -120,7 +122,7 @@ export class Reader {
       if (raw.byteLength > LIMIT) throw new Halt("shape", "juda katta");
       const text = raw.toString("utf8");
       if (WALL.test(text.slice(0, 4_000))) throw new Halt("blocked", "tekshiruv sahifasi");
-      return { text, tag: r.headers.get("etag"), changed: r.headers.get("last-modified"), ms: Date.now() - started, bytes: raw.byteLength };
+      return { text, tag: r.headers.get("etag"), changed: r.headers.get("last-modified"), ms: Date.now() - started, bytes: raw.byteLength, at: url.href };
     }
     throw new Halt("gone");
   }
